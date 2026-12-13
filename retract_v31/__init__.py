@@ -1,0 +1,38 @@
+"""Finalized v3.1 Engine package (multi-producer shared product aggregation + TCB assertion anchor grounding)."""
+from retract_v31.engine import (
+    MAX_DNF_CLAUSES,
+    ActionSpec,
+    AndCond,
+    AtomCond,
+    AuthorizedRule,
+    CoWEntry,
+    NotCond,
+    OrCond,
+    OutOfBandAnchor,
+    RetractV31Engine,
+    SlotRecord,
+    SlowProseEntry,
+    _filter_grounded_assertions,
+    conjoin_dnf,
+    disjoin_dnf,
+    eval_dnf,
+)
+
+__all__ = [
+    "MAX_DNF_CLAUSES",
+    "ActionSpec",
+    "AndCond",
+    "AtomCond",
+    "AuthorizedRule",
+    "CoWEntry",
+    "NotCond",
+    "OrCond",
+    "OutOfBandAnchor",
+    "RetractV31Engine",
+    "SlotRecord",
+    "SlowProseEntry",
+    "_filter_grounded_assertions",
+    "conjoin_dnf",
+    "disjoin_dnf",
+    "eval_dnf",
+]
