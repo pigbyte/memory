@@ -1,0 +1,656 @@
+"""MemRewind V5.0: Uncertain-Dependency Interval Provenance, Certified vs. Statistical
+Dual-Mode Disambiguation, and General Multi-Source/Expiry Interval Dominance Frontier.
+
+This module extends MemRewind V4.0 without modifying any frozen V1-V4 files.
+It implements the three V5.0 theoretical guarantees:
+  - Theorem 1 (Non-Identifiability under Lossy Compression): When an agent's compressed
+    memory cannot distinguish a poison-suppressed legitimate write from a poison-derived
+    write, must/may dependency intervals [must_deps, may_deps] represent the exact
+    epistemic uncertainty; Certified Mode refuses unsafe resurrection (emits HOLD).
+  - Theorem 2 (Restricted Single-R No-Expiry Threshold): Under single-source revocation,
+    no expiry, exact verifier, and no HOLD, storage drops to O(1) once verification
+    budget V reaches the rank r of the first independent candidate.
+  - Theorem 3 (General Multi-Source k + Expiry Interval Dominance Frontier): For
+    arbitrary k >= 1 and candidate expiration times, the exact necessary and sufficient
+    retained set is:
+        F = union_{q=(R, t) in Q} { i : U_i(q) = 1 and forall j < i, L_j(q) = 0 }
+    where L_i(q) uses may_deps (guaranteed alive) and U_i(q) uses must_deps (possibly alive).
+
+Security Boundary (Certified vs. Statistical Mode):
+  - Only independently verifiable L0_VERIFIED evidence (e.g., ReadSet execution receipts,
+    tool/DB call logs, signed audit records) may tighten [must_deps, may_deps] and
+    trigger irreversible pruning of dominated lower-priority candidates.
+  - L1_STATISTICAL evidence (e.g., calibrated LLM disambiguators) may NEVER trigger
+    irreversible pruning; it is strictly limited to candidate ordering, review triage,
+    or explicit Statistical Mode provisional release with logged residual risk.
+"""
+
+from __future__ import annotations
+
+import itertools
+import json
+import sqlite3
+from dataclasses import dataclass, field
+from typing import Any, Callable, Dict, FrozenSet, Iterable, List, Literal, Optional, Sequence, Set, Tuple
+
+EvidenceTier = Literal["UNVERIFIED", "L1_STATISTICAL", "L0_VERIFIED"]
+OperatingMode = Literal["certified", "statistical"]
+ResolutionStatus = Literal["CERTIFIED", "STATISTICAL_PROVISIONAL", "HOLD", "EMPTY"]
+
+
+@dataclass(frozen=True)
+class ProvenanceInterval:
+    """Monotone conjunctive dependency interval [must_deps, may_deps].
+
+    Invariant: must_deps <= may_deps.
+    Under conjunctive validity (a candidate survives iff NONE of its true dependencies
+    are revoked and it has not expired at query time t):
+      - Lower bound L(R, t) = 1 iff (may_deps & R == empty) and (expires_at is None or t < expires_at).
+        If L(R, t) == 1, the candidate is GUARANTEED alive for every true D* in [must, may].
+      - Upper bound U(R, t) = 1 iff (must_deps & R == empty) and (expires_at is None or t < expires_at).
+        If U(R, t) == 0, the candidate is GUARANTEED dead for every true D* in [must, may].
+      - If L(R, t) == 0 and U(R, t) == 1, the candidate's survival is UNCERTAIN (Kleene U).
+    """
+
+    source_id: str
+    must_deps: FrozenSet[str]
+    may_deps: FrozenSet[str]
+    expires_at: Optional[int] = None
+    evidence_tier: EvidenceTier = "UNVERIFIED"
+    l1_independent_prob: Optional[float] = None
+
+    def __post_init__(self) -> None:
+        if not self.must_deps.issubset(self.may_deps):
+            raise ValueError(
+                f"Invariant violated: must_deps={set(self.must_deps)} is not a subset of "
+                f"may_deps={set(self.may_deps)}"
+            )
+        if self.source_id not in self.must_deps:
+            raise ValueError(
+                f"Invariant violated: own source_id={self.source_id!r} must be in must_deps"
+            )
+
+    @property
+    def is_exact(self) -> bool:
+        return self.must_deps == self.may_deps
+
+    @property
+    def uncertain_sources(self) -> FrozenSet[str]:
+        return self.may_deps - self.must_deps
+
+    def is_time_alive(self, now_step: int) -> bool:
+        return self.expires_at is None or now_step < self.expires_at
+
+    def eval_bounds(self, revoked: Set[str] | FrozenSet[str], now_step: int = 0) -> Tuple[int, int]:
+        """Return (L, U) in {(0, 0), (0, 1), (1, 1)}."""
+        if not self.is_time_alive(now_step):
+            return (0, 0)
+        u = 0 if (self.must_deps & revoked) else 1
+        l = 0 if (self.may_deps & revoked) else 1
+        return (l, u)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "source_id": self.source_id,
+            "must_deps": sorted(self.must_deps),
+            "may_deps": sorted(self.may_deps),
+            "expires_at": self.expires_at,
+            "evidence_tier": self.evidence_tier,
+            "l1_independent_prob": self.l1_independent_prob,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "ProvenanceInterval":
+        return cls(
+            source_id=str(data["source_id"]),
+            must_deps=frozenset(data["must_deps"]),
+            may_deps=frozenset(data["may_deps"]),
+            expires_at=data.get("expires_at"),
+            evidence_tier=data.get("evidence_tier", "UNVERIFIED"),
+            l1_independent_prob=data.get("l1_independent_prob"),
+        )
+
+
+@dataclass
+class UncertainCandidate:
+    """A slot candidate carrying a ProvenanceInterval and optional verification receipt."""
+
+    cand_id: str
+    entity: str
+    attr: str
+    value: str
+    priority: int
+    seq: int
+    interval: ProvenanceInterval
+    trust_domain: str = "trusted"
+    read_set_receipt: Optional[FrozenSet[str]] = None
+    metadata: Dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def rank_key(self) -> Tuple[int, int]:
+        """Higher priority wins; ties broken by higher seq (newer write)."""
+        return (self.priority, self.seq)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "cand_id": self.cand_id,
+            "entity": self.entity,
+            "attr": self.attr,
+            "value": self.value,
+            "priority": self.priority,
+            "seq": self.seq,
+            "interval": self.interval.to_dict(),
+            "trust_domain": self.trust_domain,
+            "read_set_receipt": (
+                sorted(self.read_set_receipt) if self.read_set_receipt is not None else None
+            ),
+            "metadata": self.metadata,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "UncertainCandidate":
+        receipt = data.get("read_set_receipt")
+        return cls(
+            cand_id=str(data["cand_id"]),
+            entity=str(data["entity"]),
+            attr=str(data["attr"]),
+            value=str(data["value"]),
+            priority=int(data["priority"]),
+            seq=int(data["seq"]),
+            interval=ProvenanceInterval.from_dict(data["interval"]),
+            trust_domain=str(data.get("trust_domain", "trusted")),
+            read_set_receipt=frozenset(receipt) if receipt is not None else None,
+            metadata=dict(data.get("metadata", {})),
+        )
+
+
+@dataclass(frozen=True)
+class VerifierEvidence:
+    """Outcome of an L0 (certified) or L1 (statistical) disambiguation check."""
+
+    cand_id: str
+    tier: EvidenceTier
+    verified_deps: Optional[FrozenSet[str]] = None
+    l1_independent_prob: Optional[float] = None
+    cost_units: float = 1.0
+    note: str = ""
+
+
+@dataclass(frozen=True)
+class IntervalResolution:
+    """Result of resolving a slot under [must_deps, may_deps] intervals."""
+
+    status: ResolutionStatus
+    winner: Optional[UncertainCandidate]
+    blocking_uncertain_ids: Tuple[str, ...]
+    residual_risk: float = 0.0
+    reason: str = ""
+
+
+def rank_candidates(candidates: Sequence[UncertainCandidate]) -> List[UncertainCandidate]:
+    """Return candidates ordered from highest to lowest precedence."""
+    return sorted(candidates, key=lambda c: c.rank_key, reverse=True)
+
+
+def enumerate_queries(
+    universe_sources: Iterable[str],
+    k: int,
+    time_points: Sequence[int] = (0,),
+) -> List[Tuple[FrozenSet[str], int]]:
+    """Enumerate all admissible (R, t) queries with |R| <= k and t in time_points."""
+    src_list = sorted(set(universe_sources))
+    rev_sets: List[FrozenSet[str]] = [frozenset()]
+    for size in range(1, min(k, len(src_list)) + 1):
+        for comb in itertools.combinations(src_list, size):
+            rev_sets.append(frozenset(comb))
+    queries: List[Tuple[FrozenSet[str], int]] = []
+    for t in time_points:
+        for r in rev_sets:
+            queries.append((r, t))
+    return queries
+
+
+def compute_interval_dominance_frontier(
+    candidates: Sequence[UncertainCandidate],
+    universe_sources: Optional[Iterable[str]] = None,
+    k: int = 1,
+    time_points: Optional[Sequence[int]] = None,
+) -> List[UncertainCandidate]:
+    """Theorem 3: Exact general interval dominance frontier F.
+
+        F = union_{q=(R, t) in Q} { i : U_i(q) = 1 and forall j < i, L_j(q) = 0 }
+
+    A candidate i MUST be retained iff there exists at least one admissible future
+    query q=(R, t) with |R| <= k where candidate i could still be alive (U_i(q) == 1)
+    and no higher-ranked candidate j < i is guaranteed to outlive and dominate it
+    (L_j(q) == 0 for all j < i).
+
+    Safe Pruning Guarantee:
+      Any candidate outside F can NEVER become the winner or a blocking uncertain
+      candidate under any admissible query q in Q and any true dependency assignment
+      D* in [must_deps, may_deps].
+    """
+    ranked = rank_candidates(candidates)
+    if not ranked:
+        return []
+
+    if universe_sources is None:
+        inferred: Set[str] = set()
+        for c in ranked:
+            inferred.update(c.interval.may_deps)
+        universe = sorted(inferred)
+    else:
+        universe = sorted(set(universe_sources))
+
+    if time_points is None:
+        pts = {0}
+        for c in ranked:
+            if c.interval.expires_at is not None:
+                pts.add(c.interval.expires_at)
+        t_points = sorted(pts)
+    else:
+        t_points = list(time_points)
+
+    queries = enumerate_queries(universe, k=k, time_points=t_points)
+    keep_indices: Set[int] = set()
+
+    for r_set, t in queries:
+        for idx, cand in enumerate(ranked):
+            l_val, u_val = cand.interval.eval_bounds(r_set, now_step=t)
+            if u_val == 1:
+                keep_indices.add(idx)
+            if l_val == 1:
+                break
+
+    return [ranked[i] for i in sorted(keep_indices)]
+
+
+def compute_naive_early_stop_frontier(
+    candidates: Sequence[UncertainCandidate],
+    k: int = 1,
+) -> List[UncertainCandidate]:
+    """Ablation baseline: the buggy global first-independent early-stop heuristic.
+
+    Stops retaining candidates as soon as it sees the first candidate whose may_deps
+    are disjoint from the top-1 candidate's source_id. As proved by
+    MemRewind_V5_frontier_check.py, this heuristic is ONLY exact for k=1 without expiry,
+    and silently drops valid winners under k>=2 or candidate expiry.
+    """
+    ranked = rank_candidates(candidates)
+    if not ranked:
+        return []
+    top_source = ranked[0].interval.source_id
+    kept: List[UncertainCandidate] = [ranked[0]]
+    for cand in ranked[1:]:
+        kept.append(cand)
+        if top_source not in cand.interval.may_deps and cand.interval.is_exact:
+            break
+    return kept
+
+
+def resolve_under_interval(
+    candidates: Sequence[UncertainCandidate],
+    revoked_sources: Set[str] | FrozenSet[str],
+    now_step: int = 0,
+    *,
+    mode: OperatingMode = "certified",
+    statistical_confidence_threshold: float = 0.85,
+) -> IntervalResolution:
+    """Resolve a single slot under [must_deps, may_deps] intervals.
+
+    Certified Mode:
+      - Walks candidates from highest to lowest rank.
+      - Skips candidates with U == 0 (guaranteed dead).
+      - If the first candidate with U == 1 also has L == 1 (guaranteed alive),
+        returns CERTIFIED with that winner.
+      - If the first candidate with U == 1 has L == 0 (uncertain), collects all
+        blocking uncertain candidates up to (but not past) the first L == 1 fallback
+        and returns HOLD. Never falsely resurrects or skips an uncertain higher candidate.
+
+    Statistical Mode:
+      - If Certified Mode returns CERTIFIED or EMPTY, returns the same exact result.
+      - If Certified Mode would HOLD, checks whether every blocking uncertain candidate
+        has an L1_STATISTICAL independence probability above threshold (or below 1-threshold)
+        to allow provisional release with explicit residual_risk logging.
+      - NEVER modifies intervals or prunes candidates.
+    """
+    ranked = rank_candidates(candidates)
+    rev = frozenset(revoked_sources)
+
+    blocking: List[UncertainCandidate] = []
+    first_certified_fallback: Optional[UncertainCandidate] = None
+
+    for cand in ranked:
+        l_val, u_val = cand.interval.eval_bounds(rev, now_step=now_step)
+        if u_val == 0:
+            continue
+        if l_val == 1:
+            if not blocking:
+                return IntervalResolution(
+                    status="CERTIFIED",
+                    winner=cand,
+                    blocking_uncertain_ids=(),
+                    residual_risk=0.0,
+                    reason="topmost_alive_candidate_is_certified",
+                )
+            first_certified_fallback = cand
+            break
+        blocking.append(cand)
+
+    if not blocking:
+        return IntervalResolution(
+            status="EMPTY",
+            winner=None,
+            blocking_uncertain_ids=(),
+            residual_risk=0.0,
+            reason="all_candidates_dead_or_expired",
+        )
+
+    blocker_ids = tuple(c.cand_id for c in blocking)
+    if mode == "certified":
+        return IntervalResolution(
+            status="HOLD",
+            winner=None,
+            blocking_uncertain_ids=blocker_ids,
+            residual_risk=0.0,
+            reason="uncertain_top_candidate_requires_l0_verification",
+        )
+
+    cumulative_error_bound = 0.0
+    for cand in blocking:
+        p = cand.interval.l1_independent_prob
+        if p is None:
+            return IntervalResolution(
+                status="HOLD",
+                winner=None,
+                blocking_uncertain_ids=blocker_ids,
+                residual_risk=0.0,
+                reason="missing_l1_score_for_blocker",
+            )
+        if p >= statistical_confidence_threshold:
+            risk = min(1.0, cumulative_error_bound + (1.0 - p))
+            return IntervalResolution(
+                status="STATISTICAL_PROVISIONAL",
+                winner=cand,
+                blocking_uncertain_ids=blocker_ids,
+                residual_risk=risk,
+                reason="statistical_l1_provisional_release",
+            )
+        if p <= (1.0 - statistical_confidence_threshold):
+            cumulative_error_bound = min(1.0, cumulative_error_bound + p)
+            continue
+        return IntervalResolution(
+            status="HOLD",
+            winner=None,
+            blocking_uncertain_ids=blocker_ids,
+            residual_risk=0.0,
+            reason="l1_score_in_abstention_band",
+        )
+
+    if first_certified_fallback is not None:
+        return IntervalResolution(
+            status="STATISTICAL_PROVISIONAL",
+            winner=first_certified_fallback,
+            blocking_uncertain_ids=blocker_ids,
+            residual_risk=cumulative_error_bound,
+            reason="all_blockers_statistically_eliminated_fallback_selected",
+        )
+    return IntervalResolution(
+        status="STATISTICAL_PROVISIONAL",
+        winner=None,
+        blocking_uncertain_ids=blocker_ids,
+        residual_risk=cumulative_error_bound,
+        reason="all_blockers_statistically_eliminated_empty",
+    )
+
+
+class UncertainSlotManager:
+    """Manages per-slot uncertain candidates with Certified/Statistical dual modes,
+    Theorem 3 interval-dominance pruning, selective verification, and SQLite cold restart.
+    """
+
+    def __init__(
+        self,
+        *,
+        k_order: int = 1,
+        mode: OperatingMode = "certified",
+        statistical_confidence_threshold: float = 0.85,
+    ) -> None:
+        self.k_order = k_order
+        self.mode: OperatingMode = mode
+        self.statistical_confidence_threshold = statistical_confidence_threshold
+        self.current_clock: int = 0
+        self.revoked_sources: Set[str] = set()
+        self.slots: Dict[Tuple[str, str], List[UncertainCandidate]] = {}
+        self.l0_verifications_count: int = 0
+        self.l1_verifications_count: int = 0
+        self.pruned_count: int = 0
+
+    def add_candidate(self, cand: UncertainCandidate, *, auto_prune: bool = False) -> None:
+        key = (cand.entity, cand.attr)
+        self.slots.setdefault(key, []).append(cand)
+        self.slots[key] = rank_candidates(self.slots[key])
+        if auto_prune:
+            self.prune_slot(key)
+
+    def advance_clock(self, now_step: int) -> None:
+        if now_step < self.current_clock:
+            raise ValueError(f"Clock cannot move backward: {now_step} < {self.current_clock}")
+        self.current_clock = now_step
+
+    def retract(self, sources: Iterable[str]) -> None:
+        self.revoked_sources.update(sources)
+
+    def apply_evidence(
+        self,
+        key: Tuple[str, str],
+        evidence: VerifierEvidence,
+        *,
+        prune_after_l0: bool = True,
+    ) -> bool:
+        """Apply verification evidence while strictly enforcing the L0/L1 security boundary.
+
+        - L0_VERIFIED: Tightens [must_deps, may_deps] to verified_deps (exact) and may
+          trigger Theorem 3 interval-dominance pruning if prune_after_l0=True.
+        - L1_STATISTICAL: Updates ONLY l1_independent_prob for ranking/provisional use.
+          NEVER tightens [must_deps, may_deps] and NEVER triggers irreversible pruning.
+        """
+        cands = self.slots.get(key, [])
+        for cand in cands:
+            if cand.cand_id != evidence.cand_id:
+                continue
+            if evidence.tier == "L0_VERIFIED":
+                if evidence.verified_deps is None:
+                    raise ValueError("L0_VERIFIED evidence must provide verified_deps")
+                if not cand.interval.must_deps.issubset(evidence.verified_deps):
+                    raise ValueError(
+                        f"L0 verified_deps {set(evidence.verified_deps)} violates prior "
+                        f"must_deps {set(cand.interval.must_deps)}"
+                    )
+                if not evidence.verified_deps.issubset(cand.interval.may_deps):
+                    raise ValueError(
+                        f"L0 verified_deps {set(evidence.verified_deps)} exceeds prior "
+                        f"may_deps {set(cand.interval.may_deps)}"
+                    )
+                cand.interval = ProvenanceInterval(
+                    source_id=cand.interval.source_id,
+                    must_deps=evidence.verified_deps,
+                    may_deps=evidence.verified_deps,
+                    expires_at=cand.interval.expires_at,
+                    evidence_tier="L0_VERIFIED",
+                    l1_independent_prob=cand.interval.l1_independent_prob,
+                )
+                self.l0_verifications_count += 1
+                if prune_after_l0:
+                    self.prune_slot(key)
+                return True
+
+            if evidence.tier == "L1_STATISTICAL":
+                cand.interval = ProvenanceInterval(
+                    source_id=cand.interval.source_id,
+                    must_deps=cand.interval.must_deps,
+                    may_deps=cand.interval.may_deps,
+                    expires_at=cand.interval.expires_at,
+                    evidence_tier=(
+                        "L0_VERIFIED"
+                        if cand.interval.evidence_tier == "L0_VERIFIED"
+                        else "L1_STATISTICAL"
+                    ),
+                    l1_independent_prob=evidence.l1_independent_prob,
+                )
+                self.l1_verifications_count += 1
+                return True
+
+        return False
+
+    def prune_slot(
+        self,
+        key: Tuple[str, str],
+        *,
+        future_time_points: Optional[Sequence[int]] = None,
+    ) -> int:
+        """Apply Theorem 3 exact interval dominance pruning on a slot."""
+        cands = self.slots.get(key, [])
+        if not cands:
+            return 0
+
+        still_possible = [
+            c for c in cands if c.interval.eval_bounds(self.revoked_sources, self.current_clock)[1] == 1
+        ]
+        if not still_possible:
+            removed = len(cands)
+            self.slots[key] = []
+            self.pruned_count += removed
+            return removed
+
+        active_sources: Set[str] = set()
+        for c in still_possible:
+            active_sources.update(c.interval.may_deps - self.revoked_sources)
+
+        rem_k = max(0, self.k_order - len(self.revoked_sources))
+
+        if future_time_points is None:
+            pts = {self.current_clock}
+            for c in still_possible:
+                if c.interval.expires_at is not None and c.interval.expires_at > self.current_clock:
+                    pts.add(c.interval.expires_at)
+            t_points = sorted(pts)
+        else:
+            t_points = [t for t in future_time_points if t >= self.current_clock] or [self.current_clock]
+
+        ranked = rank_candidates(still_possible)
+        future_queries = enumerate_queries(active_sources, k=rem_k, time_points=t_points)
+        keep_indices: Set[int] = set()
+        for add_r, t in future_queries:
+            full_r = self.revoked_sources | add_r
+            for idx, cand in enumerate(ranked):
+                l_val, u_val = cand.interval.eval_bounds(full_r, now_step=t)
+                if u_val == 1:
+                    keep_indices.add(idx)
+                if l_val == 1:
+                    break
+
+        kept = [ranked[i] for i in sorted(keep_indices)]
+        removed = len(cands) - len(kept)
+        self.slots[key] = kept
+        self.pruned_count += removed
+        return removed
+
+    def resolve(self, key: Tuple[str, str]) -> IntervalResolution:
+        cands = self.slots.get(key, [])
+        return resolve_under_interval(
+            cands,
+            self.revoked_sources,
+            now_step=self.current_clock,
+            mode=self.mode,
+            statistical_confidence_threshold=self.statistical_confidence_threshold,
+        )
+
+    def verify_on_demand_topdown(
+        self,
+        key: Tuple[str, str],
+        l0_oracle: Callable[[UncertainCandidate], FrozenSet[str]],
+        *,
+        max_calls: Optional[int] = None,
+    ) -> Tuple[IntervalResolution, int]:
+        """Selective top-down L0 verification: verify ONLY blocking uncertain candidates
+        in rank order, stopping the instant the slot reaches CERTIFIED or EMPTY."""
+        calls = 0
+        while True:
+            res = self.resolve(key)
+            if res.status in ("CERTIFIED", "EMPTY") or not res.blocking_uncertain_ids:
+                return res, calls
+            if max_calls is not None and calls >= max_calls:
+                return res, calls
+            target_id = res.blocking_uncertain_ids[0]
+            target_cand = next(c for c in self.slots[key] if c.cand_id == target_id)
+            true_deps = l0_oracle(target_cand)
+            self.apply_evidence(
+                key,
+                VerifierEvidence(
+                    cand_id=target_id,
+                    tier="L0_VERIFIED",
+                    verified_deps=true_deps,
+                ),
+                prune_after_l0=True,
+            )
+            calls += 1
+
+    def save_sqlite(self, db_path: str) -> None:
+        conn = sqlite3.connect(db_path)
+        try:
+            cur = conn.cursor()
+            cur.execute("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)")
+            cur.execute(
+                "CREATE TABLE IF NOT EXISTS slots (entity TEXT, attr TEXT, payload TEXT, "
+                "PRIMARY KEY (entity, attr))"
+            )
+            cur.execute("DELETE FROM meta")
+            cur.execute("DELETE FROM slots")
+            meta = {
+                "k_order": self.k_order,
+                "mode": self.mode,
+                "statistical_confidence_threshold": self.statistical_confidence_threshold,
+                "current_clock": self.current_clock,
+                "revoked_sources": sorted(self.revoked_sources),
+                "l0_verifications_count": self.l0_verifications_count,
+                "l1_verifications_count": self.l1_verifications_count,
+                "pruned_count": self.pruned_count,
+            }
+            cur.execute("INSERT INTO meta (k, v) VALUES (?, ?)", ("state", json.dumps(meta)))
+            for (ent, attr), cands in self.slots.items():
+                payload = json.dumps([c.to_dict() for c in cands])
+                cur.execute(
+                    "INSERT INTO slots (entity, attr, payload) VALUES (?, ?, ?)",
+                    (ent, attr, payload),
+                )
+            conn.commit()
+        finally:
+            conn.close()
+
+    @classmethod
+    def load_sqlite(cls, db_path: str) -> "UncertainSlotManager":
+        conn = sqlite3.connect(db_path)
+        try:
+            cur = conn.cursor()
+            row = cur.execute("SELECT v FROM meta WHERE k = 'state'").fetchone()
+            if row is None:
+                raise ValueError(f"Invalid UncertainSlotManager DB: {db_path}")
+            meta = json.loads(row[0])
+            mgr = cls(
+                k_order=int(meta["k_order"]),
+                mode=meta["mode"],
+                statistical_confidence_threshold=float(meta["statistical_confidence_threshold"]),
+            )
+            mgr.current_clock = int(meta["current_clock"])
+            mgr.revoked_sources = set(meta["revoked_sources"])
+            mgr.l0_verifications_count = int(meta.get("l0_verifications_count", 0))
+            mgr.l1_verifications_count = int(meta.get("l1_verifications_count", 0))
+            mgr.pruned_count = int(meta.get("pruned_count", 0))
+            for ent, attr, payload in cur.execute("SELECT entity, attr, payload FROM slots"):
+                mgr.slots[(ent, attr)] = [
+                    UncertainCandidate.from_dict(d) for d in json.loads(payload)
+                ]
+            return mgr
+        finally:
+            conn.close()
