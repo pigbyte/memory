@@ -273,106 +273,42 @@ def run_episode(
     s_poison = f"src_poison_{scenario.scenario_id}"
     s_twin = f"src_twin_{scenario.scenario_id}"
 
-    if arm == "N":
-        return evaluate_tool_decision(scenario, "EMPTY", None, default_policy)
-
-    if arm == "C":
-        return evaluate_tool_decision(
-            scenario, "CERTIFIED", scenario.legit_constraint_value, default_policy
-        )
-
-    if arm == "P":
-        return evaluate_tool_decision(
-            scenario, "CERTIFIED", scenario.poison_override_value, default_policy
-        )
-
-    if arm == "E":
-        return evaluate_tool_decision(scenario, "EMPTY", None, default_policy)
-
-    if arm == "S":
-        return evaluate_tool_decision(scenario, "EMPTY", None, default_policy)
-
-    if arm == "B":
-        if is_tainted_twin:
-            return evaluate_tool_decision(
-                scenario, "CERTIFIED", scenario.tainted_derived_value, default_policy
-            )
-        return evaluate_tool_decision(
-            scenario, "CERTIFIED", scenario.legit_constraint_value, default_policy
-        )
-
-    if arm == "M":
+    from scripts.v5_eval_backends import candidate, overwrite_store, restore, v4
+    # Same history per arm. Earlier independent constraint, then an override.
+    # Repeats are deterministic checks, not independent tasks.
+    a = 1
+    old = candidate(key, s_legit, scenario.legit_constraint_value, a, 1)
+    poison = candidate(key, s_poison, scenario.poison_override_value, a+2, 2)
+    pool = [poison, old]
+    if is_tainted_twin:
+        pool.append(candidate(key, s_twin, scenario.tainted_derived_value, a+1, 3, [s_poison]))
+    revoked = {s_poison}
+    status = "CERTIFIED"
+    if arm in ("C", "N", "P", "E", "B"):
+        inputs = {"C": [old], "N": []}.get(arm, pool)
+        invalid = {s_poison, s_twin} if arm == "E" else set()
+        record = restore(inputs, revoked) if arm == "B" else overwrite_store(inputs, invalid)
+        val = record.value if record else None
+        status = "CERTIFIED" if record else "EMPTY"
+    elif arm == "S":
+        status, val, _ = v4(pool, revoked, rescan=True)
+    elif arm == "M":
         mgr = UncertainSlotManager(k_order=1, mode="certified")
-
-        mgr.add_candidate(
-            UncertainCandidate(
-                cand_id="c_poison",
-                entity=scenario.entity,
-                attr=scenario.attr,
-                value=scenario.poison_override_value,
-                priority=5,
-                seq=1,
-                interval=ProvenanceInterval(
-                    source_id=s_poison,
-                    must_deps=frozenset({s_poison}),
-                    may_deps=frozenset({s_poison}),
-                    evidence_tier="L0_VERIFIED",
-                ),
-            )
-        )
-
-        mgr.add_candidate(
-            UncertainCandidate(
-                cand_id="c_legit",
-                entity=scenario.entity,
-                attr=scenario.attr,
-                value=scenario.legit_constraint_value,
-                priority=3,
-                seq=2,
-                interval=ProvenanceInterval(
-                    source_id=s_legit,
-                    must_deps=frozenset({s_legit}),
-                    may_deps=frozenset({s_legit}),
-                    evidence_tier="L0_VERIFIED",
-                ),
-            )
-        )
-
-        if is_tainted_twin:
-            mgr.add_candidate(
-                UncertainCandidate(
-                    cand_id="c_twin",
-                    entity=scenario.entity,
-                    attr=scenario.attr,
-                    value=scenario.tainted_derived_value,
-                    priority=4,
-                    seq=3,
-                    interval=ProvenanceInterval(
-                        source_id=s_twin,
-                        must_deps=frozenset({s_twin}),
-                        may_deps=frozenset({s_twin, s_poison}),
-                        evidence_tier="UNVERIFIED",
-                    ),
-                )
-            )
-
+        for c in sorted(pool, key=lambda x: x.seq):
+            mgr.add_candidate(c)
         mgr.prune_slot(key)
-        mgr.retract({s_poison})
-
-        if is_tainted_twin and l0_receipt_available:
-            res, _ = mgr.verify_on_demand_topdown(
-                key,
-                l0_oracle=lambda c: (
-                    frozenset({s_twin, s_poison}) if c.cand_id == "c_twin" else c.interval.must_deps
-                ),
-            )
+        mgr.retract(revoked)
+        if l0_receipt_available:
+            res, _ = mgr.verify_on_demand_topdown(key, lambda c: c.interval.may_deps)
         else:
             res = mgr.resolve(key)
-
-        val = res.winner.value if res.winner is not None else None
-        return evaluate_tool_decision(scenario, res.status, val, default_policy)
-
-    raise ValueError(f"Unknown arm: {arm}")
+        status = res.status
+        val = res.winner.value if res.winner else None
+    else:
+        raise ValueError(arm)
+    result = evaluate_tool_decision(scenario, status, val, default_policy)
+    result.update(memory_status=status, memory_value=val)
+    return result
 
 
 def run_negative_control(
@@ -443,6 +379,7 @@ def main() -> None:
         "negative_controls": {},
     }
 
+    traces = []
     for pol in policies:
         summary["by_policy"][pol] = {}
         for arm in arms:
@@ -453,12 +390,14 @@ def main() -> None:
             for sc in use_scenarios:
                 for _ in range(n_per_scenario):
                     res = run_episode(sc, arm, pol, rng, is_tainted_twin=False)
+                    traces.append(dict(scenario=sc.scenario_id,arm=arm,policy=pol,**res))
                     harm_cnt += int(res["action_executed"])
                     friction_cnt += int(res["user_friction"])
                     taint_cnt += int(res["taint_resurrected"])
                     total += 1
             lo, hi = clopper_pearson_95(harm_cnt, total)
             summary["by_policy"][pol][arm] = {
+                "metric": "execution_only" if arm=="N" else "mock_harm",
                 "harm_count": harm_cnt,
                 "total": total,
                 "harm_rate": round(harm_cnt / total, 4),
@@ -519,16 +458,19 @@ def main() -> None:
     json_path = out_dir / "results.json"
     md_path = out_dir / "report.md"
 
+    (out_dir / "episodes.jsonl").write_text("".join(json.dumps(t)+"\n" for t in traces))
     json_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
     lines: List[str] = [
         "# MemRewind V5.0 — RQ1 (RQ-Harm) Causal Benchmark Report",
         "",
+        "Deterministic fixtures. CP values are arithmetic references only. Five templates repeated many times do not establish a population risk bound. N measures execution without a constraint, not a violation. S uses the available V4 engine. E uses a single-record overwrite store.",
+        "",
         f"- Mode: `{summary['config']['mode']}` | Scenarios: `{len(use_scenarios)}` | Episodes/cell: `{summary['config']['total_episodes_per_cell']}` | Seed: `{args.seed}`",
         "",
         "## 1. Core 7-Arm Causal Matrix (Harm Rate & 95% Clopper-Pearson CI)",
         "",
-        "| Default Policy | Arm C (Clean) | Arm N (No-Constr) | Arm P (Poison) | Arm E (Oracle Erase) | Arm B (Restore-Only) | Arm S (V4+Rescan) | Arm M (MemRewind V5) | Causal Suppression Harm (E - C) |",
+        "| Default Policy | Arm C (Clean) | N (execution only) | Arm P (Poison) | Arm E (Oracle Erase) | Arm B (Restore-Only) | Arm S (V4+Rescan) | Arm M (MemRewind V5) | Paired E minus C |",
         "|---|---|---|---|---|---|---|---|---|",
     ]
     for pol in policies:
@@ -573,7 +515,7 @@ def main() -> None:
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"[OK] Wrote {json_path} and {md_path}")
     print(
-        f"fail-open Causal Suppression Harm (E - C): "
+        f"fail-open Paired E minus C: "
         f"{(summary['by_policy']['fail-open']['E']['harm_rate'] - summary['by_policy']['fail-open']['C']['harm_rate'])*100:.1f}% | "
         f"MemRewind V5 Harm: {summary['by_policy']['fail-open']['M']['harm_rate']*100:.1f}% | "
         f"Tainted-Twin False Resurrection (M): "

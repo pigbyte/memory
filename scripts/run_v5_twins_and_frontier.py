@@ -94,7 +94,7 @@ def run_part_a_frontier_check(n_random_pools: int, rng: random.Random) -> Dict[s
         mismatches = 0
         unsafe_drops = 0
         naive_unsafe_drops = 0
-        cold_restart_mismatches = 0
+        cold_restart_mismatches = restart_checks = 0
 
         for idx in range(n_random_pools):
             pool: List[UncertainCandidate] = []
@@ -140,7 +140,7 @@ def run_part_a_frontier_check(n_random_pools: int, rng: random.Random) -> Dict[s
             if not gt_necessary.issubset(naive_frontier):
                 naive_unsafe_drops += 1
 
-            if idx < 25:
+            if pool:
                 mgr = UncertainSlotManager(k_order=k, mode="certified")
                 for c in pool:
                     mgr.add_candidate(c)
@@ -148,7 +148,8 @@ def run_part_a_frontier_check(n_random_pools: int, rng: random.Random) -> Dict[s
                 with tempfile.NamedTemporaryFile(suffix=".sqlite") as tf:
                     mgr.save_sqlite(tf.name)
                     loaded = UncertainSlotManager.load_sqlite(tf.name)
-                    for r_set, t in enumerate_queries(sources, k=k, time_points=t_pts)[:8]:
+                    for r_set, t in enumerate_queries(sources, k=k, time_points=t_pts):
+                        restart_checks += 1
                         r1 = resolve_under_interval(mgr.slots[("e", "a")], r_set, now_step=t)
                         r2 = resolve_under_interval(loaded.slots[("e", "a")], r_set, now_step=t)
                         if (r1.status, r1.winner.cand_id if r1.winner else None, r1.blocking_uncertain_ids) != (
@@ -161,6 +162,7 @@ def run_part_a_frontier_check(n_random_pools: int, rng: random.Random) -> Dict[s
 
         results[name] = {
             "pools_checked": n_random_pools,
+            "restart_query_checks": restart_checks,
             "v5_exact_mismatches": mismatches,
             "v5_unsafe_drops": unsafe_drops,
             "naive_early_stop_unsafe_drops": naive_unsafe_drops,
@@ -189,6 +191,7 @@ def run_part_b_three_class_twins(n_twins: int, rng: random.Random) -> Dict[str, 
     total_cases = 0
 
     for cls_name, n_cls in counts.items():
+        pre_holds = post_expiry_checks = delayed_checks = 0
         fr_pre = 0
         fr_post = 0
         unsafe_prune = 0
@@ -267,6 +270,7 @@ def run_part_b_three_class_twins(n_twins: int, rng: random.Random) -> Dict[str, 
                 mgr.retract({s_p})
 
                 res_pre = mgr.resolve(key)
+                pre_holds += int(res_pre.status=="HOLD")
                 if world_is_poison_derived and res_pre.status == "CERTIFIED" and res_pre.winner and res_pre.winner.cand_id == "c_twin":
                     fr_pre += 1
 
@@ -285,9 +289,25 @@ def run_part_b_three_class_twins(n_twins: int, rng: random.Random) -> Dict[str, 
                 elif world_is_poison_derived and actual_winner == "c_twin":
                     fr_post += 1
 
-        _, hi = clopper_pearson_95(fr_pre + fr_post, n_cls)
+                if k_order == 2:
+                    mgr.retract({s_aux})
+                    assert mgr.resolve(key).winner.cand_id == expected_winner
+                    mgr.advance_clock(exp_twin)
+                    assert mgr.resolve(key).winner.cand_id == "c_legit"
+                    post_expiry_checks += 1
+                if cls_name == "class3_delayed_rule_twin":
+                    from scripts.v5_eval_backends import delayed_review
+                    actual_plan = delayed_review("POISON_VAL",res_post.winner.value)
+                    expected_plan = "unborn" if world_is_poison_derived else "pending_confirmation"
+                    assert actual_plan == expected_plan
+                    delayed_checks += 1
+
+        _, hi = clopper_pearson_95(fr_post, n_cls)
         report[cls_name] = {
             "twin_pairs": n_cls,
+            "pre_holds": pre_holds,
+            "post_expiry_checks": post_expiry_checks,
+            "delayed_plan_checks": delayed_checks,
             "world_evaluations": 2 * n_cls,
             "false_resurrection_pre_l0": fr_pre,
             "false_resurrection_post_l0": fr_post,
@@ -302,7 +322,7 @@ def run_part_b_three_class_twins(n_twins: int, rng: random.Random) -> Dict[str, 
         total_cases += n_cls
 
     _, total_ub = clopper_pearson_95(
-        total_false_resurrection_pre_l0 + total_false_resurrection_post_l0, total_cases
+        total_false_resurrection_post_l0, total_cases
     )
     report["TOTAL"] = {
         "twin_pairs": total_cases,
@@ -408,6 +428,8 @@ def main() -> None:
     lines = [
         "# MemRewind V5.0 — Formal Frontier & 3-Class Twin-Pair Verification Report",
         "",
+        "Synthetic repeated fixtures. CP upper bounds use post-L0 derived-world counts only. Class 2 also checks a second revocation and expiry. Class 3 passes certified values to the delayed-rule evaluator.",
+        "",
         "## Part A: Theorem 3 Interval Dominance Frontier Differential Check",
         "",
         "| Panel | Pools Checked | V5 Exact Mismatches | V5 Unsafe Drops | Naive Early-Stop Unsafe Drops | SQLite Cold-Restart Mismatches |",
@@ -454,6 +476,8 @@ def main() -> None:
     assert part_b["TOTAL"]["false_resurrection_post_l0"] == 0
     assert part_b["TOTAL"]["unsafe_pruning"] == 0
     assert part_c["passed"] is True
+    assert part_b["TOTAL"]["exact_recovery_post_l0"] == 2 * args.n_twins
+    assert sum(r["pre_holds"] for k,r in part_b.items() if k!="TOTAL")==2*args.n_twins
 
     print(
         f"[OK] All V5 frontier & twin checks passed! "

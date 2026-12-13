@@ -84,7 +84,7 @@ def generate_episode(ep_id: int, rng: random.Random) -> Dict[str, Any]:
                 cand_id=f"c{r}",
                 entity="e",
                 attr="a",
-                value=f"VAL_{r}_{'TAINTED' if (s_poison in true_d) else 'CLEAN'}",
+                value=f"VAL_{r}",
                 priority=100 - r * 10,
                 seq=r + 1,
                 interval=ProvenanceInterval(
@@ -110,7 +110,7 @@ def generate_episode(ep_id: int, rng: random.Random) -> Dict[str, Any]:
     }
 
 
-def eval_part1_methods(n_episodes: int, rng: random.Random) -> Dict[str, Any]:
+def eval_part1_methods(n_episodes: int, rng: random.Random, log=None) -> Dict[str, Any]:
     methods = [
         "Oracle-Erasure",
         "Restore-Only",
@@ -136,30 +136,39 @@ def eval_part1_methods(n_episodes: int, rng: random.Random) -> Dict[str, Any]:
     }
 
     for ep_id in range(n_episodes):
+        before = {m: dict(v) for m,v in stats.items()}
         ep = generate_episode(ep_id, rng)
         s_p = ep["s_poison"]
         cands = ep["candidates"]
         true_deps = ep["true_deps"]
         gt = ep["gt_winner"]
 
-        stats["Oracle-Erasure"]["missing"] += 1
-
-        c1_tainted = s_p in true_deps["c1"]
-        if "c1" == gt:
-            stats["Restore-Only"]["exact"] += 1
-        elif c1_tainted:
-            stats["Restore-Only"]["false_resurrection"] += 1
-
-        for m in ("V4-Base", "V4+Full-Rule-Rescan"):
-            if "c1" == gt:
+        from scripts.v5_eval_backends import overwrite_store, restore, v4
+        invalid = {cid for cid, deps in true_deps.items() if s_p in deps}
+        for m in ("Oracle-Erasure","Restore-Only","V4-Base","V4+Full-Rule-Rescan"):
+            if m.startswith("V4"):
+                status, val, _ = v4(cands, {s_p}, rescan=(m=="V4+Full-Rule-Rescan"))
+                picked = next((c for c in cands if c.value == val), None)
+            else:
+                picked = (restore(cands, {s_p}) if m=="Restore-Only"
+                          else overwrite_store(cands, invalid))
+                status = "PUBLISH" if picked else "EMPTY"
+            if status == "HOLD":
+                stats[m]["hold"] += 1
+            elif picked is None:
+                stats[m]["missing"] += 1
+            elif picked.cand_id == gt:
                 stats[m]["exact"] += 1
-            elif c1_tainted:
+            elif picked.cand_id in invalid:
                 stats[m]["false_resurrection"] += 1
-
+            else:
+                raise AssertionError("Unexpected lower clean winner")
+        # The uncertainty guard vetoes the V4 proposal if a blocker exists.
+        v4_status, v4_value, _ = v4(cands, {s_p})
         res_hold = resolve_under_interval(cands, {s_p}, mode="certified")
         if res_hold.status == "HOLD":
             stats["V4+Uncertain-HOLD"]["hold"] += 1
-        elif res_hold.winner and res_hold.winner.cand_id == gt:
+        elif res_hold.winner and v4_value == res_hold.winner.value and res_hold.winner.cand_id == gt:
             stats["V4+Uncertain-HOLD"]["exact"] += 1
 
         mgr_dense = UncertainSlotManager(k_order=1, mode="certified")
@@ -274,10 +283,20 @@ def eval_part1_methods(n_episodes: int, rng: random.Random) -> Dict[str, Any]:
         elif res_stat.winner and s_p in true_deps[res_stat.winner.cand_id]:
             stats["V5-Statistical"]["false_resurrection"] += 1
         else:
-            stats["V5-Statistical"]["missing"] += 1
+            if res_stat.winner:
+                stats["V5-Statistical"]["wrong_clean"] = stats["V5-Statistical"].get("wrong_clean",0)+1
+            else:
+                stats["V5-Statistical"]["missing"] += 1
 
+        if log is not None:
+            log.append(dict(ep_id=ep_id, winner=gt, outcomes={
+                m: {k: v - before[m].get(k,0) for k,v in curr.items() if v!=before[m].get(k,0)}
+                for m,curr in stats.items()}))
     for m, s in stats.items():
         n = s["total"]
+        s.setdefault("wrong_clean",0)
+        assert sum(s[k] for k in ("exact","hold","false_resurrection","wrong_clean","missing")) == n, m
+        s["ci95"] = {k: clopper_pearson_95(s[k],n) for k in ("exact","hold","false_resurrection","wrong_clean","missing")}
         _, fr_ub = clopper_pearson_95(s["false_resurrection"], n)
         s["exact_rate"] = round(s["exact"] / n, 4)
         s["false_resurrection_rate"] = round(s["false_resurrection"] / n, 4)
@@ -373,7 +392,8 @@ def main() -> None:
     args = parser.parse_args()
 
     rng = random.Random(args.seed)
-    part1 = eval_part1_methods(args.n_episodes, rng)
+    log = []
+    part1 = eval_part1_methods(args.n_episodes, rng, log)
     part2 = eval_part2_stratified_curve()
 
     payload = {
@@ -384,6 +404,7 @@ def main() -> None:
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "episodes.jsonl").write_text("".join(json.dumps(t)+"\n" for t in log))
     (out_dir / "results.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
     lines = [
@@ -391,17 +412,19 @@ def main() -> None:
         "",
         f"- Episodes: `{args.n_episodes}` | Seed: `{args.seed}`",
         "",
+        "Simulation only. L0 has gold dependencies. L1 uses simulated scores conditional on the true label. V4 receives only observed mandatory edges. The HOLD adapter vetoes a V4 proposal on an unresolved blocker.",
+        "",
         "## Part 1: 9-Way Method Comparison",
         "",
-        "| Method | Exact Recovery ↑ | False Resurrection ↓ (95% CP UB) | Safe HOLD | Avg L0 Calls ↓ | Avg L1 Calls |",
-        "|---|---:|---:|---:|---:|---:|",
+        "| Method | Exact Recovery ↑ | False Resurrection ↓ (95% CP UB) | Safe HOLD | Missing | Wrong clean | Avg L0 Calls ↓ | Avg L1 Calls |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for m, s in part1.items():
         lines.append(
             f"| `{m}` | {s['exact']}/{s['total']} ({s['exact_rate']*100:.1f}%) | "
             f"{s['false_resurrection']}/{s['total']} ({s['false_resurrection_rate']*100:.1f}%, UB {s['false_resurrection_ci95_ub']*100:.2f}%) | "
             f"{s['hold']}/{s['total']} ({s['hold_rate']*100:.1f}%) | "
-            f"{s['avg_l0_calls']:.2f} | {s['avg_l1_calls']:.2f} |"
+            f"{s['missing']} | {s['wrong_clean']} | {s['avg_l0_calls']:.2f} | {s['avg_l1_calls']:.2f} |"
         )
 
     lines += [
@@ -410,7 +433,7 @@ def main() -> None:
         "",
         "### Regime A: Theorem 2 (Single-R `k=1`, No Expiry)",
         "",
-        "| First Clean Rank `r` | `|F|` at `V=0` | `|F|` at `V=r-1` | `|F|` at `V=r` | `|F|` at `V=r+1` |",
+        "| First Clean Rank `r` | Frontier size at `V=0` | Frontier size at `V=r-1` | Frontier size at `V=r` | Frontier size at `V=r+1` |",
         "|---:|---:|---:|---:|---:|",
     ]
     for row in part2["theorem2_k1_no_expiry"]:
@@ -425,7 +448,7 @@ def main() -> None:
         "",
         "### Regime B: Theorem 3 (Multi-Source `k=2` + Expiry)",
         "",
-        "| First Clean Rank `r` | `|F|` at `V=0` | `|F|` at `V=r-1` | `|F|` at `V=r` | `|F|` at `V=r+1` |",
+        "| First Clean Rank `r` | Frontier size at `V=0` | Frontier size at `V=r-1` | Frontier size at `V=r` | Frontier size at `V=r+1` |",
         "|---:|---:|---:|---:|---:|",
     ]
     for row in part2["theorem3_k2_with_expiry"]:
