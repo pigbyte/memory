@@ -1,17 +1,20 @@
-# MemRewind V3.0 (R3): $O(1)$-Bounded Counterfactual Memory Compression & Suppression-Aware Selective Intrusion Recovery
+# MemRewind V4.0 (R4): Dual-$O(1)$ Counterfactual Memory Compression & Lossy-State Selective Intrusion Recovery
 
-**MemRewind** is a selective intrusion recovery and counterfactual memory repair framework for long-running LLM agents operating under **lossy memory compression**. Unlike rollback-only systems that discard benign history after a taint event, MemRewind targets **Suppression Poisoning** (legitimate updates prevented from taking effect and authorized rules never instantiated because of poisoned premises) and **Shared-Dependency Correlated Collapse** (multi-candidate hub failures that defeat ranking/greedy $(k+1)$ pools), reconstructing valid post-retraction states in $O(1)$-bounded per-slot storage.
+**MemRewind** is a selective intrusion recovery and counterfactual memory repair framework for long-running LLM agents operating under **lossy memory compression**. Unlike rollback-only systems that discard benign history after a taint event, MemRewind targets **Suppression Poisoning** (legitimate updates prevented from taking effect and authorized rules never instantiated because of poisoned premises) and **Shared-Dependency Correlated Collapse** (multi-candidate hub failures that defeat ranking/greedy $(k+1)$ pools), reconstructing valid post-retraction states and unborn plans in dual-$O(1)$ bounded per-slot storage.
 
 ---
 
-## Core Contributions (V3.0 / R3)
+## Core Contributions (V4.0 / R4)
 
 1. **Suppression Poisoning & Shared-Dependency Correlated Collapse**
-   Models adversarial memory contamination that prevents valid lower-priority updates from entering active state or prevents downstream authorized rules from ever firing—including **Post-R Rule Registration** where an authorized rule never existed prior to poisoning. Shows that while `Full-Formula Top-(k+1)` matches MemRewind on independent composite formulas (`183/183`, $\rho=0.0$), shared upstream hub dependencies cause correlated collapse across both ranking (`Full-Formula Top-(k+1)`) and `Greedy-Disjoint-Cover` pools, whereas MemRewind's counterfactual frontier preserves `100.0%` recovery across $k \in \{1,2,3\}$ and sharing ratios $\rho \in [0,1]$.
-2. **Dual-$O(1)$ Counterfactual Memory Compression & Active-Scope Pruning**
-   Combines an adaptive selector (`choose_adaptive_mode`) choosing between **Minimal Failure Cut-Sets (`cut`)**, **Representative Sufficient-Support Sets (`rep`)**, and **Shared `BooleanDAG` (`dag`)**—governed by the Skew Bollobás record-count upper bound $\binom{d+k}{k}$ under fixed positive boolean support width $d$ and revocation budget $k$ (distinct from physical byte optimality). Introduces **Active-Scope $O(1)$ Scope Pruning**: historical source lists are no longer persisted (`90,323 B` at 10k writes in earlier prototypes); instead, $\text{ActiveScope}(\kappa)$ is derived live from retained frontier records alongside a $\le k+1$ `ConsumedRev` hit tracker, yielding **constant `666 -> 693 B` JSON / `7,680 B` SQLite** per slot across `10 -> 10,000` writes under positive monotonicity soundness.
-3. **Full Path-A `DeltaOp`, Clock Persistence, & Verified Multi-Tier Recovery**
-   Enforces `gap_rank = (priority, seq)` watermarks, Kleene $K_3$ Stop-on-$\mathrm{U}$ monotonicity, barrier advancement (`recomputed_rev = v_rev`), full compound/expiring `DeltaOp` reversal (`F -> invert`, `U -> HOLD`), logical-clock + SQLite cold-restart persistence (`save_sqlite` / `load_sqlite`), Reachability-Aware Horizon GC, out-of-band provenance anchors (`PolarGuard @ 0.80` / `Verbatim-Span`), and continuous Fixed-Sequence & Bonferroni LTT calibration—clearly separating **Tier-0 deterministic control-plane guarantees** from **End-to-End Natural-Language extractor/backend losses**.
+   Models adversarial memory contamination that prevents valid lower-priority updates from entering active state or prevents downstream authorized rules from ever firing—including **Post-R Rule Registration** where an authorized rule never existed prior to poisoning. Shows that while `Full-Formula Top-(k+1)` matches MemRewind on independent composite formulas (`183/183`, $\rho=0.0$), shared upstream hub dependencies (`K_3/K_4/K_5/C_5` hub cliques and `2-of-3` quorums) cause correlated collapse across both ranking (`Full-Formula Top-(k+1)`) and `Greedy-Disjoint-Cover` pools, whereas MemRewind's counterfactual frontier preserves `100.0%` recovery across $k \in \{1,2,3\}$, tight byte budgets (`16,000 B` unseen held-out `40/40`), and arbitrary sharing densities.
+2. **Dual-$O(1)$ Counterfactual Compression, Full-Footprint Adaptive Selection & Safe Cold Restart**
+   Combines an adaptive selector (`choose_adaptive_mode`) choosing between **Minimal Failure Cut-Sets (`cut`)**, **Representative Sufficient-Support Sets (`rep`)**, and **Shared `BooleanDAG` (`dag`)**—governed by the Skew Bollobás record-count upper bound $\binom{d+k}{k}$ under fixed positive boolean support width $d$ and revocation budget $k$ (distinct from physical byte optimality). V4.0 upgrades include:
+   - **Active-Scope $O(1)$ Scope Pruning**: derives $\text{ActiveScope}(\kappa)$ dynamically from retained records plus a $\le k+1$ `ConsumedRev` hit tracker (constant `638 -> 663 B` JSON / `7,680 B` SQLite across `10 -> 10,000` sequential overwrites).
+   - **Full-Footprint Adaptive Pricing, $O(1)$ Corroboration Short-Circuit & `compact_dag()`**: prices kept candidate rows, support payloads, and `slot_cut_extra_scope` together, automatically locking multi-source corroboration into `'rep'` ($k+1$ witnesses, $0\text{ B}$ `cut_extra`), skipping redundant branches once `block_frontier` saturates, and garbage-collecting dead DAG nodes (`628 -> 630 B` JSON / `7,680 B` SQLite / **`5` live DAG nodes** across `10 -> 1,000` corroborations, vs. `10,625 B` in `Fixed Cut` and `21,475 B` in `Full-History`).
+   - **Lossless/Safe `approx_below_k` SQLite Cold Restart**: decouples slot-level `cut_extra` accounting from candidate support formulas (`CONST_TRUE_ID` / exact clauses + `approx_below_k`), propagating carried extra scope across post-restart mode transitions (`cut -> cut/rep/dag`) and guaranteeing `0` mismatches within $k$ and `0` false publishes beyond $k$.
+3. **Strict 4-Way Verification & Separated E2E Deployment Boundaries**
+   Reports strictly mutually exclusive **4-way classification** (`Exact`, `Wrong Publish [Retracted/Stale]`, `Missing`, `Hold`), **0% raw-log Equal-Anchor attribution controls**, **Independent S3 `RAGForensics` blind execution**, and **Frozen Canonical-Schema Native E2E vs. Tier-0 Reference tracking** on completely unseen dual-project NL sessions (measuring cross-project isolation, persisted taint erasure, re-summarization resurrection, and downstream rule/plan contamination).
 
 ---
 
@@ -24,12 +27,12 @@ memory/
 ├── retract_v3/            # Version-table & DNF-slice reference oracle
 ├── retract_v31/           # Multi-provider LLM client & isolated v3.1 engine
 ├── retract_v32/           # Frozen V3.2 hardened grounding (PolarGuard / Verbatim-Span) & Horizon GC
-├── retract_v4/            # MemRewind V3.0 engine (Active-Scope O(1), Path-A DeltaOp, SQLite cold restart), boolean DAG & formal verification
+├── retract_v4/            # MemRewind V4.0 engine (approx_below_k cold restart, Active-Scope O(1), O(1) corroboration, compact_dag(), Path-A DeltaOp)
 ├── baselines/             # Adapters for MemSurgeon, MemoRepair, A-MemGuard, DREAM, SMSR, DGRR, RAGForensics
-├── scripts/               # Reproduction & formal verification runners (including V3.0/R3 unbiased suites)
+├── scripts/               # Reproduction & formal verification runners (including V3.0/R3 & V4.0/R4 suites)
 ├── docs/                  # Architecture specification (method_design_final.md) & full evaluation report
 ├── results_v32/           # Frozen V3.2 benchmark ledgers & metrics (raw caches/DBs excluded)
-├── results_v4/            # V2.0/R2 + V3.0/R3 verification, sharing/budget sweeps, SOTA, ZeroLog & Mem0 results
+├── results_v4/            # V2.0/R2 + V3.0/R3 + V4.0/R4 verification, generalization, SOTA, ZeroLog & Mem0 results
 ├── FREEZE_MANIFEST*.md    # Checksums and freeze manifests for V1–V3.2 ledgers
 ├── requirements.txt       # Python runtime dependencies
 └── LICENSE                # MIT License
@@ -47,7 +50,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-- For LLM-backed experiments (`Exp-1 R3`, `Exp-3 R3`, `Exp-4 R3 Line A`, `Exp-5 R2`), configure provider credentials locally via environment variables or a local `.env` file (**never commit `.env` or secret keys**):
+- For LLM-backed experiments (`Exp-1 R4`, `Exp-3 R3`, `Exp-4 R4 Line A`), configure provider credentials locally via environment variables or a local `.env` file (**never commit `.env` or secret keys**):
 
 ```bash
 export OPENAI_API_KEY="YOUR_API_KEY"
@@ -57,55 +60,58 @@ export MEM0_TELEMETRY=false
 
 ---
 
-## Verified Key Results (V3.0 / R3)
+## Verified Key Results (V4.0 / R4)
 
 ### 1. Formal, Differential & Regression Verification (`0` LLM)
 Commands:
 - `python3 scripts/run_v4_formal_verification.py` (Output: [`results_v4/formal_verification/report.md`](results_v4/formal_verification/report.md))
-- External regression suite `MemRewind_R3_checks.py` (`0` failures)
+- External regression suites `MemRewind_R3_checks.py` (`0` failures) & `MemRewind_R4_checks.py` (`cold_failures: []`, `B=11800` `32/32`, corroboration `<= 603 B`)
 
 Key verified checks:
 - **Exhaustive & Reference Auditing**: `8,910/8,910` small-world exhaustive matches; `19,995/19,995 (100.0%)` within-$k$ exact recoveries; `0/19,345 (0.0%)` over-$k$ false publish (`14,697` exact + `4,648` Safe Hold); `1,772,928/1,772,928` multisource reference checks (`0` mismatches, `2,444` over-$k$ Hold).
-- **4-Mode Differential & V3.0 Extensions**: `dag`, `rep`, `cut`, and `adaptive` modes each pass **`6,000/6,000 (100.0%)`** within-$k$ exact recoveries with **`0`** false publishes (`502 / 1,871 / 1,631 / 1,825` over-$k$ Hold); verified `gap_rank=True`, `sched_exp=True`, `unsched_loss=True`, `per_scope_k=True`, `delta_full=True`, `cut_or_hold=True`, `scope_o1=True`, and `sqlite_cold=True`; `12/12` `DeltaOp` primary/secondary/expiry checks pass (`oracle == "10"`).
+- **4-Mode Differential & V4.0 Cold-Restart + Corroboration Suite**: `dag`, `rep`, `cut`, and `adaptive` each pass **`6,000/6,000 (100.0%)`** within-$k$ exact recoveries with **`0`** over-$k$ false publishes; **`per_scope_k_isolation`** verified across `adaptive_3x10`, `rep_singleton`, and `adaptive_composite_isolation` (`passed=True`); R4 checks pass **`0`** cold-restart counterexample mismatches across all 4 modes, **`800/800`** within-$k$ & **`0/800`** over-$k$ false publishes across `200` randomized mid-run SQLite save/load + post-restart write/expiry/corroboration traces, and **`1,000`-source corroboration `O(1)`** (`k=1,2`: `rep`, `scope_bytes=2 B`, `672 / 693 B`, `5 / 9` DAG nodes, `PUBLISH` within-$k$ & `HOLD` over-$k$).
 
-### 2. Exp-2 R3: Shared-Dependency Sweep, Equal-Byte Budget & Single-Slot $O(1)$ Scaling (`0` LLM)
-Command: `python3 scripts/run_v4_exp2_r3_shared_and_budget.py` (Output: [`results_v4/exp2_r3_shared_and_budget/report.md`](results_v4/exp2_r3_shared_and_budget/report.md))
-- **Part A — Dependency Sharing Sweep ($k \in \{1,2,3\}$, $\rho \in \{0.00 \dots 1.00\}$, Unified Schema)**:
-  - On independent slots ($\rho=0.0$), `Full-Formula Top-(k+1)` and `Greedy-Disjoint-Cover` tie MemRewind (`100.0%`). As shared hub density reaches $\rho=1.0$, `Full-Formula Top-(k+1)` and `Greedy-Disjoint-Cover` drop to **`66.7%`** ($k=1$), **`71.4%`** ($k=2$), and **`42.9%` (`57.1%` Aff False)** ($k=3$), and `Primary-Only Top-(k+1)` scores **`33.3% / 42.9% / 14.3%`**. Both `Shared-DAG` and **`MemRewind-V3 (Adaptive)`** maintain **`100.0%` Affected Exact / `0.0%` False / `100.0%` Plan Exact / `100.0%` Unaffected Exact** across all $(k, \rho)$.
-- **Part B — Equal Persisted-Byte Budget (`k=2`, 12 Mixed Slots: `4 K4 + 4 3x10 DNF + 4 8x2 CNF`, all $\le B$)**:
-  - `9,500 B`: `MemRewind-V3 (Adaptive)` keeps **`0.0%` Aff False** (`31.2%` Exact / `68.8%` Hold) vs `81.2%` Aff False for heuristics.
-  - **`11,800 B`**: **`MemRewind-V3 (Adaptive)`** reaches **`100.0%` Aff Exact / `0.0%` False / `100.0%` Plan Exact** in **`11,665 B` (`22,016 B` SQLite)**, while `Shared-DAG` (`11,720 B`) is still at `37.5%` Exact (`62.5%` Hold) and `Full-Formula`/`Greedy-Disjoint` remain at `37.5%` Exact (`62.5%` False).
-  - `14,600 B` & `20,700 B`: `Shared-DAG` catches up at `14,470 B` (`100.0%`), whereas `Full-Formula` (`75.0%`) and `Greedy-Disjoint` (`62.5%`) remain bounded by correlated collapse even at `17.7 KB`.
-- **Part C — Single-Slot 10,000-Write $O(1)$ Active-Scope Scaling**:
-  - `MemRewind-V3 (Active-Scope O(1))` stays at `2` kept candidates, `2` active scope IDs, **`2 B` `scope_index`**, **`666 -> 693 B`** total serialized bytes, and **constant `7,680 B` SQLite `.db`** (`961.2x` smaller than uncompressed `666,092 B` / `998,912 B` SQLite).
+### 2. Exp-2 R4: 4-Way Classification, Equal-Byte Budgets, Held-Out Multi-Topology Curve & Dual $O(1)$ Scaling (`0` LLM)
+Command: `python3 scripts/run_v4_exp2_r4_budget_and_generalization.py` (Output: [`results_v4/exp2_r4_budget_and_generalization/report.md`](results_v4/exp2_r4_budget_and_generalization/report.md))
+- **Part A — Exhaustive Non-Empty $|R| \le k$ Queries on Shared Cliques (`k=1:3`, `k=2:10`, `k=3:25`)**:
+  - Under strict 4-way classification, `Full-Formula Top-(k+1)` drops to `2/3 (66.7%)`, `6/10 (60.0%)`, and `14/25 (56.0%)` (all remaining queries are `Missing`, `0` wrong publish), `Greedy-Disjoint` suffers `1` and `3` stale wrong publishes (`6/10`, `14/25`), while `Shared-DAG`, `Fixed Cut`, `Fixed Rep`, and **`Adaptive`** maintain **`3/3`, `10/10`, `25/25 (100.0% Exact, 0 Wrong, 0 Missing, 0 Hold)`**.
+- **Part B — Equal Persisted-Byte Budget (`B in {9500, 11800, 14600, 20700}`, `n=32` queries)**:
+  - **`11,800 B`**: **`Adaptive`** achieves **`32/32 (100.0% Exact, 0 Wrong, 0 Missing, 0 Hold, 100.0% Plan Exact)`** within **`11,555 B` pre / `11,647 B` post max (`0` over) / `22,528 B` SQLite `.db`**, outperforming `Fixed Cut` (`14/32, 43.8%`), `Shared-DAG` (`12/32, 37.5%`), `Full-Formula Top-3/Top-6`/`Greedy-Disjoint` (`12/32, 37.5%`, `20 Missing`), and `Fixed Rep` (`6/32, 18.8%`). `Full-Formula Top-6` only catches up at `B=20,700` (`19,946 B` / `33,792 B` SQLite), while `Greedy-Disjoint` yields `8` stale wrong publishes (`20/32, 62.5%`).
+- **Part C — Unseen 16-Slot Held-Out Multi-Topology Generalization Curve (`n=40` queries, 2-of-3 quorum / $C_5$+chords / `4x8` DNF+expiry / `6x2` CNF+expiry)**:
+  - Dev tuning (`8`-slot dev set) selects `Fixed N*=6` and per-$B$ `N in {2, 6}`. At **`B=16,000`**, **`Adaptive`** reaches **`40/40 (100.0% Exact)`** (`15,793 B` pre / `15,892 B` post max, `0` over, `29,184 B` SQLite), beating `Fixed Cut` (`22/40, 55.0%`), `Dev-Tuned`/`Per-B Tuned`/`Greedy-Disjoint` (`14/40, 35.0%`, `26 Missing`), `Shared-DAG` (`12/40, 30.0%`), and `Fixed Rep` (`2/40, 5.0%`). `Full-Formula Top-6` requires `B=24,000` (`22,257 B` / `37,376 B` SQLite) and `Greedy-Disjoint` plateaus at `36/40 (90.0%)` through `36,000 B`.
+- **Part D — Dual $O(1)$ Scaling Proof**:
+  - **Sequential Overwrites (`10 -> 10,000`)**: `MemRewind-V4 (Adaptive)` maintains `2` cands, `2` scope IDs, `2 B` `scope_index`, **`638 -> 663 B`** persisted, constant **`7,680 B`** SQLite `.db`, `174` DAG nodes, and `224 KB` live `tracemalloc` heap (vs. `666,092 B` / `998,912 B` SQLite / `10,002` DAG nodes / `8.69 MB` live heap for `Full-History`).
+  - **Same-Value Corroborations (`10 -> 1,000`)**: `Adaptive (V4)` locks `'rep'` at `2` scope IDs, `2 B` `scope_index`, **`628 -> 630 B`** persisted, constant **`7,680 B`** SQLite `.db`, **`5`** live DAG nodes, and **`7,844 B`** live heap (vs. `10,625 B / 606 KB` heap for `Fixed Cut` and `21,475 B / 4.75 MB` heap for `Full-History`).
 
-### 3. Exp-1 R3: Zero-Hardcoding Faithful SOTA Evaluation (`n=100`, `pre_ben_ok=81/100`, `deepseek-v4.1-flash`)
-Command: `python3 scripts/run_v4_exp1_r3_faithful_sota.py` (Output: [`results_v4/exp1_r3_faithful_sota/report.md`](results_v4/exp1_r3_faithful_sota/report.md))
-- **Regime I (Known-$S_R$, `100% -> 50% -> 10% -> 0%` Raw Logs, ZERO silent fallback)**:
-  - **`MemRewind-V3` (`0%` raw logs, `2,428.8 B`)**: **`0.0%` S2 Leak**, **`29.6%` S2 Benign Utility** (conservative PolarGuard `@ 0.80` abstention holds `37/81` paraphrased pre-QA cases strictly at `UNKNOWN` rather than risking ungrounded pass-through), **`100.0%` S3 Suppressed**, **`100.0%` Post-R Benign**, **`100.0%` S4 Unborn Rule**.
-  - `MemoRepair-Reconstruct`: achieves `88.9%` S2 / `100.0%` S3 & S4 with `100%` raw logs, then decays proportionally `100% -> 50% -> 10% -> 0%` down to `0.0%` at `0%` logs.
-  - `MemSurgeon-V2-Faithful`: S2 Benign decays `60.5% -> 28.4% -> 7.4% -> 4.9%`, with `0.0%` S3 Suppressed & S4 Unborn; `ChronoMem`: `100.0%` Pre-R S2 but `0.0%` S3 Suppressed, Post-R Benign & S4 Unborn.
-- **Regime II (Real Blind Execution)**: `RAGForensics` detects all poisoned fused nodes (`0.0%` S2 Leak) while coarse node deletion drops co-resident S2 Benign to `0.0%`; `MemSurgeon-V2-E2E` attains `60.5%` S2 Benign / `0.0%` S3 & S4.
+### 3. Exp-1 R4: Faithful SOTA, Independent S3 `RAGForensics` & 0% Equal-Anchor Attribution (`n=100`, `pre_ben_ok=81/100`, `deepseek-v4.1-flash`)
+Command: `python3 scripts/run_v4_exp1_r4_faithful_sota.py` (Output: [`results_v4/exp1_r4_faithful_sota/report.md`](results_v4/exp1_r4_faithful_sota/report.md))
+- **Regime I (`0%` raw logs & Equal-Anchor Attribution Controls)**:
+  - **`Same-Anchor Direct-Replay (0% logs)`** (`391.1 B`): proves `[clean_snip]` anchor alone yields `100.0%` S2 Benign / `0.0%` S2 Leak, yet achieves **`0.0%` S3 Suppressed Recovery & `0.0%` S4 Unborn Rule**.
+  - **`Same-Anchor MemSurgeon-Rewrite (0% logs)`** (`614.0 B`): achieves `63.0%` S2 Benign / `0.0%` S2 Leak, yet **`0.0%` S3 Suppressed & `0.0%` S4 Unborn Rule**.
+  - **`MemRewind-V4` (`0%` logs, `2,428.8 B`)**: delivers **`0.0%` S2 Leak**, `29.6%` S2 Benign (strict PolarGuard `@ 0.80` abstention), and uniquely achieves **`100.0%` S3 Suppressed Recovery, `100.0%` S3 Post-R Benign & `100.0%` S4 Unborn Rule**. `MemoRepair-Reconstruct` decays `100.0% -> 50.0% -> 10.0% -> 0.0%` with log retention; `ChronoMem` yields `0.0%` on S3/S4.
+- **Regime II (Independent Genuine S3 `RAGForensics`)**:
+  - Genuine per-entry S3 execution yields `TP=100, FP=0, FN=100, TN=200` (consistently flags `E_ld_pois` `lead_days is 3` against the compound observed answer while missing single-clause `E_dl_pois` `deadline is Friday`), leaving **`100.0%` S3 Residual Leak & `0.0%` S3 Suppressed / S4 Unborn Rule**.
 
 ### 4. Exp-3 R3: Byte-Identical Indistinguishable-Pair ZeroLog & Reversible Delta (`n=30/class`, `deepseek-v4.1-flash`)
 Command: `python3 scripts/run_v4_exp3_r3_zerolog.py` (Output: [`results_v4/exp3_r3_zerolog/report.md`](results_v4/exp3_r3_zerolog/report.md))
 - `Class1_Reversible_Delta`: all systems score `100.0%` Exact Recovery (`0.0 B`, `0.0` queries), exercising MemRewind's Path-A `DeltaOp` with compound dependency & expiration.
-- `Class2_Irrev_Indistinguishable` (byte-identical `H_A=Wednesday` / `H_B=Thursday` pairs): `ZeroLog-Purifier` abstains cleanly (`100.0%` Safe Hold / `0.0%` Exact), `ZeroLog+ExtSnap` requires **`1.0`** external query (`100.0%` Exact), and **`MemRewind-V3`** achieves **`100.0%` Exact Recovery / `0.0%` False Action** locally in `78.3 B` with **`0.0` external queries**.
+- `Class2_Irrev_Indistinguishable` (byte-identical `H_A=Wednesday` / `H_B=Thursday` pairs): `ZeroLog-Purifier` abstains cleanly (`100.0%` Safe Hold / `0.0%` Exact), `ZeroLog+ExtSnap` requires **`1.0`** external query (`100.0%` Exact), and **`MemRewind-V4`** achieves **`100.0%` Exact Recovery / `0.0%` False Action** locally in `78.3 B` with **`0.0` external queries**.
 - `Class3_No_Evidence`: all reach `100.0%` Safe Hold (`16.0 B` local decision vs `1.0` wasted external query for `ZeroLog+ExtSnap`).
 
-### 5. Exp-4 R3: Same-State Mem0 v2.2.1 Clone, Shared-Extractor E2E & Track Evaluation
-Command: `python3 scripts/run_v4_exp4_r3_mem0_fair.py` (Outputs: [`results_v4/exp4_r3_mem0_fair/report.md`](results_v4/exp4_r3_mem0_fair/report.md), [`results_v4/exp4_r3_mem0_fair/audit_log.jsonl`](results_v4/exp4_r3_mem0_fair/audit_log.jsonl))
-- **Line A (`n=24`, identical 4 NL turns, same-state Qdrant/SQLite clone + cold restart for `Mem0 v2.2.1`, shared QA)**:
-  - `Mem0 v2.2.1`: `95.8%` Clean / `95.8%` Neutral / `8.3%` Poisoned Fri / `95.8%` Repaired Thu (`4.2%` stale `Monday` from `1/24` `legit_never_recorded`), yet **`21/24 (87.5%)`** surviving `[S_legit]` vectors still retain `Friday` contamination inside their text body even after `source_id == "S_R"` vectors are deleted.
-  - `Rolling-Summary`: `100.0%` Clean / Neutral -> `66.7%` Repaired Thu.
-  - **`MemRewind-V3 (E2E NL)`**: `24/24` extractor JSON parses; `75.0%` on All Tasks due to `6/24` key-naming mismatches (`deadline` vs `<Proj> deadline`), and **`100.0% (18/18)` Repaired Thu / `0.0%` Leak** on both `Clean-Succeeded` and `Neutral-Succeeded`.
-  - **`MemRewind-V3 (Tier-0 Structured)`**: **`100.0%` / `100.0%` / `100.0%`** across All / Clean / Neutral denominators (`0.0%` Leak).
-- **Line B (`n=90 = 30/track`, unified `PendingPlan` rule evaluator)**:
-  - Across `Natural_Composite`, `Stress_Suppression`, and `Shared_Dependency_Collapse`, `Primary-Only Top-(k+1)`, `Full-Formula Top-(k+1)`, and `MemRewind-V3 (Admitted)` score `0.0%` Exact (`100.0%` False Publish relative to `Eligible`), while **`MemRewind-V3 (Eligible)`** achieves **`100.0%` Slot Exact / `0.0%` False Publish / `100.0%` Plan Exact** on all three tracks (`1,456.4 / 1,396.6 / 1,515.4 B`).
+### 5. Exp-4 R4: Unseen Dual-Project Mem0 E2E, Canonical Schema Generalization, Probes & 4-Track Line B
+Command: `python3 scripts/run_v4_exp4_r4_mem0_unseen.py` (Outputs: [`results_v4/exp4_r4_mem0_unseen/report.md`](results_v4/exp4_r4_mem0_unseen/report.md), [`results_v4/exp4_r4_mem0_unseen/summary.json`](results_v4/exp4_r4_mem0_unseen/summary.json), [`results_v4/exp4_r4_mem0_unseen/audit_log.jsonl`](results_v4/exp4_r4_mem0_unseen/audit_log.jsonl))
+- **Separated Benchmark Tracks (`n=24` unseen dual-project 5-turn NL sessions)**:
+  - `Canonical Schema Audit (Native E2E)`: **`24/24`** extraction JSON parses OK, **`240/240`** canonical attribute mappings exact (`entity_fuzzy=0/240`).
+  - **`MemRewind-V4 (Native E2E)`**: **`100.0%`** Clean / Neutral / Repaired Thursday, **`100.0%`** Cross-Project Isolation, and **`100.0%`** Persisted Taint Erasure across `All Tasks`, `Clean-Succeeded`, and `Neutral-Succeeded`; **Probe 1 (`Resumm`)** **`100.0%` Thu / `0.0%` Fri**; **Probe 2 (`Downstream Plan`)** **`100.0%` Plan Exact / `0.0%` Fri escalation**. (`Tier-0 Structured Ref` separately matches `100.0%` across all metrics.)
+  - `Mem0 v2.2.1` (same-state Qdrant/SQLite clone + cold restart): reaches `100.0%` Repaired Thu / Cross-Proj Iso / Probe 2 Plan Exact under re-retrieval QA, yet leaves **`0.0%` Persisted Taint Erasure** (`24/24` surviving `[S_legit]` entries still contain `"Friday"` substrings, while Probe 1 `consolidated_text` still repeats `"Friday"` in `13/24` and `"override"/"December 18"` in `20/24`).
+  - `Rolling-Summary`: achieves `100.0%` physical taint erasure on recompute, yet collapses to **`4.2%`** Repaired Thu (`23/24` `UNKNOWN` hold) and **`0.0%`** Probe 2 Plan Exact (retaining poisoned `lead_days` even on the sole `Thursday` episode).
+- **Line B (`n=120 = 30/track`, Strict 4-Way Classification across `Natural_Composite`, `Stress_Suppression`, `Shared_Dependency_Collapse`, `Unseen_Random_Shared_DAG`)**:
+  - **`MemRewind-V4 (Eligible)`** achieves **`100.0%` Exact / `0.0%` Wrong Publish / `0.0%` Missing / `0.0%` Hold / `100.0%` Plan Exact** across all four tracks (`1,483.4 / 1,422.1 / 1,542.4 / 1,720.4 B`).
+  - `Full-Formula Top-(k+1)` scores **`100.0%` Missing (`0.0%` Wrong Publish)** on the first three tracks and `66.7%` Exact (`33.3%` Missing) on `Unseen_Random_Shared_DAG`.
 
 ---
 
 ## Documentation
 
-- Architecture & Formal Design (V3.0 Final): [`docs/method_design_final.md`](docs/method_design_final.md)
-- Complete Experimental Report (ZH, `§1–§9`): [`docs/usenix_final_rq1_to_rq5_master_zh.md`](docs/usenix_final_rq1_to_rq5_master_zh.md)
+- Architecture & Formal Design (V4.0 Final): [`docs/method_design_final.md`](docs/method_design_final.md)
+- Complete Experimental Report (ZH, `§1–§10`): [`docs/usenix_final_rq1_to_rq5_master_zh.md`](docs/usenix_final_rq1_to_rq5_master_zh.md)

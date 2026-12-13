@@ -30,6 +30,7 @@ from retract_v4.boolean_dag import (
     BooleanDAG,
     CONST_FALSE_ID,
     CONST_TRUE_ID,
+    block_frontier,
     choose_adaptive_mode,
     compress_cut_records,
     compress_rep_records,
@@ -224,6 +225,8 @@ class Candidate:
     expires_at: Optional[int] = None
     # Only populated when support_mode in ("dnf_lex", "dnf_diverse")
     truncated_dnf: Optional[Tuple[List[List[str]], bool]] = None
+    # True when reconstructed from <=k compiled records (rep/cut) or post-saturation corroboration skip
+    approx_below_k: bool = False
 
     @property
     def rank(self) -> Tuple[int, int]:
@@ -237,7 +240,10 @@ class Candidate:
         else:
             sup = self.dag_root_id
         row = [self.cand_id, self.entity, self.attr, self.value, self.priority, self.seq, sup, self.trust_domain, int(self.is_admitted)]
-        if self.expires_at is not None:
+        if self.approx_below_k and compiled_mode not in ("rep", "cut"):
+            row.append(self.expires_at)
+            row.append(1)
+        elif self.expires_at is not None:
             row.append(self.expires_at)
         return row
 
@@ -396,6 +402,7 @@ class MemRewindV4Engine:
         if mode == "rep":
             for _, w in self.slot_rep_records.get(key, []):
                 srcs.update(w)
+            srcs.update(self.slot_cut_extra_scope.get(key, set()))
         elif mode == "cut":
             for _, fam in self.slot_cut_records.get(key, []):
                 for cs in fam:
@@ -404,6 +411,7 @@ class MemRewindV4Engine:
         elif mode == "dag":
             for c in self.candidates.get(key, []):
                 srcs.update(self.dag.sources_of(c.dag_root_id))
+            srcs.update(self.slot_cut_extra_scope.get(key, set()))
         else:
             for c in self.candidates.get(key, []):
                 if c.truncated_dnf is not None:
@@ -428,13 +436,28 @@ class MemRewindV4Engine:
             self.slot_scope_sources.pop(key, None)
         return act
 
-    def _refresh_cut_extra_scope(self, key: Tuple[str, str]) -> None:
-        if self.slot_compiled_mode.get(key, "dag") != "cut":
-            self.slot_cut_extra_scope.pop(key, None)
-            return
-        cut_srcs = {s for _, fm in self.slot_cut_records.get(key, []) for cs in fm for s in cs}
-        kept_dag_srcs = {s for c in self.candidates.get(key, []) for s in self.dag.sources_of(c.dag_root_id)}
-        extra = kept_dag_srcs - cut_srcs
+    def _refresh_cut_extra_scope(self, key: Tuple[str, str], carry_extra: Optional[Set[str]] = None) -> None:
+        mode = self.slot_compiled_mode.get(key, "dag")
+        pool = self.candidates.get(key, [])
+        has_approx = any(c.approx_below_k for c in pool)
+        if carry_extra is None:
+            carry_extra = set(self.slot_cut_extra_scope.get(key, set())) if has_approx else set()
+        elif not has_approx:
+            carry_extra = set()
+
+        if mode == "cut":
+            cut_srcs = {s for _, fm in self.slot_cut_records.get(key, []) for cs in fm for s in cs}
+            kept_dag_srcs = {s for c in pool for s in self.dag.sources_of(c.dag_root_id)}
+            extra = (kept_dag_srcs | carry_extra) - cut_srcs
+        elif mode == "rep" and has_approx and carry_extra:
+            rep_srcs = {s for _, w in self.slot_rep_records.get(key, []) for s in w}
+            extra = carry_extra - rep_srcs
+        elif mode == "dag" and has_approx and carry_extra:
+            dag_srcs = {s for c in pool for s in self.dag.sources_of(c.dag_root_id)}
+            extra = carry_extra - dag_srcs
+        else:
+            extra = set()
+
         if extra:
             self.slot_cut_extra_scope[key] = extra
         else:
@@ -466,6 +489,8 @@ class MemRewindV4Engine:
             eff_rev_cnt = self._slot_eff_rev_count(k)
 
         if mode == "rep":
+            if cand.approx_below_k and eff_rev_cnt > self.k_order:
+                return "U"
             recs = [w for rk, w in self.slot_rep_records.get(k, []) if rk == cand.rank]
             for w in recs:
                 if w.isdisjoint(self.r_cum):
@@ -479,6 +504,8 @@ class MemRewindV4Engine:
             return "T" if eff_rev_cnt <= self.k_order else "U"
 
         if mode == "dag" or self.support_mode in ("dag", "adaptive", "rep", "cut"):
+            if cand.approx_below_k and eff_rev_cnt > self.k_order:
+                return "U"
             return eval_dag_k3(self.dag, cand.dag_root_id, self.r_cum, truncated_dnf=None)
         assert cand.truncated_dnf is not None
         return eval_dag_k3(None, None, self.r_cum, truncated_dnf=cand.truncated_dnf)
@@ -523,6 +550,7 @@ class MemRewindV4Engine:
         """Apply expiry-aware Multi-Source Counterfactual Dominance Compression + Dual Cut/Rep compilation."""
         pool = self.candidates.get(key, [])
         pool.sort(key=lambda c: c.rank, reverse=True)
+        prev_extra = set(self.slot_cut_extra_scope.get(key, set()))
         self.slot_rep_records.pop(key, None)
         self.slot_cut_records.pop(key, None)
         self.slot_cut_extra_scope.pop(key, None)
@@ -538,36 +566,53 @@ class MemRewindV4Engine:
             exp_buckets = sorted({c.expires_at for c in pool}, key=lambda e: (1 if e is None else 0, -(e or 0)))
             eff_cut_lim = self.cut_limit if self.cut_limit is not None else 64
             eff_rep_lim = self.rep_limit if self.rep_limit is not None else 64
+            slot_key_len = len(json.dumps(f"{key[0]}||{key[1]}", separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+
+            def _cands_serialized_bytes(cands: List[Candidate], c_mode: str) -> int:
+                return sum(
+                    len(json.dumps(c.to_compact(self.support_mode, c_mode), separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+                    for c in cands
+                )
 
             target_mode = self.support_mode
             if target_mode == "adaptive":
+                extra_carried = prev_extra if any(c.approx_below_k for c in pool) else None
                 if len(exp_buckets) == 1:
+                    cand_base = {
+                        c.rank: len(
+                            json.dumps(c.to_compact(self.support_mode, "rep"), separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+                        ) - 4
+                        for c in pool
+                    }
                     target_mode, _ = choose_adaptive_mode(
                         self.dag,
                         [(c.rank, c.dag_root_id) for c in pool],
                         self.k_order,
                         cut_limit=eff_cut_lim,
                         rep_limit=eff_rep_lim,
+                        cand_base_bytes=cand_base,
+                        slot_key_len=slot_key_len,
+                        extra_carried_cut_sources=extra_carried,
                     )
                 else:
-                    # Pick rep vs cut vs dag based on full bucket feasibility and total byte size
-                    dag_b = len(json.dumps(self.dag.serialize_nodes([c.dag_root_id for c in pool]), separators=(",", ":")).encode("utf-8"))
-                    best_opts: List[Tuple[int, str]] = [(dag_b, "dag")]
+                    # Pick rep vs cut vs dag based on full bucket feasibility and total persisted byte footprint
                     rep_map_t: Dict[Tuple[Tuple[int, int], FrozenSet[str]], bool] = {}
                     rep_ok = True
                     for eb in exp_buckets:
                         sub = [c for c in pool if c.expires_at is None or (eb is not None and c.expires_at >= eb)]
                         recs, ov = compress_rep_records(self.dag, [(c.rank, c.dag_root_id) for c in sub], self.k_order, max_records=eff_rep_lim)
-                        if ov or len(rep_map_t) + len(recs) > eff_rep_lim:
+                        if ov:
                             rep_ok = False
                             break
                         for rk, w in recs:
                             rep_map_t[(rk, w)] = True
-                    if rep_ok:
-                        rb = len(json.dumps([[list(rk), sorted(w)] for rk, w in rep_map_t], separators=(",", ":")).encode("utf-8"))
-                        best_opts.append((rb, "rep"))
+                        if len(rep_map_t) > eff_rep_lim:
+                            rep_ok = False
+                            break
+
                     cut_map_t: Dict[Tuple[int, int], List[FrozenSet[FrozenSet[str]]]] = {}
                     cut_ok = True
+                    merged_t: List[Tuple[Tuple[int, int], FrozenSet[FrozenSet[str]]]] = []
                     for eb in exp_buckets:
                         sub = [c for c in pool if c.expires_at is None or (eb is not None and c.expires_at >= eb)]
                         recs, ov = compress_cut_records(self.dag, [(c.rank, c.dag_root_id) for c in sub], self.k_order, cut_limit=eff_cut_lim)
@@ -578,9 +623,50 @@ class MemRewindV4Engine:
                             cut_map_t.setdefault(rk, []).append(f)
                     if cut_ok:
                         merged_t = [(rk, minimize_antichain([cs for fm in fms for cs in fm])) for rk, fms in cut_map_t.items()]
-                        if sum(len(fm) for _, fm in merged_t) <= eff_cut_lim:
-                            cb = len(json.dumps([[list(rk), [sorted(c) for c in fm]] for rk, fm in merged_t], separators=(",", ":")).encode("utf-8"))
-                            best_opts.append((cb, "cut"))
+                        if sum(len(fm) for _, fm in merged_t) > eff_cut_lim:
+                            cut_ok = False
+
+                    rep_kept_ranks = {rk for rk, _ in rep_map_t} if rep_ok else set()
+                    cut_kept_ranks = {rk for rk, _ in merged_t} if cut_ok else set()
+                    if rep_ok:
+                        dag_kept_ranks = rep_kept_ranks
+                    elif cut_ok:
+                        dag_kept_ranks = cut_kept_ranks
+                    else:
+                        dag_kept_ranks = {c.rank for c in pool}
+                    dag_pool = [c for c in pool if c.rank in dag_kept_ranks]
+                    dag_extra_b = (
+                        len(json.dumps(sorted(prev_extra), separators=(",", ":"), ensure_ascii=False).encode("utf-8")) + slot_key_len + 4
+                    ) if (prev_extra and any(c.approx_below_k for c in dag_pool)) else 0
+                    dag_b = (
+                        len(json.dumps(self.dag.serialize_nodes([c.dag_root_id for c in dag_pool]), separators=(",", ":")).encode("utf-8"))
+                        + _cands_serialized_bytes(dag_pool, "dag")
+                        + dag_extra_b
+                    )
+                    best_opts: List[Tuple[int, str]] = [(dag_b, "dag")]
+                    if rep_ok:
+                        rep_pool = [c for c in pool if c.rank in rep_kept_ranks]
+                        rb = (
+                            len(json.dumps([[list(rk), sorted(w)] for rk, w in rep_map_t], separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+                            + _cands_serialized_bytes(rep_pool, "rep")
+                        )
+                        best_opts.append((rb, "rep"))
+                    if cut_ok:
+                        cut_pool = [c for c in pool if c.rank in cut_kept_ranks]
+                        cut_srcs_t = {s for _, fm in merged_t for cs in fm for s in cs}
+                        kept_dag_srcs_t = {s for c in cut_pool for s in self.dag.sources_of(c.dag_root_id)}
+                        if any(c.approx_below_k for c in cut_pool):
+                            kept_dag_srcs_t.update(prev_extra)
+                        cut_extra_t = sorted(kept_dag_srcs_t - cut_srcs_t)
+                        cut_extra_b = (
+                            len(json.dumps(cut_extra_t, separators=(",", ":"), ensure_ascii=False).encode("utf-8")) + slot_key_len + 4
+                        ) if cut_extra_t else 0
+                        cb = (
+                            len(json.dumps([[list(rk), [sorted(c) for c in fm]] for rk, fm in merged_t], separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+                            + cut_extra_b
+                            + _cands_serialized_bytes(cut_pool, "cut")
+                        )
+                        best_opts.append((cb, "cut"))
                     best_opts.sort(key=lambda x: (x[0], 0 if x[1] == "rep" else (1 if x[1] == "cut" else 2)))
                     target_mode = best_opts[0][1]
 
@@ -602,12 +688,16 @@ class MemRewindV4Engine:
                     dropped = [c for c in pool if c.rank not in kept_ranks]
                     k_bounded = [
                         ci for ci in dropped
-                        if not any(self._outlives(kh, ci) and self._dag_implies(ci.dag_root_id, kh.dag_root_id) for kh in kept)
+                        if not any(
+                            (not kh.approx_below_k) and (not ci.approx_below_k)
+                            and self._outlives(kh, ci) and self._dag_implies(ci.dag_root_id, kh.dag_root_id)
+                            for kh in kept
+                        )
                     ]
                     self.candidates[key] = kept
                     self.slot_compiled_mode[key] = "rep"
                     self.slot_rep_records[key] = all_recs
-                    self.slot_cut_extra_scope.pop(key, None)
+                    self._refresh_cut_extra_scope(key, carry_extra=prev_extra)
                     if k_bounded:
                         md = max(c.rank for c in k_bounded)
                         prev = self.dominance_dropped_rank.get(key)
@@ -638,12 +728,16 @@ class MemRewindV4Engine:
                     dropped = [c for c in pool if c.rank not in kept_ranks]
                     k_bounded = [
                         ci for ci in dropped
-                        if not any(self._outlives(kh, ci) and self._dag_implies(ci.dag_root_id, kh.dag_root_id) for kh in kept)
+                        if not any(
+                            (not kh.approx_below_k) and (not ci.approx_below_k)
+                            and self._outlives(kh, ci) and self._dag_implies(ci.dag_root_id, kh.dag_root_id)
+                            for kh in kept
+                        )
                     ]
                     self.candidates[key] = kept
                     self.slot_compiled_mode[key] = "cut"
                     self.slot_cut_records[key] = all_cut_recs
-                    self._refresh_cut_extra_scope(key)
+                    self._refresh_cut_extra_scope(key, carry_extra=prev_extra)
                     if k_bounded:
                         md = max(c.rank for c in k_bounded)
                         prev = self.dominance_dropped_rank.get(key)
@@ -653,6 +747,7 @@ class MemRewindV4Engine:
                     return len(dropped)
 
         if len(pool) <= 1:
+            self._refresh_cut_extra_scope(key, carry_extra=prev_extra)
             self._sync_active_scope(key)
             return 0
 
@@ -681,7 +776,11 @@ class MemRewindV4Engine:
                         u_family = set(minimize_antichain(next_raw))
                 if not keep_ci:
                     total_dropped += 1
-                    uncond_dom = any(self._dag_implies(ci.dag_root_id, kh.dag_root_id) for kh in kept)
+                    uncond_dom = any(
+                        (not kh.approx_below_k) and (not ci.approx_below_k)
+                        and self._dag_implies(ci.dag_root_id, kh.dag_root_id)
+                        for kh in kept
+                    )
                     if not uncond_dom:
                         k_bounded_dropped.append(ci)
         else:
@@ -716,11 +815,16 @@ class MemRewindV4Engine:
                     kept.append(ci)
                 else:
                     total_dropped += 1
-                    uncond_dom = any(self._outlives(kh, ci) and self._dag_implies(ci.dag_root_id, kh.dag_root_id) for kh in kept)
+                    uncond_dom = any(
+                        (not kh.approx_below_k) and (not ci.approx_below_k)
+                        and self._outlives(kh, ci) and self._dag_implies(ci.dag_root_id, kh.dag_root_id)
+                        for kh in kept
+                    )
                     if not uncond_dom:
                         k_bounded_dropped.append(ci)
 
         self.candidates[key] = kept
+        self._refresh_cut_extra_scope(key, carry_extra=prev_extra)
         if k_bounded_dropped:
             max_drop_rank = max(c.rank for c in k_bounded_dropped)
             prev = self.dominance_dropped_rank.get(key)
@@ -728,6 +832,60 @@ class MemRewindV4Engine:
                 self.dominance_dropped_rank[key] = max_drop_rank
         self._sync_active_scope(key)
         return total_dropped
+
+    def compact_dag(self) -> Dict[str, int]:
+        """Garbage-collect dead BooleanDAG nodes unreachable from retained candidates/deltas/rules/plans."""
+        old_nodes = len(self.dag.nodes)
+        new_dag = BooleanDAG()
+        memo: Dict[int, int] = {CONST_TRUE_ID: CONST_TRUE_ID, CONST_FALSE_ID: CONST_FALSE_ID}
+
+        def _copy(root_id: int) -> int:
+            if root_id in memo:
+                return memo[root_id]
+            stack: List[Tuple[int, bool]] = [(root_id, False)]
+            while stack:
+                nid, ready = stack.pop()
+                if nid in memo:
+                    continue
+                nd = self.dag.nodes[nid]
+                if nd.kind == "true":
+                    memo[nid] = CONST_TRUE_ID
+                elif nd.kind == "false":
+                    memo[nid] = CONST_FALSE_ID
+                elif nd.kind == "leaf":
+                    assert nd.source_id is not None
+                    memo[nid] = new_dag.leaf(nd.source_id)
+                elif not ready:
+                    stack.append((nid, True))
+                    for ch in reversed(nd.children):
+                        if ch not in memo:
+                            stack.append((ch, False))
+                else:
+                    chs = [memo[ch] for ch in nd.children]
+                    memo[nid] = new_dag.make_and(chs) if nd.kind == "and" else new_dag.make_or(chs)
+            return memo[root_id]
+
+        for pool in self.candidates.values():
+            for c in pool:
+                c.dag_root_id = _copy(c.dag_root_id)
+        for dops in self.delta_ops.values():
+            for d in dops:
+                if not d.undone:
+                    d.dag_root_id = _copy(d.dag_root_id)
+        for rl in self.rules.values():
+            rl.rule_dag_id = _copy(rl.rule_dag_id)
+        for pl in self.pending_plans.values():
+            pl.dag_root_id = _copy(pl.dag_root_id)
+
+        self.dag = new_dag
+        return {"before": old_nodes, "after": len(self.dag.nodes)}
+
+    def _maybe_compact_dag(self) -> None:
+        if not self.use_dominance:
+            return
+        live_roots = sum(len(pool) for pool in self.candidates.values()) + len(self.rules)
+        if len(self.dag.nodes) >= 256 and len(self.dag.nodes) > 8 * max(16, live_roots):
+            self.compact_dag()
 
     def propose_write(
         self,
@@ -765,11 +923,49 @@ class MemRewindV4Engine:
         self.seq_counter += 1
         seq = self.seq_counter
 
-        dag_root = custom_dag_root if custom_dag_root is not None else self._build_dag_for_source(source_id, depends_on_sources)
-
         # Resolve current active winner BEFORE this write
         cur_res = self.resolve_slot(key)
         cur_prio = cur_res.winning_candidate.priority if cur_res.winning_candidate is not None else -1
+
+        # O(1) witness-saturated corroboration fast-path (avoids growing BooleanDAG or recompiling after k+1 witnesses)
+        if (
+            op_type != "reversible_delta"
+            and corroborate_same_value
+            and custom_dag_root is None
+            and not depends_on_sources
+            and cur_res.status == "PUBLISH"
+            and cur_res.winning_candidate is not None
+            and self.use_dominance
+            and self.support_mode in ("rep", "adaptive")
+            and self.slot_compiled_mode.get(key) == "rep"
+        ):
+            wc = cur_res.winning_candidate
+            has_active_delta = any(
+                d.base_cand_seq == wc.seq
+                and not d.undone
+                and self._eval_formula_k3(d.dag_root_id, d.truncated_dnf) == "T"
+                for d in self.delta_ops.get(key, [])
+            )
+            if (
+                (not has_active_delta)
+                and wc.expires_at == expires_at
+                and wc.value.strip().lower() == value.strip().lower()
+                and priority == wc.priority
+            ):
+                cur_recs = [w for rk, w in self.slot_rep_records.get(key, []) if rk == wc.rank]
+                if cur_recs:
+                    frontier: Tuple[FrozenSet[str], ...] = (frozenset(),)
+                    for w_rec in cur_recs:
+                        frontier = block_frontier(frontier, w_rec, self.k_order)
+                        if not frontier:
+                            break
+                    if not frontier:
+                        wc.approx_below_k = True
+                        self._sync_active_slot_cache(key)
+                        self._recompute_triggered_rules({key})
+                        return True, "corroborated"
+
+        dag_root = custom_dag_root if custom_dag_root is not None else self._build_dag_for_source(source_id, depends_on_sources)
 
         # Reversible Algebraic Delta fast-path (Zero CoW old-value backup + full compound DAG + expiry!)
         if op_type == "reversible_delta":
@@ -807,6 +1003,7 @@ class MemRewindV4Engine:
                 self._sync_active_scope(key)
                 self._sync_active_slot_cache(key)
                 self._recompute_triggered_rules({key})
+                self._maybe_compact_dag()
                 return True, "delta_applied_zero_cow"
             else:
                 assert delta_kind is not None
@@ -829,11 +1026,30 @@ class MemRewindV4Engine:
                 and wc.value.strip().lower() == value.strip().lower()
                 and priority == wc.priority
             ):
+                if (
+                    self.use_dominance
+                    and self.support_mode in ("rep", "adaptive")
+                    and self.slot_compiled_mode.get(key) == "rep"
+                ):
+                    cur_recs = [w for rk, w in self.slot_rep_records.get(key, []) if rk == wc.rank]
+                    if cur_recs:
+                        frontier = (frozenset(),)
+                        for w_rec in cur_recs:
+                            frontier = block_frontier(frontier, w_rec, self.k_order)
+                            if not frontier:
+                                break
+                        if not frontier:
+                            wc.approx_below_k = True
+                            self._sync_active_slot_cache(key)
+                            self._recompute_triggered_rules({key})
+                            self._maybe_compact_dag()
+                            return True, "corroborated"
                 wc.dag_root_id = self.dag.make_or([wc.dag_root_id, dag_root])
                 self._refresh_candidate_dnf(wc)
                 self._compress_slot_candidates(key, added_dag_root=dag_root)
                 self._sync_active_slot_cache(key)
                 self._recompute_triggered_rules({key})
+                self._maybe_compact_dag()
                 return True, "corroborated"
 
         is_suppressed = (cur_prio > priority)
@@ -873,6 +1089,7 @@ class MemRewindV4Engine:
 
         self._sync_active_slot_cache(key)
         self._recompute_triggered_rules({key})
+        self._maybe_compact_dag()
         return True, ("suppressed_retained" if is_suppressed else "admitted")
 
     def resolve_slot(self, key: Tuple[str, str]) -> SlotResolution:
@@ -1623,20 +1840,20 @@ class MemRewindV4Engine:
                 c_mode = eng.slot_compiled_mode.get(key, "dag")
                 sup = item[6]
                 trunc_dnf: Optional[Tuple[List[List[str]], bool]] = None
+                approx_bk = (len(item) > 10 and bool(item[10]))
                 cand_rank = (int(item[4]), int(item[5]))
                 if c_mode == "rep":
                     recs = [w for rk, w in eng.slot_rep_records.get(key, []) if rk == cand_rank]
                     dag_root = eng.dag.make_or([eng.dag.make_and([eng.dag.leaf(s) for s in sorted(w)]) for w in recs]) if recs else CONST_FALSE_ID
+                    approx_bk = True
                 elif c_mode == "cut":
                     fams = [f for rk, f in eng.slot_cut_records.get(key, []) if rk == cand_rank]
                     parts: List[int] = []
                     for fm in fams:
                         for cs in fm:
                             parts.append(eng.dag.make_or([eng.dag.leaf(s) for s in sorted(cs)]))
-                    extra = eng.slot_cut_extra_scope.get(key, set())
-                    if extra:
-                        parts.append(eng.dag.make_or([eng.dag.leaf(s) for s in sorted(extra)]))
                     dag_root = eng.dag.make_and(parts) if parts else CONST_TRUE_ID
+                    approx_bk = True
                 elif isinstance(sup, list):
                     clauses = [[str(s) for s in cl] for cl in sup[0]]
                     trunc_dnf = (clauses, bool(sup[1]))
@@ -1657,6 +1874,7 @@ class MemRewindV4Engine:
                     is_suppressed=(not bool(item[8])),
                     expires_at=item[9] if len(item) > 9 else None,
                     truncated_dnf=trunc_dnf,
+                    approx_below_k=approx_bk,
                 )
                 eng.candidates.setdefault(key, []).append(cand)
             for k, pool in eng.candidates.items():

@@ -256,7 +256,7 @@ def verify_expiry_and_loss() -> Dict[str, Any]:
 
 def verify_per_scope_k_isolation() -> Dict[str, Any]:
     """Verify 10 out-of-scope retractions do not force Hold on untouched target slots under adaptive & rep."""
-    # Sub-test A: adaptive mode with 3x10 disjunctive composite + backup Legit_Thu, 10 noise + 1 in-scope retraction (g0_0)
+    # Sub-test A: adaptive mode with 3x10 disjunctive composite compiles to rep and keeps PUBLISH Top_3x10 under intact witness g1_*
     sub_a: Dict[str, Any] = {}
     for per_scope in (True, False):
         eng = MemRewindV4Engine(semantics="eligible", k_order=1, support_mode="adaptive", per_scope_k=per_scope)
@@ -290,14 +290,43 @@ def verify_per_scope_k_isolation() -> Dict[str, Any]:
         res = eng.resolve_slot(target)
         sub_b[f"per_scope_{per_scope}"] = {"status": res.status, "value": res.value}
 
+    # Sub-test C: adaptive composite isolation ((x0|x1)&x2 poison retracted via x2) + 10 out-of-scope noise retractions
+    sub_c: Dict[str, Any] = {}
+    for per_scope in (True, False):
+        eng = MemRewindV4Engine(semantics="eligible", k_order=1, support_mode="adaptive", per_scope_k=per_scope)
+        target = ("critical_comp_iso", "deadline")
+        eng.propose_write(target[0], target[1], "Fallback_Mon", "s0", priority=1)
+        eng.propose_write(target[0], target[1], "Legit_Thu", "s1", priority=3)
+        p_root = eng.dag.make_and([eng.dag.make_or([eng.dag.leaf("x0"), eng.dag.leaf("x1")]), eng.dag.leaf("x2")])
+        eng.propose_write(target[0], target[1], "Top_Poison", "x2", priority=5, custom_dag_root=p_root)
+        for j in range(10):
+            eng.propose_write(f"noise_{j}", "note", f"v_{j}", f"u_{j}", priority=2)
+        eng.retract({f"u_{j}" for j in range(10)})
+        eng.retract({"x2"})
+        res = eng.resolve_slot(target)
+        sub_c[f"per_scope_{per_scope}"] = {
+            "compiled_mode": eng.slot_compiled_mode.get(target),
+            "status": res.status,
+            "value": res.value,
+        }
+
     passed = (
-        sub_a["per_scope_True"]["status"] == "PUBLISH"
-        and sub_a["per_scope_False"]["status"] == "HOLD"
+        sub_a["per_scope_True"]["compiled_mode"] == "rep"
+        and sub_a["per_scope_True"]["status"] == "PUBLISH"
+        and sub_a["per_scope_True"]["value"] == "Top_3x10"
         and sub_b["per_scope_True"]["status"] == "PUBLISH"
         and sub_b["per_scope_True"]["value"] == "Legit_Thu"
         and sub_b["per_scope_False"]["status"] == "HOLD"
+        and sub_c["per_scope_True"]["status"] == "PUBLISH"
+        and sub_c["per_scope_True"]["value"] == "Legit_Thu"
+        and sub_c["per_scope_False"]["status"] == "HOLD"
     )
-    return {"passed": passed, "adaptive_3x10": sub_a, "rep_singleton": sub_b}
+    return {
+        "passed": passed,
+        "adaptive_3x10": sub_a,
+        "rep_singleton": sub_b,
+        "adaptive_composite_isolation": sub_c,
+    }
 
 
 def verify_adaptive_duality() -> Dict[str, Any]:
@@ -522,6 +551,214 @@ def verify_r3_delta_active_scope_and_sqlite() -> Dict[str, Any]:
     }
 
 
+def verify_r4_cold_restart_and_corroboration(n_random_restarts: int = 200, seed: int = 20261213) -> Dict[str, Any]:
+    """Verify R4 fixes across all 4 modes:
+    1. Exact R4 cold-restart counterexample (old(1,A), new(3,A|B,exp=10) -> SQLite -> mid(2,C) -> retract A/B/C & over-k A+B).
+    2. 200 randomized mid-run SQLite cold-restart + post-restart write/expiry/corroboration/retraction traces vs FullHistoryOracle.
+    3. 1,000-source same-value corroboration O(1) space & DAG size check (k=1, k=2) + post-retract exactness/Hold.
+    """
+    import copy
+    import os
+    import tempfile
+
+    modes = ("dag", "rep", "cut", "adaptive")
+
+    # 1. Exact R4 cold-restart counterexample across all 4 modes
+    r4_ce_mismatches = 0
+    r4_ce_overk_false = 0
+    with tempfile.TemporaryDirectory() as td:
+        for mode in modes:
+            key = ("proj_r4", "deadline")
+            eng = MemRewindV4Engine(semantics="eligible", k_order=1, support_mode=mode, per_scope_k=True)
+            ora = FullHistoryOracle(semantics="eligible")
+
+            eng.propose_write(*key, "old", "A", priority=1)
+            ora.propose_write(*key, "old", "A", priority=1)
+
+            r_ab_e = eng.dag.make_or([eng.dag.leaf("A"), eng.dag.leaf("B")])
+            r_ab_o = ora.dag.make_or([ora.dag.leaf("A"), ora.dag.leaf("B")])
+            eng.propose_write(*key, "new", "A", priority=3, expires_at=10, custom_dag_root=r_ab_e)
+            ora.propose_write(*key, "new", "A", priority=3, custom_dag_root=r_ab_o)
+            ora.set_last_write_expiry(10)
+
+            dbp = os.path.join(td, f"ce_{mode}.db")
+            eng.save_sqlite(dbp)
+            warm = copy.deepcopy(eng)
+            cold = MemRewindV4Engine.load_sqlite(dbp)
+
+            warm.propose_write(*key, "mid", "C", priority=2)
+            cold.propose_write(*key, "mid", "C", priority=2)
+            ora.propose_write(*key, "mid", "C", priority=2)
+
+            for rset in ({"A"}, {"B"}, {"C"}):
+                w_q = copy.deepcopy(warm)
+                c_q = copy.deepcopy(cold)
+                w_q.retract(rset)
+                c_q.retract(rset)
+                wr = w_q.resolve_slot(key)
+                cr = c_q.resolve_slot(key)
+                exp = ora.replay_slots(rset).get(key)
+                if wr.status != "PUBLISH" or wr.value != exp or cr.status != "PUBLISH" or cr.value != exp:
+                    r4_ce_mismatches += 1
+
+            # Over-k: retracting both A and B (|R|=2 > k=1) MUST Hold or exact-match Oracle (0 false publish)
+            c_over = copy.deepcopy(cold)
+            c_over.retract({"A", "B"})
+            or_over = c_over.resolve_slot(key)
+            exp_over = ora.replay_slots({"A", "B"}).get(key)
+            if not (or_over.status == "HOLD" or (or_over.status == "PUBLISH" and or_over.value == exp_over) or (or_over.status == "EMPTY" and exp_over is None)):
+                r4_ce_overk_false += 1
+
+    # 2. 200 randomized mid-run SQLite cold-restart + post-restart write/expiry/corroboration traces across all 4 modes
+    rng = random.Random(seed)
+    src_pool = [f"s{i}" for i in range(6)]
+    values = ["Mon", "Tue", "Wed", "Thu", "Fri"]
+    key = ("proj_rand_sqlite", "deadline")
+    rand_within_checks = 0
+    rand_within_mismatches = 0
+    rand_over_checks = 0
+    rand_over_false_publish = 0
+
+    with tempfile.TemporaryDirectory() as td:
+        for t_idx in range(n_random_restarts):
+            k = rng.choice((1, 2))
+            mixed_exp_trace = (t_idx < n_random_restarts // 2)
+            sem = "eligible" if mixed_exp_trace else rng.choice(("eligible", "admitted"))
+            engines = {m: MemRewindV4Engine(semantics=sem, k_order=k, support_mode=m, per_scope_k=True) for m in modes}
+            oracle = FullHistoryOracle(semantics=sem)
+
+            def _apply_step(targets: Dict[str, MemRewindV4Engine], ora_obj: FullHistoryOracle, cur_step: int, allow_corr: bool) -> None:
+                builder, _ = _rand_formula_builder(rng, src_pool)
+                val = rng.choice(values)
+                prio = rng.randint(1, 5)
+                corr = bool(allow_corr and rng.random() < 0.30)
+                exp_at = rng.choice((None, 8, 12)) if (mixed_exp_trace and cur_step < 8) else None
+                for m, e in targets.items():
+                    e.propose_write(*key, val, src_pool[0], priority=prio, corroborate_same_value=corr, expires_at=exp_at, custom_dag_root=builder(e.dag))
+                _oracle_replay_formula_write(ora_obj.dag, ora_obj, key[0], key[1], val, prio, builder, corroborate=corr)
+                if exp_at is not None:
+                    ora_obj.set_last_write_expiry(exp_at)
+
+            n_pre = rng.randint(2, 4)
+            for _ in range(n_pre):
+                _apply_step(engines, oracle, 0, allow_corr=(not mixed_exp_trace))
+
+            reloaded: Dict[str, MemRewindV4Engine] = {}
+            for m, e in engines.items():
+                dbp = os.path.join(td, f"r_{t_idx}_{m}.db")
+                e.save_sqlite(dbp)
+                reloaded[m] = MemRewindV4Engine.load_sqlite(dbp)
+
+            step_post = 8 if (mixed_exp_trace and rng.random() < 0.4) else 0
+            if step_post > 0:
+                for e in reloaded.values():
+                    e.advance_time_and_expire(step_post)
+                oracle.advance_time_and_expire(step_post)
+
+            n_post = rng.randint(1, 3)
+            for _ in range(n_post):
+                _apply_step(reloaded, oracle, step_post, allow_corr=(not mixed_exp_trace))
+
+            if mixed_exp_trace and step_post == 0 and rng.random() < 0.5:
+                for e in reloaded.values():
+                    e.advance_time_and_expire(8)
+                oracle.advance_time_and_expire(8)
+
+            # In-budget check |R| <= k
+            r_sz = rng.randint(1, k)
+            r_in = set(rng.sample(src_pool, r_sz))
+            exp_in = oracle.replay_slots(r_in).get(key)
+            for m, e in reloaded.items():
+                eq = copy.deepcopy(e)
+                eq.retract(r_in)
+                res = eq.resolve_slot(key)
+                rand_within_checks += 1
+                ok = (exp_in is None and res.status == "EMPTY") or (exp_in is not None and res.status == "PUBLISH" and res.value == exp_in)
+                if not ok:
+                    rand_within_mismatches += 1
+
+            # Over-budget check |R| = k + 1
+            r_over = set(rng.sample(src_pool, k + 1))
+            exp_ov = oracle.replay_slots(r_over).get(key)
+            for m, e in reloaded.items():
+                eq = copy.deepcopy(e)
+                eq.retract(r_over)
+                res = eq.resolve_slot(key)
+                rand_over_checks += 1
+                if res.status == "PUBLISH" and res.value != exp_ov:
+                    rand_over_false_publish += 1
+                elif res.status == "EMPTY" and exp_ov is not None:
+                    rand_over_false_publish += 1
+
+    # 3. 1,000-source same-value corroboration O(1) check for k=1 and k=2
+    corr_rows: List[Dict[str, Any]] = []
+    corr_passed = True
+    for k in (1, 2):
+        ck = ("proj_corr", "deadline")
+        ec = MemRewindV4Engine(semantics="eligible", k_order=k, support_mode="adaptive", per_scope_k=True)
+        for i in range(1000):
+            ec.propose_write(*ck, "Monday", f"src_{i:04d}", priority=2, corroborate_same_value=True)
+        bk = ec.persisted_bytes_breakdown()
+        comp_mode = ec.slot_compiled_mode.get(ck)
+        n_recs = len(ec.slot_rep_records.get(ck, []))
+        dag_nodes = len(ec.dag.nodes)
+
+        # Within-k retract of first k witnesses still publishes "Monday"
+        e_in = copy.deepcopy(ec)
+        e_in.retract({f"src_{i:04d}" for i in range(k)})
+        res_in = e_in.resolve_slot(ck)
+
+        # Over-k retract of all k+1 kept witnesses MUST Hold
+        e_ov = copy.deepcopy(ec)
+        e_ov.retract({f"src_{i:04d}" for i in range(k + 1)})
+        res_ov = e_ov.resolve_slot(ck)
+
+        row_ok = (
+            comp_mode == "rep"
+            and n_recs == k + 1
+            and bk["scope_index_bytes"] <= 10
+            and bk["total_persisted_bytes"] <= 700
+            and dag_nodes <= 256
+            and res_in.status == "PUBLISH"
+            and res_in.value == "Monday"
+            and res_ov.status == "HOLD"
+        )
+        if not row_ok:
+            corr_passed = False
+        corr_rows.append(
+            {
+                "k": k,
+                "compiled_mode": comp_mode,
+                "rep_records": n_recs,
+                "scope_bytes": bk["scope_index_bytes"],
+                "total_bytes": bk["total_persisted_bytes"],
+                "dag_nodes": dag_nodes,
+                "within_k_status": res_in.status,
+                "over_k_status": res_ov.status,
+                "ok": row_ok,
+            }
+        )
+
+    passed = bool(
+        r4_ce_mismatches == 0
+        and r4_ce_overk_false == 0
+        and rand_within_mismatches == 0
+        and rand_over_false_publish == 0
+        and corr_passed
+    )
+    return {
+        "passed": passed,
+        "ce_mismatches": r4_ce_mismatches,
+        "ce_overk_false": r4_ce_overk_false,
+        "n_random_restarts": n_random_restarts,
+        "rand_within_checks": rand_within_checks,
+        "rand_within_mismatches": rand_within_mismatches,
+        "rand_over_checks": rand_over_checks,
+        "rand_over_false_publish": rand_over_false_publish,
+        "corroboration_1000": corr_rows,
+    }
+
+
 def run_r2_verification() -> Dict[str, Any]:
     ms = multisource_verify.run()
     traces = verify_multisource_modes(n_traces=2000)
@@ -530,6 +767,7 @@ def run_r2_verification() -> Dict[str, Any]:
     scope = verify_per_scope_k_isolation()
     dual = verify_adaptive_duality()
     r3 = verify_r3_delta_active_scope_and_sqlite()
+    r4 = verify_r4_cold_restart_and_corroboration(n_random_restarts=200)
 
     all_modes_ok = all(
         m["within_k_exact"] == m["within_k_checks"] and m["over_k_false_publish"] == 0
@@ -543,6 +781,7 @@ def run_r2_verification() -> Dict[str, Any]:
         and scope["passed"]
         and dual["passed"]
         and r3["passed"]
+        and r4["passed"]
     )
     return {
         "overall_passed": overall_passed,
@@ -553,4 +792,5 @@ def run_r2_verification() -> Dict[str, Any]:
         "per_scope_k_isolation": scope,
         "adaptive_duality": dual,
         "r3_extensions": r3,
+        "r4_extensions": r4,
     }

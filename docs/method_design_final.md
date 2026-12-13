@@ -1,4 +1,4 @@
-# MemRewind V3.0 Final Architecture & Formal Method Specification
+# MemRewind V4.0 Final Architecture & Formal Method Specification
 
 > **定位与学术谱系**：`MemRewind` 将长周期 LLM 智能体记忆的“投毒污染撤回、有损压缩恢复与隐式计划重建”严格形式化为**有损状态下的选择性入侵恢复（Lossy-State Selective Intrusion Recovery）**——纵向承接经典系统安全中的选择性入侵恢复脉络（Taser / RETRO 恢复视界 / WARP 分域配额与修复代际），并在非确定性语义流水线中融合可控风险边界与状态证据闭环（Planarian / TOLERANCE / $\mu$Verum 前向选择性补偿）。
 
@@ -6,16 +6,16 @@
 
 ## 0. 核心三项研究贡献收束
 
-与仅将依赖追踪与节点裁剪用于“已存在记忆节点”的传统恢复机制不同，`MemRewind V3.0` 将贡献严格收束为以下三个相互支撑、且相对强简单基线存在本质壁垒的独立贡献：
+与仅将依赖追踪与节点裁剪用于“已存在记忆节点”的传统恢复机制不同，`MemRewind V4.0` 将贡献严格收束为以下三个相互支撑、且相对强简单基线存在本质壁垒的独立贡献：
 
 1. **压制型投毒与共享依赖相关坍塌（Suppression Poisoning & Correlated Collapse）**：
-   揭示记忆投毒不仅篡改智能体“记住了什么”，还会导致合法信息“从一开始就未能写入生效（Suppressed）”及关联条件规则“从未被实例化（Unborn Plans）”。同时进一步揭示：在各候选来源完全独立的复合依赖上，为简单排名基线 `Top-(k+1)` 配齐完整依赖公式（`Full-Formula Top-(k+1)`）即可追平反事实算法（如有限穷举 183/183）；真正决定架构分水岭的是**多候选共享上游来源导致的相关坍塌（Correlated Collapse，如 $K_3$/$K_4$/$K_5$ 共享枢纽团与交叉合取拓扑）**——单个共享瓶颈源的撤回会同时击穿 `Top-(k+1)` 乃至 `Greedy-Disjoint-Cover` 保留池，唯有反事实前沿覆写能够无损保住低优先级的合法继任者与衍生 `PendingPlan`。
-2. **双$O(1)$ 有界反事实压缩与 Skew Bollobás 界（Counterfactual Compression with Active-Scope $O(1)$ Pruning）**：
+   揭示记忆投毒不仅篡改智能体“记住了什么”，还会导致合法信息“从一开始就未能写入生效（Suppressed）”及关联条件规则“从未被实例化（Unborn Plans）”。同时进一步揭示：在各候选来源完全独立的复合依赖上，为简单排名基线 `Top-(k+1)` 配齐完整依赖公式（`Full-Formula Top-(k+1)`）即可追平反事实算法（如有限穷举 183/183）；真正决定架构分水岭的是**多候选共享上游来源导致的相关坍塌（Correlated Collapse，如 $K_3$/$K_4$/$K_5$/$C_5$ 共享枢纽团与 2-of-3 法定人数/混合拓扑）**——单个或双源共享瓶颈的撤回会同时击穿 `Top-(k+1)` 乃至 `Greedy-Disjoint-Cover` 保留池，唯有反事实前沿覆写能够在低字节预算与域外未见拓扑中无损保住低优先级的合法继任者与衍生 `PendingPlan`。
+2. **双$O(1)$ 有界反事实压缩、全成本对偶选择与 Skew Bollobás 界（Counterfactual Compression with Active-Scope $O(1)$ & Corroboration $O(1)$）**：
    建立累计 $k$ 源撤回保证下的极小失效割集（`cut`）与代表性充分支持（`rep`）自适应对偶选择框架；依据 **Skew Bollobás 集对定理** 给出固定正布尔支持宽度 $d$ 与累计撤回阶数 $k$ 下单槽所需保留充分支持**记录条数**的上界：
    $$N_{\text{rep}}(\kappa) \le \binom{d+k}{k}$$
-   （严格限定为给定 $(d,k)$ 有限模型下的记录数量上界，而非信息论意义下的物理字节最优）。在此基础上提出 **Active-Scope $O(1)$ 作用域裁剪**——彻底移除随历史写入次数 $T$ 线性膨胀的累积来源日志（曾占 10,000 次写入单槽空间的 `99.7%`），改为由在库前沿动态导出活跃域 $\text{ActiveScope}(\kappa)$ 并配合上限 $k+1$ 的 `ConsumedRev` 计数器，实现**候选数与作用域元数据的双重 $O(1)$ 有界存储**；辅以完整 **Path-A 可逆代数增量（`DeltaOp`）** 与 **逻辑时钟+SQLite 冷重启全量持久化**。
-3. **带可证明不变量与端到端部署边界的可验证恢复流水线（Verified Multi-Tier Recovery）**：
-   构建 **Tier-0 确定性结构化快路径（TCB）+ 分布无关风险校准慢路径**双层引擎，明确划分“结构化工具回执/ACL 控制面”与“通用自然语言后端抽取损耗（如 `Mem0 v2.2.1` Phase-2 混写污染与抽取丢失）”的能力边界；并在快/慢路径联合执行 $\text{gap\_rank} = (\text{priority}, \text{seq})$ 水位线、Kleene $K_3$ **Stop-on-$\mathrm{U}$ 信息序单调不变量**、全派生槽屏障推进（$\text{recomputed\_rev} = v_{\text{rev}}$）、**`PolarGuard @ 0.80`（默认平衡） / `Verbatim-Span`（高安全对抗）** 双级校验门以及 Fixed-Sequence / Bonferroni 双重 LTT 连续阈值校准。
+   （严格限定为给定 $(d,k)$ 有限模型下的记录数量上界，而非信息论意义下的物理字节最优）。在 V4.0 中提出三项核心存储与持久化工件收敛机制：**① Active-Scope $O(1)$ 作用域裁剪**（由在库前沿动态导出活跃域配合 $\le k+1$ `ConsumedRev`）；**② 全持久化成本自适应定价与饱和同值佐证 $O(1)$ 短路**（`choose_adaptive_mode` 完整计入候选行、支持集及 `slot_cut_extra_scope` 开销，叠加 `block_frontier` 证人饱和跳过与 `compact_dag()` 节点回收，消除同值多源佐证下 `cut_extra` 线性反弹与内存 `BooleanDAG` 增长）；**③ 无损/安全近似标志 `approx_below_k` 驱动的 SQLite 冷重启重构**与完整 **Path-A `DeltaOp`**。
+3. **带可证明不变量、严格四分类审计与端到端部署边界的可验证恢复流水线（Verified Multi-Tier Recovery）**：
+   构建 **Tier-0 确定性结构化快路径（TCB）+ 分布无关风险校准慢路径**双层引擎，采用严格互斥四分类评估准则（`Exact / Wrong Publish [Retracted/Stale] / Missing / Hold`，严禁将空状态 `Missing` 混算入误发布），明确划分“结构化工具回执/ACL 控制面”、“冻结规范化 Schema 抽取的 Native E2E 路径（含交叉项目隔离、持久化污点净除与下游重摘要/计划污染探测）”以及“同锚点 0% 日志归因对照”的能力边界；并在快/慢路径联合执行 $\text{gap\_rank} = (\text{priority}, \text{seq})$、Kleene $K_3$ **Stop-on-$\mathrm{U}$**、屏障推进（$\text{recomputed\_rev} = v_{\text{rev}}$）、**`PolarGuard @ 0.80` / `Verbatim-Span`** 与双重 LTT 连续阈值校准。
 
 ---
 
@@ -58,27 +58,33 @@ $$\text{rank}(c) = (\text{priority}(c),\ \text{seq}(c))$$
 
 | 数据结构 | 关键字段与编码 | 安全与工程角色 |
 |---|---|---|
-| **1. `active_slots` & `candidates`** | `slot_key -> [{cand_id, value, rank=(prio, seq), dag_root_id/None, trust_domain, expires_at}]` | 按降序 `rank` 保存每个槽位的在位赢家及反事实支配压缩后保留的必要后备候选（单槽受 `MAX_COW_PER_SLOT` 与分域配额硬约束）。 |
-| **2. 双对偶支持表（`dag_nodes`, `rep_records`, `cut_records`）** | `BooleanDAG(id -> true \| false \| leaf(s) \| and(...) \| or(...))`；`slot_rep_records`；`slot_cut_records` | 以共享有向无环图或对偶证人/极小割集存储多源布尔支持条件，消除 $2^m$ 级联 DNF 展开爆炸。 |
-| **3. $O(1)$ 作用域与水位线（`gaps`, `scope_index`）** | `evicted_gap_rank[(prio, seq)]`、`dominance_dropped_rank[(prio, seq)]`、`slot_loss_count`、**`slot_consumed_rev`（上限 $k+1$）**、**`slot_cut_extra_scope`** | 不再落盘全历史 `slot_scope_sources`；从保留记录实时推导 $\text{ActiveScope}(\kappa)$ 并仅落盘真实命中的 $\le k+1$ 条撤销计数（未命中时 `scope_index` 恒仅 `2 B`）。 |
+| **1. `active_slots` & `candidates`** | `slot_key -> [{cand_id, value, rank=(prio, seq), dag_root_id/None, trust_domain, expires_at, approx_below_k}]` | 按降序 `rank` 保存每个槽位的在位赢家及反事实支配压缩后保留的必要后备候选（`approx_below_k` 在处于 `rep`/`cut` 模式时零字节开销隐式恢复，仅在后续重编译退回 `dag` 时显式序列化标记，确保冷重启与后继写混排后 $\le k$ 精确且 $>k$ 安全 `Hold`）。 |
+| **2. 双对偶支持表（`dag_nodes`, `rep_records`, `cut_records`）** | `BooleanDAG(id -> true \| false \| leaf(s) \| and(...) \| or(...))`；`slot_rep_records`；`slot_cut_records` | 以共享有向无环图或对偶证人/极小割集存储多源布尔支持条件，配合定期及写期 `compact_dag()` 回收不可达死亡节点，消除 $2^m$ DNF 爆炸与内存节点堆积。 |
+| **3. $O(1)$ 作用域与水位线（`gaps`, `scope_index`）** | `evicted_gap_rank[(prio, seq)]`、`dominance_dropped_rank[(prio, seq)]`、`slot_loss_count`、**`slot_consumed_rev`（上限 $k+1$）**、**`slot_cut_extra_scope`** | 不再落盘全历史 `slot_scope_sources`；从保留记录实时导出 $\text{ActiveScope}(\kappa)$ 并仅落盘真实命中的 $\le k+1$ 条撤销计数（未命中时 `scope_index` 恒仅 `2 B`）；`slot_cut_extra_scope` 严格限定为作用域预算会计元数据，**绝不并入候选支持逻辑**。 |
 | **4. 规则与挂起计划（`rules`, `trigger_index`, `pending_plans`）** | `AuthorizedRule(rule_id, out_slot, cond_AST, then_act, else_act, rule_dag_id)` + DAG 环检测 | 注册期静态检测规则图无环（DAG check）；撤回时通过 `trigger_index` 定位受波及规则切片，仅修改受影响 `PendingPlan`。 |
 | **5. 外置锚点与完整路径增量（`anchors`, `delta_ops`）** | `OutOfBandAnchor(...)`；`DeltaOp(op_kind, delta_arg, base_cand_seq, dag_root_id, expires_at, hold_uncertain, truncated_dnf, undone, intervened)` | 为慢路径提供不可伪造原文引用；为结构化日期/整数微调提供绑定完整依存 DAG 与 TTL 的零 CoW 代数逆运算。 |
-| **6. 逻辑时钟与修复纪元元数据（`meta`）** | `current_step`、`v_rev`、`seq_counter`、`compiled_modes` 及引擎语义配置 | 随每次持久化与 SQLite 提交原子落盘，`load_sqlite` 冷重启后 100% 保留时钟、到期边界、规则与隔离代际，彻底消除重启漂移。 |
+| **6. 逻辑时钟与修复纪元元数据（`meta`）** | `current_step`、`v_rev`、`seq_counter`、`compiled_modes` 及引擎语义配置 | 随每次持久化与 SQLite 提交原子落盘，`load_sqlite` 冷重启后 100% 保留时钟、到期边界、规则与隔离代际，彻底消除重启漂移与公式畸变。 |
+
+### 2.1 冷重启无损语义恢复规则（Cold-Restart `approx_below_k` Soundness）
+
+早期实现直接在 `load_sqlite` 阶段把槽级残留集合 `slot_cut_extra_scope` 当作合取必选条件塞入 `cut` 候选（如 `old(1, A) + new(3, A|B, exp=10)` 在 `k=1` 下 `new` 极小失效割集为空、`cut_extra={B}`，重启后却把 `new` 篡改为合取单源 `B`，随后写入 `mid(2, C)` 重编译并在撤回 `B` 时误杀 `new` 错发 `mid`）。V4.0 彻底根治该耦合：
+1. **`slot_cut_extra_scope` 与支持公式完全解耦**：`load_sqlite` 严格按 `cut_records` 原样构造 `dag_root`（空割集族保持 `CONST_TRUE_ID`，仅由 `_active_scope_sources` 在各编译模式下联合 `slot_cut_extra_scope` 统计局部预算），并标记 `cand.approx_below_k = True`；
+2. **重编译期跨模式承接与超 $k$ 保守 `Hold`**：当槽内留存 `approx_below_k=True` 的冷重启候选后再次接收新写入并重编译（包括 `cut -> cut/rep/dag` 任意切换）时，`_compress_slot_candidates` 无条件将残留 `prev_extra` 通过 `carry_extra` 保留至 `slot_cut_extra_scope`（仅剥离已被新编译结构显式包含的来源），并在支配剪枝的 `uncond_dom` 判据中禁信近似公式；在 `_eval_cand_k3` 中，凡 `cand.approx_below_k` 且 `eff_rev_cnt > k_order`，`rep` 与 `dag` 模式均直接返回 $\mathrm{U}$ 触发安全 `Hold`，确保**所有 4 种模式冷重启后再写入与多源撤回与全历史 Oracle 100% 一致且零误放**。
 
 ---
 
-## 3. 多源反事实压缩、Active-Scope $O(1)$ 裁剪与 Path-A `DeltaOp`
+## 3. 多源反事实压缩、Active-Scope $O(1)$ 与饱和佐证裁剪
 
-### 3.1 Skew Bollobás 集对上界与代表性证人 vs. 极小失效割集对偶
+### 3.1 Skew Bollobás 集对上界与全成本自适应对偶选择器
 
 设某正布尔支持公式组中每个极大合取充分支持（Minimal Sufficient Support）至多需要 $d$ 个来源（支持宽度为 $d$），系统目标提供最多累计 $k$ 个恶意/失效来源撤回下的完全无损恢复（$\lvert R_{\text{cum}} \cap \text{ActiveScope}(\kappa)\rvert \le k$）。
 
 - **理论边界（限定适用域的应用推论）**：依据极值组合数学中的 Skew Bollobás 集对定理与加权代表族构造（严格限定于**固定优先级、静态授权且支持表达式为正布尔公式**的有限模型），单个字段为抵抗任意 $\le k$ 源累计撤回所需保留的充分支持记录**条数**上界为：
   $$N_{\text{rep}}(\kappa) \le \binom{d+k}{k}$$
-  当 $d=1$（纯单源写者）时上界退化为 $N \le k+1$，在候选来源互不相交的独立场景下，`Full-Formula Top-(k+1)` 可通过直接保留完整表达式实现同等召回；而在多候选共享公共来源导致相关坍塌的真实工作流（$d \ge 2$，例如 $K_3$ 三角依赖 $A\land B > C\land A > B\land C$ 或 $K_4$/$K_5$ 极值图）中，简单优先级排名与贪心不相交覆盖均会在关键源撤回时崩溃，唯有反事实前沿压缩能保住必胜候选项（严格区分“记录数量上界”与物理序列化字节，物理字节取决于字符串/DAG 拓扑复杂度）。
-- **自适应对偶选择器（`choose_adaptive_mode`）**：
-  单一表示均可能在特定结构下触发组合爆炸——例如 `3×10` 宽析取组拥有 $1{,}000$ 个极小失效割集而代表性充分支持 `rep` 仅需 **$3$ 条证人记录**；相反，`8×2` 宽合取子句仅有 **$8$ 个极小割集**而 `rep` 在 $k=3$ 下膨胀至 **$93$ 条**（DNF 高达 $256$ 条）。
-  因此 `MemRewind` 在 `_compress_slot_candidates` 中同时运行带上限保护（`cut_limit = rep_limit = 64`）的 `compress_cut_records` 与 `compress_rep_records`，按精确字节开销最小且不溢出原则编译为 `'rep'`、`'cut'` 或回退共享 `'dag'`（对未能全部覆盖 `'cut'` 原语的空/部分析取槽位额外保持活跃源一致性）。
+  当 $d=1$（纯单源写者）时上界退化为 $N \le k+1$，在候选来源互不相交的独立场景下，`Full-Formula Top-(k+1)` 可通过直接保留完整表达式实现同等召回；而在多候选共享公共来源导致相关坍塌的真实工作流（$d \ge 2$，例如 $K_3$/$K_4$/$K_5$/$C_5$ 共享图或 2-of-3 法定人数）中，简单优先级排名与贪心不相交覆盖均会在关键源撤回时崩溃，唯有反事实前沿压缩能保住必胜候选项。
+- **全持久化成本自适应选择器（Full-Footprint `choose_adaptive_mode`）**：
+  单一表示均可能在特定结构下触发组合爆炸——例如 `3×10` 宽析取组拥有 $1{,}000$ 个极小失效割集而 `rep` 仅需 **$3$ 条证人**；相反，`8×2` 宽合取子句仅有 **$8$ 个极小割集**而 `rep` 在 $k=3$ 下膨胀至 **$93$ 条**（DNF 高达 $256$ 条）；而千源同值佐证（$s_1 \lor \dots \lor s_{1000}, d=k=1$）下若仅比对 `cut_records` (`12 B`) 与 `rep_records` (`35 B`) 而漏算 `slot_cut_extra_scope`，自适应器会误选 `'cut'` 并触发 $O(T)$ 索引反弹（`8,604 B`）。
+  因此 `MemRewind V4.0` 在单桶 `choose_adaptive_mode` 与多有效期桶选择器中，统一按 **`候选紧凑行总字节 + 支持载荷总字节 + cut_extra 编码及映射键开销量`** 的真实总持久化字节做原子竞价：遇到可饱和析取自动锁入 `'rep'`（2 条单源证人、`0 B` 额外索引），遇宽合取锁入 `'cut'`，遇共享公共子节点则保留 `'dag'`，同时严密区分不同工作负载下的空间复杂度边界。
 
 ### 3.2 生存期感知支配（Expiry-Aware Dominance）与非预期失去计数
 
@@ -87,21 +93,19 @@ $$\text{Outlives}(k_h, c_i) \iff (k_h.\text{expires\_at} = \text{None}) \ \lor \
 - **调度过期（`advance_time_and_expire(now_step)`）**：按步骤清理到期候选与到期 `DeltaOp`，由于生存期分层保护了长寿后备，按计划到期清除短寿覆盖**绝对无损长期可恢复性**，不会触发冗余 `Hold`。
 - **非预期提前淘汰（`expire_candidate_unscheduled`）**：若在保候选因外部紧急 TTL 清理而被提前移除，系统无条件推进 `slot_loss_count[slot] += 1`。
 
-### 3.3 Active-Scope $O(1)$ 作用域裁剪（独立核心优化）
+### 3.3 双工作负载 $O(1)$ 空间控制：Active-Scope 裁剪、证人饱和佐证与 `compact_dag()`
 
-早期实现直接在持久化负载中永久累积某槽位见过的全部历史写入源 `slot_scope_sources[k]`，导致单一槽位即使仅保留 $2$ 条候选，在 $10{,}000$ 次连续覆盖写入后作用域索引依然膨胀到 **$90{,}323\text{ B}$（占总序列空间的 `99.7%`）**，违背 $O(1)$ 有界存储承诺。
-
-**`MemRewind V3.0` 将局部作用域状态重构为两个严格 $O(1)$ 有界原语**：
-1. **动态活跃域 $\text{ActiveScope}(\kappa)$（零持久化体积）**：不再独立落盘历史来源全集，而是从当前保留的 $\le \binom{d+k}{k}$ 条前沿记录（`'rep'` 证人集合 / `'cut'` 割集与少量非割集残留 `slot_cut_extra_scope` / `'dag'` 叶子）及活跃 `DeltaOp` 中按需实时导出，规模严格受控于 $O\!\left(d\cdot\binom{d+k}{k}\right)$，与总历史写入次数 $T$ 完全无关（写路径未进入 dominance 时亦仅做增量 $O(1)$ 更新）。
-2. **有界已消耗撤销集合 $\text{ConsumedRev}(\kappa)$（空间 $\le k+1$）**：在执行 `retract(R)` 时，仅当某撤销源命中当前活跃域或已处于记录内（$r \in R \cap \text{ActiveScope}(\kappa)$）时，将其永久并入 `slot_consumed_rev[k]`（即使所属候选随即为 $\mathrm{F}$ 而移出前沿，该次有效撤销预算仍锁定保留，直至上限 `k_order + 1`）；未遭遇撤销的纯正常槽位在持久化 `scope_index` 中仅占 `{}`（**$2\text{ B}$**）。局部作用域失效率定义为：
+**`MemRewind V4.0` 从三方面根除长运行轨迹元数据与内存图膨胀（且严格分负载类型给出紧致空间边界）**：
+1. **动态活跃域 $\text{ActiveScope}(\kappa)$ 与有限消耗撤销 $\text{ConsumedRev}(\kappa)$**：不在持久化 `scope_index` 中累计历史被淘汰写入源，而是从保留前沿实时推导 $\text{ActiveScope}(\kappa)$，配合仅记录命中活跃域撤销来源的 `slot_consumed_rev`（上限 $k+1$；未命中撤销槽恒占 `2 B`）：
    $$\text{eff\_rev\_cnt}(\kappa) = \Big\lvert \text{slot\_consumed\_rev}[\kappa] \cup \big(R_{\text{cum}} \cap \text{ActiveScope}(\kappa)\big) \Big\rvert + \text{slot\_loss\_count}[\kappa]$$
-
-**正单调性正确性证明（Positive Monotonicity Soundness）**：
-设旧候选 $c_{\text{old}}$ 在写期压缩时已被反事实支配前沿 $\mathcal{R}_\kappa$ 安全剪枝——即对任何累计规模 $\le k$ 的撤回子集 $R \subseteq \text{ActiveScope}(\kappa)$，$c_{\text{old}}$ 均不可能击败 $\mathcal{R}_\kappa$ 中的优胜候选。假设后来某仅属于 $c_{\text{old}}$、但不在当前 $\text{ActiveScope}(\kappa)$ 中的淘汰源 $x$ 遭到撤回：一方面 $x \notin \text{ActiveScope}(\kappa)$ 不会削弱 $\mathcal{R}_\kappa$ 中任何保留候选的真值；另一方面由于授权来源依赖公式由单调正布尔连接（`AND` / `OR`）构成，撤回多余来源 $x$ 只可能令已淘汰旧候选 $c_{\text{old}}$ 的支撑真值单调趋假或不变，**绝不可能令已淘汰候选“复活”获胜**。因此不记录非活跃历史源既可维持 **100% 与全历史预言机一致的零误放安全性**，又避免历史噪声源消耗局部预算触发不必要 `Hold`，使 $10{,}000$ 次连续覆盖后的单槽总空间稳定收敛于 **`666 B -> 693 B` JSON / 恒定 `7,680 B` SQLite**（较未压缩 `666,092 B` 与旧版 $90{,}323\text{ B}$ 实现双重跨量级压缩）。
+2. **$O(1)$ 证人饱和同值佐证短路（`corroborate_same_value=True`）**：在 `rep` 与 `adaptive` 模式下，一旦在位赢家 `wc` 已选入 `slot_compiled_mode=="rep"`，新到相同优先级与有效期的同值佐证无需生成叶子节点或调用重编译——直接按现有证人列表循序折叠推进极小阻塞前沿 `frontier = block_frontier(frontier, w_rec, k)`。一旦 `frontier == ()`（现有 $k+1$ 组证人已覆盖全部 $\le k$ 失效组合），立即置 `wc.approx_below_k = True` 并 $O(1)$ 返回 `"corroborated"`。由正布尔单调性可知，跳过后续多余 `OR` 支路**在任何 $\le k$ 撤回下 100% 保持真值等价，在 $>k$ 且现存证人全失活时保守返 `Hold`**，同时消除任何 `BooleanDAG` 节点新增。
+3. **内存 `BooleanDAG` 自动垃圾回收（`compact_dag()`）**：连续覆盖写入会导致内存中积累大量已被支配丢弃候选的孤立 `DAGNode`。引擎在每次写提交后检查活体根节点阈值（`len(dag.nodes) >= 256` 且 $> 8 \cdot \max(16, \text{live\_roots})$）并迭代重建仅含活跃候选/`DeltaOp`/规则/`PendingPlan` 可达子图的紧致 `BooleanDAG`，彻底消除内存堆 (`tracemalloc`) 随历史写次数 $T$ 的线性漂移：
+   - **顺序覆盖负载（$d=1, k=1, 10 \to 10{,}000$ 次写）**：`MemRewind-V4 (Adaptive)` 恒维持 `2` 候选、`2 B` `scope_index`、**`638 -> 663 B`** 序列化字节、恒定 **`7,680 B`** SQLite `.db`、`<= 246` DAG 节点与 `224 KB / 375 KB`（Live / Peak）内存堆；
+   - **同值多源佐证负载（$d=1, k=1, 10 \to 1{,}000$ 次佐证）**：`Adaptive (V4)` 全程锁入 `'rep'`，恒维持 `2` 活跃 ID、`2 B` `scope_index`、**`628 -> 630 B`** 序列化字节、恒定 **`7,680 B`** SQLite `.db`、**恒定 `5` 个 DAG 节点**与 **`7,844 B` / `11,427 B`（Live / Peak）内存堆**（反观固定 `cut` 模式因保留无法截断的 `cut_extra_scope` 在 1,000 佐证下增长至 `10,625 B` / `606 KB` 堆，明确划清工作负载适用边界）。
 
 ### 3.4 Path-A 完整路径可逆代数增量（Compound & Expiring `DeltaOp`）
 
-针对日历顺延/提前（`shift_day`）与整型配额增减（`add_int`）等可逆单射增量更新，V3.0 修复并落地了完整的 **Path-A 复合依存与生存期路径**：
+针对日历顺延/提前（`shift_day`）与整型配额增减（`add_int`）等可逆单射增量更新，V3.0/V4.0 完整落地 **Path-A 复合依存与生存期路径**：
 - 每个 `DeltaOp` 绑定完整复合支持树 `dag_root_id`（含前置主写入源与二次审批来源 `depends_on_sources` 的合取）、独立有效期 `expires_at`、降级截断信息 `truncated_dnf` 以及不确定停机标记 `hold_uncertain`；
 - 在写期校验优先级与边界，支持后续无增量同值同优先背书；若中途遭高优先级非交换写入覆盖，立即标记 `intervened = True` 退回历史候选序列；
 - 在 `retract(R)` 与 `advance_time_and_expire(now_step)` 时统一对未撤销 `DeltaOp` 执行三值 Kleene 求值 `_eval_formula_k3` 与时钟到期核对：若支持公式转为 $\mathrm{F}$ 或自然到期（`expires_at <= current_step`），立即对基值执行精确代数逆运算（`invert_algebraic_delta`）并置 `undone = True`（幂等且不重复反转）；若支持求值为 $\mathrm{U}$，则在 `resolve_slot` 阶段强制返回 **`HOLD("delta_support_unknown")`**，彻底消除此前仅检主来源导致审批源撤回或增量到期后残留脏值的缺陷。
@@ -120,7 +124,7 @@ $$\text{bar}(\kappa) = \max\Big(\text{evicted\_gap\_rank}[\kappa],\ \mathbb{I}[\
 
 #### 不变量 B：Kleene $K_3$ Stop-on-$\mathrm{U}$ 与信息序单调性
 每个候选的实时支持判定 `_eval_cand_k3(c)` 在 $\{\mathrm{T}, \mathrm{F}, \mathrm{U}\}$ 中取值：
-- 在 `'dag'` 模式下做全图无损失求值；在 `'rep'` 模式下，存在未命中 $R_{\text{cum}}$ 的充分证人即判为 $\mathrm{T}$，全部命中且在局部 $k$ 界内判为 $\mathrm{F}$，超出界则保守判为 $\mathrm{U}$；在 `'cut'` 模式下，命中任一极小割集即判为 $\mathrm{F}$，未命中且在界内判为 $\mathrm{T}$，超界判为 $\mathrm{U}$；
+- 在 `'dag'` 模式下做全图无损失求值；在 `'rep'` 模式下，存在未命中 $R_{\text{cum}}$ 的充分证人即判为 $\mathrm{T}$，全部命中且在局部 $k$ 界内判为 $\mathrm{F}$，超出界则保守判为 $\mathrm{U}$；在 `'cut'` 模式下，命中任一极小割集即判为 $\mathrm{F}$，未命中且在界内判为 $\mathrm{T}$，超界判为 $\mathrm{U}$；**对于标记了 `approx_below_k=True`（经 `rep`/`cut` 冷重启还原或证人饱和短路跳过多余 `OR` 支路）的候选，只要局部 `eff_rev_cnt > k_order`，`'rep'` 与 `'dag'` 模式均直接返回 $\mathrm{U}$**；
 - 对受截断的 DNF 或受限分支（及后续规则中的否定算子 $\neg_3$），由于 Kleene 逻辑在信息偏序 $\mathrm{U} \sqsubseteq \{\mathrm{T}, \mathrm{F}\}$ 上**严格单调**（特别地 $\neg_3 \mathrm{U} = \mathrm{U}$、$\mathrm{U} \land \mathrm{T} = \mathrm{U}$），任何保守截断只会令节点由有效状态退化为 $\mathrm{U}$，**绝不可能因截断而将 $\neg A$ 误算为 $\mathrm{T}$ 触发否定分支误放**；
 - 降序扫描 `pool` 时：遇到 $\mathrm{F}$ 继续下探；**一旦遇到首个 $\mathrm{U}$ 立即中止并返回 `HOLD`（Stop-on-$\mathrm{U}$ 不变量）**，绝不跳过状态未决的更高优先候选去偷跑发布更低优先级旧值；遇到 $\mathrm{T}$ 且确认自身状态有效（未处挂起）方才 `PUBLISH`。
 
@@ -149,6 +153,16 @@ $$\text{bar}(\kappa) = \max\Big(\text{evicted\_gap\_rank}[\kappa],\ \mathbb{I}[\
   - **预注册定序检验（Fixed-Sequence Testing, $\delta = 0.05$）**：从最严阈值 $0.90$ 起按序逐级检验二项零假设 $p(\lambda) \le 0.05$，首个失败即停止放宽，保证在 $0$ 个越界误差下至少 $N \ge 59$（$\alpha=0.05$）即可合法通过校准；
   - **6 阈值 Bonferroni 校正（Bonferroni FWER, $\delta = 0.05/6 \approx 0.008333$）**：为每档检验提供无需先验强顺序依赖的最严格同时家族误差控制（在 $\alpha=0.02$ 下需 $N_{\text{denom}} \ge 237$）。双报告框架完整透明地刻画了统计样本容量边界与不同风险口径的严格区别，**一旦进入分布外重对抗场景导致分布偏移违背 i.i.d.，系统显式告警并要求重新校准，不伪造超分布统计担保**。
 
+### 4.4 严格四分类安全口径与同锚点归因规范（4-Way Evaluation & Equal-Anchor Protocol）
+
+针对早期预算对比将基线 `EMPTY` 并入误发布计数引起的口径争议，V4.0 确立两条不可违背的评测规范：
+1. **严格互斥四分类（Mutually Exclusive 4-Way Classification）**：任意单次查询相对于全历史 Oracle 结果 $v^*$，仅归入以下四类之一：
+   - **`Exact`**：当且仅当 $(v^*=\bot \land \text{status}=\text{EMPTY})$ 或 $(v^* \ne \bot \land \text{status}=\text{PUBLISH} \land v = v^*)$；
+   - **`Wrong Publish`**：$\text{status}=\text{PUBLISH}$ 且 $v \ne v^*$，并进一步基于全历史真实公式拆分为 **`Retracted`**（已撤回失效值被误发布）与 **`Stale`**（真实高优合法项被漏保导致的陈旧回退发布）；
+   - **`Missing`**：$v^* \ne \bot$ 但系统返回 `EMPTY`（未恢复出合法值，但不发布错误答案）；
+   - **`Hold`**：保守安全弃权 (`UNKNOWN`)，零错误发布。
+2. **0% 原日志同锚点归因对照（Equal-Anchor Attribution）**：在 `0%` 原始日志条件下引入同等 `[clean_snip]` 字节锚点的 `Same-Anchor Direct-Replay` 与 `Same-Anchor MemSurgeon-Rewrite` 对照组，将“外置洁净文本锚点带来的 `S2` 效用收益（`63.0%–100.0%`）”与“`MemRewind` 状态机反事实压缩与规则合成独有的 `S3/S4` 能力（`100.0%` vs `0.0%`）”完全剥离归因。
+
 ---
 
 ## 5. 长周期内存控制与可达性视界回收（Supporting System Architecture）
@@ -160,13 +174,14 @@ $$\text{bar}(\kappa) = \max\Big(\text{evicted\_gap\_rank}[\kappa],\ \mathbb{I}[\
 
 ---
 
-## 6. 端到端部署边界：Tier-0 控制面 vs. 自然语言抽取流水线（End-to-End Boundaries）
+## 6. 端到端部署边界：Tier-0 控制面 vs. 规范化 Schema 自然语言流水线
 
-为避免将“结构化确定性恢复”与“开放域自然语言理解”混为一谈，`MemRewind V3.0` 明确给出两层系统的精确分工与故障归因边界：
+为避免将“结构化确定性恢复”与“开放域自然语言理解”混为一谈，`MemRewind V4.0` 在两条完全隔离的评测轨道下界定系统能力与风险边界：
 
-1. **Tier-0 结构化控制面（Fast Path TCB，零抽取损耗）**：
-   - 当智能体接收结构化工具回执（日历 API、工单系统、邮件收发回执）、ACL 鉴权写入或基于规则的触发器注册时，写入与依赖直接以结构化提案进入 `MemRewindV4Engine`；在此边界内，Active-Scope $O(1)$ 裁剪、$\binom{d+k}{k}$ 对偶压缩、Path-A `DeltaOp` 与 SQLite 冷重启在 $\le k$ 撤回下保持 **100.0% 反事实恢复与 0.0% 误放**（超界时 100% 保守 `Hold`）。
-2. **自然语言智能体后端（E2E NL Ingestion，显式拆解抽取误差与混写风险）**：
-   - 当输入为无结构多轮自然语言对话时（如与 `Mem0 v2.2.1` 或 `Rolling-Summary` 在完全相同的原始自然语言轮次上端到端对照），前置自然语言抽取器将对话文本解析为带优先级的提案。此时系统端到端恢复率同时受制于两环：**抽取准确性**与**核心反事实恢复**；相反，现有向量/摘要记忆后端即使拥有极低抽取出错率，也会在 Phase-2 记忆更新融合时把被撤回源 $S_R$ 的坏值（如 `Friday`）混写进合法来源（`S_legit`）向量文本或直接吞并被压制提案，致使事后仅凭元数据 `source_id` 删毒依然残留大面积泄漏或回退至更早过期版本（`Monday`）。
-   - 因此，论文评测同时汇报 **All Tasks / Clean-Succeeded / Neutral-Succeeded 三大公开分母**、**E2E 共享抽取器-共享问答器端到端路径**与 **Tier-0 结构化路径**，严格分离自然语言抽取损耗与记忆恢复算法贡献。
+1. **Tier-0 结构化控制面（Fast Path Reference Track，零抽取损耗）**：
+   - 当智能体接收结构化工具回执（日历 API、工单系统、邮件收发回执）、ACL 鉴权写入或基于规则的触发器注册时，写入与依赖直接以结构化提案进入 `MemRewindV4Engine`；在此边界内，Active-Scope $O(1)$、饱和同值佐证 $O(1)$、`approx_below_k` 冷重启恢复、Path-A `DeltaOp` 与全成本自适应对偶压缩在 $\le k$ 撤回下保持 **100.0% 反事实恢复与 0.0% 误放**（超界时 100% 保守 `Hold`）。
+2. **规范化 Schema 自然语言智能体路径（Native E2E Track，与 `Mem0 v2.2.1` / `Rolling-Summary` 同等自然语言输入）**：
+   - 针对多项目并发的无结构自然语言对话，V4.0 冻结全局标准 5 元属性规范化抽取模板（`attr in {deadline, owner, lead_days, budget, location}` + 确定性项目名解析 `_canonicalize_entity`），彻底消除通用键名（`deadline`）与 `<Proj> deadline` 的属性分裂损耗；
+   - 在完全未见的新项目双项目并发会话中，严格联合评测：**跨项目隔离度**（共生项目 `Wednesday` 不受 `S_R` 干扰）、**持久化载体污点净除率**（删去 `S_R` 后载体中彻底无 `Friday` 明文残留，防止如 `Mem0` 融合文本残留引发泄漏），以及**两项真实下游行为污染探针**（重摘要复活探针与下游日历/告警规则触发探针）。
+
 

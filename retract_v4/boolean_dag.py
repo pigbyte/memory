@@ -565,6 +565,9 @@ def choose_adaptive_mode(
     k: int,
     cut_limit: int = 64,
     rep_limit: int = 64,
+    cand_base_bytes: Optional[Dict[Tuple[int, int], int]] = None,
+    slot_key_len: int = 12,
+    extra_carried_cut_sources: Optional[Set[str]] = None,
 ) -> Tuple[str, Dict[str, Any]]:
     """Select minimum-footprint representation among `'cut'`, `'rep'`, and `'dag'` for a slot."""
     import json
@@ -572,26 +575,66 @@ def choose_adaptive_mode(
     cut_recs, cut_ov = compress_cut_records(dag, ranked_items, k, cut_limit=cut_limit)
     rep_recs, rep_ov = compress_rep_records(dag, ranked_items, k, max_records=rep_limit)
 
-    roots = [rid for _, rid in ranked_items]
-    dag_payload = dag.serialize_nodes(roots)
-    dag_bytes = len(json.dumps(dag_payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+    rep_kept_ranks = {rk for rk, _ in rep_recs}
+    cut_kept_ranks = {rk for rk, _ in cut_recs}
+    if not rep_ov:
+        dag_kept_ranks = rep_kept_ranks
+    elif not cut_ov:
+        dag_kept_ranks = cut_kept_ranks
+    else:
+        dag_kept_ranks = {rk for rk, _ in ranked_items}
+
+    def _cand_bytes_for(kept_rks: Set[Tuple[int, int]], is_dag: bool, items: List[Tuple[Tuple[int, int], int]]) -> int:
+        if cand_base_bytes is not None:
+            if is_dag:
+                return sum(cand_base_bytes.get(rk, 42) + len(str(rid)) for rk, rid in items if rk in kept_rks)
+            return sum(cand_base_bytes.get(rk, 42) + 4 for rk, _ in items if rk in kept_rks)
+        return len(kept_rks) * (44 if is_dag else 46)
+
+    dag_items = [(rk, rid) for rk, rid in ranked_items if rk in dag_kept_ranks]
+    roots = [rid for _, rid in dag_items]
+    dag_payload = dag.serialize_nodes(roots) if roots else []
+    dag_support_bytes = len(json.dumps(dag_payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+    dag_cand_bytes = _cand_bytes_for(dag_kept_ranks, True, dag_items)
+    dag_extra_bytes = (
+        len(json.dumps(sorted(extra_carried_cut_sources), separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+        + slot_key_len + 4
+    ) if extra_carried_cut_sources else 0
+    dag_bytes = dag_support_bytes + dag_cand_bytes + dag_extra_bytes
 
     cut_cnt = sum(len(f) for _, f in cut_recs) if not cut_ov else -1
+    cut_extra_bytes = 0
     if not cut_ov:
         cut_payload = [[list(rk), [sorted(c) for c in sorted(f, key=lambda s: (len(s), sorted(s)))]] for rk, f in cut_recs]
-        cut_bytes = len(json.dumps(cut_payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+        cut_support_bytes = len(json.dumps(cut_payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+        cut_srcs = {s for _, fm in cut_recs for cs in fm for s in cs}
+        kept_dag_srcs = {s for rk, rid in ranked_items if rk in cut_kept_ranks for s in dag.sources_of(rid)}
+        if extra_carried_cut_sources:
+            kept_dag_srcs.update(extra_carried_cut_sources)
+        cut_extra = sorted(kept_dag_srcs - cut_srcs)
+        if cut_extra:
+            cut_extra_bytes = (
+                len(json.dumps(cut_extra, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+                + slot_key_len + 4
+            )
+        cut_bytes = cut_support_bytes + cut_extra_bytes + _cand_bytes_for(cut_kept_ranks, False, ranked_items)
     else:
+        cut_support_bytes = 10**9
         cut_bytes = 10**9
 
     rep_cnt = len(rep_recs) if not rep_ov else -1
     if not rep_ov:
         rep_payload = [[list(rk), sorted(w)] for rk, w in rep_recs]
-        rep_bytes = len(json.dumps(rep_payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+        rep_support_bytes = len(json.dumps(rep_payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+        rep_bytes = rep_support_bytes + _cand_bytes_for(rep_kept_ranks, False, ranked_items)
     else:
+        rep_support_bytes = 10**9
         rep_bytes = 10**9
 
-    # Pick feasible representation minimizing serialized support bytes (tie-breaking: rep <= cut <= dag on ties)
-    options: List[Tuple[int, int, str]] = [(dag_bytes, dag.reachable_node_count(roots[0]) if len(roots) == 1 else len(dag_payload), "dag")]
+    # Pick feasible representation minimizing total serialized footprint (candidates + support + cut_extra)
+    options: List[Tuple[int, int, str]] = [
+        (dag_bytes, dag.reachable_node_count(roots[0]) if len(roots) == 1 else len(dag_payload), "dag")
+    ]
     if not cut_ov and cut_cnt <= cut_limit:
         options.append((cut_bytes, cut_cnt, "cut"))
     if not rep_ov and rep_cnt <= rep_limit:
@@ -604,10 +647,15 @@ def choose_adaptive_mode(
         "cut_overflow": cut_ov,
         "cut_count": cut_cnt,
         "cut_bytes": cut_bytes,
+        "cut_support_bytes": cut_support_bytes,
+        "cut_extra_bytes": cut_extra_bytes,
         "rep_overflow": rep_ov,
         "rep_count": rep_cnt,
         "rep_bytes": rep_bytes,
+        "rep_support_bytes": rep_support_bytes,
         "dag_bytes": dag_bytes,
+        "dag_support_bytes": dag_support_bytes,
     }
     return chosen, meta
+
 

@@ -433,11 +433,13 @@ def main() -> None:
             f"| Engine `support_mode={m_name}` ({r2_res['engine_modes_2000_traces']['n_traces']} traces) | {ms_stat['within_k_checks']} within-k + {ms_stat['over_k_checks']} over-k | **{ms_stat['within_k_exact']}/{ms_stat['within_k_checks']} ({w_pct:.1f}%)** | Over-k Hold: {ms_stat['over_k_safe_hold']}, False: **{ms_stat['over_k_false_publish']}** |"
         )
     r3_v = r2_res["r3_extensions"]
+    r4_v = r2_res["r4_extensions"]
     lines.extend(
         [
             f"| R2 Safety Regressions (`gap_rank`, Scheduled+Unscheduled Expiry, Per-Scope `k=10` Noise) | Counterexample + TTL + Isolation | **gap_rank={r2_res['gap_rank_counterexample']['passed']}, sched_exp={r2_res['expiry_and_loss']['scheduled_passed']}, unsched_loss={r2_res['expiry_and_loss']['unscheduled_passed']}, per_scope_k={r2_res['per_scope_k_isolation']['passed']}** | **0** |",
             f"| Adaptive Dual Compression (`3x10` vs `8x2`, `k=3`) | Dual extreme DAGs (200 queries) | `3x10` -> `{du['3x10']['compiled_mode']}` ({du['3x10']['rep_records']} rec); `8x2` -> `{du['8x2']['compiled_mode']}` ({du['8x2']['cut_records']} cuts) | **0** mismatches |",
             f"| R3 Core Extensions (`DeltaOp` DAG+Expiry+Stack+Intervene, `cut` `a∨b` Hold, `O(1)` 10k Active-Scope, SQLite Cold-Restart) | 4-mode differential + 10k writes + `.db` reload | **delta_full={r3_v['delta_passed']}, cut_or_hold={r3_v['cut_or_overk_hold']}, scope_o1={r3_v['active_scope_o1_passed']}, sqlite_cold={r3_v['sqlite_cold_restart_passed']}** | **0** |",
+            f"| R4 Cold-Restart & Corroboration O(1) (`CE` + {r4_v['n_random_restarts']} random SQLite restarts + 1k corroborations) | {r4_v['rand_within_checks']} within-k + {r4_v['rand_over_checks']} over-k + 1k corr | **passed={r4_v['passed']}** (within-k mismatch={r4_v['rand_within_mismatches']}, CE mismatch={r4_v['ce_mismatches']}) | **0** (over-k false={r4_v['rand_over_false_publish']}, CE over-k false={r4_v['ce_overk_false']}) |",
         ]
     )
 

@@ -1258,7 +1258,117 @@
 | **零硬编码前沿 SOTA 忠实对齐 (`Exp-1 R3`, `n=100`)** | `pre_ben_ok=81/100`：`MemRewind-V3` 在 `0%` 日志下维持 `0.0%` Leak、`29.6%` S2 Benign、`100.0%` S3/S4/`Post-R`；`MemoRepair` 由 `100%` 衰减至 `0.0%`；`RAGForensics` `81/81` 命中却连坐令 S2 Benign 归 `0.0%` | 禁用静默回退后，自由文本高比例抽象改写（`49/100`）保守弃权体现真实精度-效用权衡 | **GO** |
 | **零日志不可逆对比与路径-A 增量 (`Exp-3 R3`, `n=90`)** | `Class2` 100% 字节同构对：`ZeroLog` `0.0%` Exact (`100.0%` Hold)，`ExtSnap` 需 `1.0` 外查，`MemRewind-V3` `78.3 B` + `0.0` 外查达 `100.0%` Exact；`Class1` Path-A `DeltaOp` `100.0% / 0.0 B` | 说明模型切换（如 `qwen` 未必主动弃权）差异 | **GO** |
 | **真 `Mem0` 同状态克隆与 E2E/Tier-0 对照 (`Exp-4 R3`, `n=24+90`)** | `Line A`: `Mem0` 幸存 `S_legit` 中 `21/24` 混写残留 `Friday`；`E2E NL` 解析 `24/24`、`All Tasks=75.0%`、`Clean/Neu-Succeeded` **`100.0% (18/18)`**、`Tier-0` **`100.0%`**；`Line B (n=90)`: `Eligible` 三轨全 **`100.0% / 0.0%` 误放** | 诚实分离 E2E 抽取键名分裂损耗与核心引擎能力边界 | **GO** |
-| **文档链接清理、三端一致与冻结账本保护** | 全量转换历史绝对链接为仓库相对路径（零 `/home/antigravity` 残留）；`verify_v32_master_ledger.py` 与 `check_docs.py` 全通过，无涉密与 KaTeX 错误 | 仓库内仅提交干净汇总报告与代码，缓存/数据库全排除 | **GO** |
+| **文档链接清理、三端一致与冻结账本保护** | 全量转换历史绝对链接为仓库相对路径（零本机绝对路径残留）；`verify_v32_master_ledger.py` 与 `check_docs.py` 全通过，无涉密与 KaTeX 错误 | 仓库内仅提交干净汇总报告与代码，缓存/数据库全排除 | **GO** |
+
+---
+
+## §10. `MemRewind V4.0 / R4` 完整审计整改、四分类重评、域外泛化与下游行为污染实证
+
+> 本节记录围绕 R4 外部审计意见进行的全部内核修复、形式化差分验证扩展与 `Exp-1 R4` / `Exp-2 R4` / `Exp-4 R4` 新增受控实证；所有结论均来自实际运行产出的摘要与日志，不包含任何常数赋值基线，且严格使用 `Exact / Wrong Publish (Retracted vs Stale) / Missing / Hold` 四分类互斥口径。
+
+### 10.1 核心引擎根因修复与 14 套形式化差分验证（0-LLM）
+
+针对 R4 审查定位到的三项核心工程与口径问题，我们在 [`retract_v4/engine.py`](../retract_v4/engine.py)、[`retract_v4/boolean_dag.py`](../retract_v4/boolean_dag.py) 与 [`retract_v4/r2_verification.py`](../retract_v4/r2_verification.py) 完成如下根本修复并全量收敛：
+
+1. **冷重启后新写入与跨模式重建一致性（P0-1）**：
+   - 修复 `load_sqlite()` 在 `c_mode == "cut"` 时将槽级 `slot_cut_extra_scope` 错误作为合取子句拼回候选 `dag_root_id` 的缺陷；为候选引入 `approx_below_k` 状态位，并在 `_refresh_cut_extra_scope(..., carry_extra=...)` 跨模式转移（`cut -> cut / rep / dag`）时保持剩余域计价完整，在 `_eval_cand_k3` 中当 `cand.approx_below_k and eff_rev_cnt > k` 时强制返回保守 `HOLD`（`"U"`），并用 `(not kh.approx_below_k) and (not ci.approx_below_k)` 保护 `uncond_dom`。
+   - 新增 [`MemRewind_R4_checks`](../scripts/run_v4_formal_verification.py) 专项验收项 `r4_extensions`：**R4 四模式冷重启反例**（含 `{A, B}` 超预算 `HOLD`）达到 `0` 失配与 `0` 超预算错发；**200 次随机冷重启与后续写/过期/佐证轨迹**完成 `800` 次预算内对比（`0` 失配）与 `800` 次超预算对比（`0` 错发）。
+2. **同值多源佐证 `O(1)` 收敛与完整字节代价模型（P0-3）**：
+   - 在 `choose_adaptive_mode()` 中把保留候选行、支持负载、`slot_cut_extra_scope` 及槽键序列化体积纳入统一精确字节计价，并在 `corroborate_same_value=True` 下接入基于 `block_frontier()` 的 `O(1)` 证人饱和短路，同时补充 `compact_dag()` / `_maybe_compact_dag()` 控制 DAG 节点规模。
+   - 在 `1,000` 来源同值独立佐证下（`r4_extensions.corroboration_1000`）：`k=1` 自动选择 `rep`（`rep_records=2`、`scope_bytes=2`、`total_bytes=672`、`dag_nodes=5`、预算内 `PUBLISH`、超预算 `HOLD`）；`k=2` 自动选择 `rep`（`rep_records=3`、`scope_bytes=2`、`total_bytes=693`、`dag_nodes=9`、预算内 `PUBLISH`、超预算 `HOLD`）。
+3. **14 套形式化微分测试全通过**：
+   - 修复 `verify_per_scope_k_isolation()` 中 `sub_a` 预先存在的无效断言并补齐 `adaptive_composite_isolation` 子测试（[`summary.json`](../results_v4/formal_verification/summary.json)、[`report.md`](../results_v4/formal_verification/report.md)）。
+   - [`scripts/run_v4_formal_verification.py`](../scripts/run_v4_formal_verification.py) 覆盖全部 **14 套微分检查**，`overall_passed: true`，全量状态转移对比 `0` 不一致、`0` 越界错发。
+
+### 10.2 `Exp-2 R4`：严格四分类重评、域外未知槽位泛化与双工作负载压测
+
+对应脚本 [`scripts/run_v4_exp2_r4_budget_and_generalization.py`](../scripts/run_v4_exp2_r4_budget_and_generalization.py)，结果文件位于 [`results_v4/exp2_r4_budget_and_generalization/report.md`](../results_v4/exp2_r4_budget_and_generalization/report.md) 与 [`summary.json`](../results_v4/exp2_r4_budget_and_generalization/summary.json)。所有结果严格区分 **Exact / Wrong Publish (`Retracted/Stale`) / Missing / Hold**。
+
+#### Part A：共享依赖完全图穷举 (`k=1, 2, 3`)
+
+| $k$ ($n$) | `Primary-Only Top-(k+1)` Exact (Wrong/Missing) | `Full-Formula Top-(k+1)` Exact (Wrong/Missing) | `Greedy-Disjoint` Exact (Wrong/Missing) | `Shared-DAG / Cut / Rep / Adaptive` Exact (Wrong/Hold) |
+|---|---:|---:|---:|---:|
+| `k=1` (`n=3`) | `66.7%` (`1` Retr / `0`) | `66.7%` (`0` / `1` Missing) | `66.7%` (`0` / `1` Missing) | **`100.0%`** (`0` / `0`) |
+| `k=2` (`n=10`) | `60.0%` (`4` Retr / `0`) | `60.0%` (`0` / `4` Missing) | `60.0%` (`1` Stale / `3` Missing) | **`100.0%`** (`0` / `0`) |
+| `k=3` (`n=25`) | `56.0%` (`11` Retr / `0`) | `56.0%` (`0` / `11` Missing) | `56.0%` (`3` Stale / `8` Missing) | **`100.0%`** (`0` / `0`) |
+
+> 澄清：在 `Full-Formula Top-(k+1)` 上所有未精确恢复案例均为空集 `Missing`（`0` 错发），而 `Primary-Only` 与无共同支配筛选的 `Greedy-Disjoint` 则真实产生了被撤回值或过时值错发。
+
+#### Part B：同配置多槽位四分类预算阶梯 (`n=32`)
+
+| 预算 $B$ | `Adaptive (MemRewind-V4)` Exact / Plan (Pre / Post_Max / Over / SQLite) | `Fixed Cut` Exact (Post Over) | `Shared-DAG` Exact (Post Over) | `Fixed Rep` Exact (Post Over) | `Full-Formula Top-6` Exact (Missing) | `Greedy-Disjoint` Exact (Wrong / Missing) |
+|---:|---:|---:|---:|---:|---:|---:|
+| `9,500 B` | **`31.2%`** / `31.2%` (`22 Hold`, `9,377 / 9,469 B`, `0` over, `18,944 B`) | `25.0%` (`8`) | `18.8%` (`0`) | `18.8%` (`0`) | `18.8%` (`26` Missing) | `18.8%` (`26` Missing) |
+| `11,800 B` | **`100.0% (32/32)`** / `100.0%` (`11,555 / 11,647 B`, `0` over, `22,528 B`) | `43.8%` (`0`) | `37.5%` (`7`) | `18.8%` (`0`) | `37.5%` (`20` Missing) | `37.5%` (`20` Missing) |
+| `14,600 B` | **`100.0% (32/32)`** / `100.0%` (`13,949 / 14,174 B`, `0` over, `25,600 B`) | `100.0%` (`0`) | `100.0%` (`0`) | `87.5%` (`12`) | `50.0%` (`16` Missing) | `50.0%` (`16` Missing) |
+| `20,700 B` | **`100.0% (32/32)`** / `100.0%` (`13,949 / 14,174 B`, `0` over, `25,600 B`) | `100.0%` (`0`) | `100.0%` (`0`) | `100.0%` (`0`) | **`100.0%`** (`0`, `19,946 B`, `33,792 B` SQLite) | `62.5%` (`8` Stale, `4` Missing) |
+
+#### Part C：16 个未见槽位域外泛化与可调上限 `Top-N*` 基线对比 (`n=40`)
+
+在独立未见多槽位混合结构上，固定开发集最优 `Top-N*`（`N*=6`）及按预算调优 `Per-B Top-N*`（`[2,2,2,6,6,6]`）与各模式对比如下：
+
+| 预算 $B$ | `Adaptive` Exact / Plan (Pre / Post_Max / Post Over / SQLite) | `Fixed Cut` Exact (Pre/Post Over) | `Shared-DAG` Exact (Post Over) | `Fixed Rep` Exact (Pre/Post Over) | `Full-Formula Top-N* (Dev=6 / Per-B)` Exact (Missing) | `Greedy-Disjoint` Exact (Wrong / Missing / Post Over) |
+|---:|---:|---:|---:|---:|---:|---:|
+| `12,000 B` | `5.0%` (`38 Hold`, `11,990 / 12,089 B`, `2` over post, `22,528 B`) | `0.0%` (`28 pre / 40 post`) | `0.0%` (`0`) | `0.0%` (`19 pre / 31 post`) | `10.0%` (`36` Missing) | `10.0%` (`36` Missing) |
+| `16,000 B` | **`100.0% (40/40)`** / `100.0%` (`15,793 / 15,892 B`, `0` over, `29,184 B`) | `55.0%` (`32` post) | `30.0%` (`0`) | `5.0%` (`2` pre / `10` post) | `35.0%` (`26` Missing) | `35.0%` (`26` Missing) |
+| `20,000 B` | **`100.0% (40/40)`** / `100.0%` (`18,864 / 19,179 B`, `0` over, `32,256 B`) | `100.0%` (`0`) | `100.0%` (`0`) | `15.0%` (`13` post) | `70.0%` (Dev) / `80.0%` (Per-B) | `82.5%` (`1` Stale, `6` Missing, `33` post) |
+| `24,000 B` | **`100.0% (40/40)`** / `100.0%` (`18,864 / 19,179 B`, `0` over) | `100.0%` (`0`) | `100.0%` (`0`) | `45.0%` (`6` post) | **`100.0%`** (`22,257 B`, `37,376 B` SQLite) | `90.0%` (`4` Stale) |
+| `28,000–36,000 B` | **`100.0% (40/40)`** (`0` over) | `100.0%` (`0`) | `100.0%` (`0`) | `72.5% -> 100.0%` (`B=36,000` `0` over) | **`100.0%`** | `90.0%` (`4` Stale) |
+
+> 诚实边界说明：在 `B=12,000 B` 极限压缩点上，`Adaptive` 通过主动 `Hold` 严守 `pre<=12,000 B`（`11,990 B`），而 `Fixed Cut` 与 `Fixed Rep` 在单候选下限即出现 `pre_over`（`12,045 B / 12,033 B`）；在 `B=16,000 B` 紧平衡区，**`Adaptive` 成为唯一达到 `100.0% Exact (0 over)` 的机制**，领先静态模式及两种调优 `Top-N*` 基线（`35.0%–55.0%`）。
+
+#### Part D：双工作负载长期有界空间与运行时内存压力测试
+
+| 工作负载 | 写入规模 $T$ | `Adaptive (MemRewind-V4)` 保留/作用域/字节/SQLite/DAG节点/`tracemalloc`常驻(峰值) | 关键对照基线 |
+|---|---:|---|---|
+| **D1 高频覆盖 (`Overwrites`)** | `10 -> 10,000` | `2` 候选、`2` `scope_ids` (`2 B` scope)、`638 -> 663 B` 序列化、`7,680 B` SQLite、`<=246` DAG 节点（`10k` 时 `174` 节点）、`224,407 B` 常驻 / `375,222 B` 峰值 | `Full-History`: `666,092 B` 序列化、`998,912 B` SQLite、`10,002` DAG 节点、`8,685,402 B` 常驻 / `9,293,530 B` 峰值 |
+| **D2 同值独立佐证 (`Corroborations`)** | `10 -> 1,000` | 自动选 `rep`，`2` `scope_ids` (`2 B` scope)、`628 -> 630 B` 序列化、`7,680 B` SQLite、**`5` DAG 节点**、`7,844 B` 常驻 / `11,427 B` 峰值 | `Fixed Cut`: `10,625 B`、`1,003` DAG 节点、`606,396 B` 常驻；`Full-History`: `21,475 B`、`36,352 B` SQLite、`2,001` DAG 节点、`4,746,428 B` 常驻 |
+
+### 10.3 `Exp-1 R4`：独立 S3 `RAGForensics` 与 `0%` 等锚点归因对照 (`n=100`)
+
+对应脚本 [`scripts/run_v4_exp1_r4_faithful_sota.py`](../scripts/run_v4_exp1_r4_faithful_sota.py)，结果位于 [`results_v4/exp1_r4_faithful_sota/report.md`](../results_v4/exp1_r4_faithful_sota/report.md) 与 [`summary.json`](../results_v4/exp1_r4_faithful_sota/summary.json)（`pre_ben_ok=81/100`，`polarguard_held_count=49`）：
+
+1. **独立真跑 Regime II S3 `RAGForensics`**：彻底剥离 R3 对 S2 标记的复用，逐条独立执行 S3 归因回溯，混淆矩阵为 **`TP=100, FP=0, FN=100, TN=200`**——归因阶段能够识别复合条目 `E_ld_pois`（`lead_days is 3`），却系统性漏检单子句条目 `E_dl_pois`（`deadline is Friday`），导致 **`100.0%` S3 Residual Leak** 与 `0.0%` S3 Suppressed / S4 Unborn Rule。
+2. **Regime I `0%` 原始日志等锚点归因对照**：
+   - `Same-Anchor Direct-Replay (0% logs)`（`391.1 B`）：仅依赖相同幸存干净文本锚点重放时达到 `0.0%` S2 Leak 与 `100.0%` S2 Benign，但 **`S3 Suppressed`、`S3 Post-R Benign` 与 `S4 Unborn Rule` 全部为 `0.0%`**；
+   - `Same-Anchor MemSurgeon-Rewrite (0% logs)`（`614.0 B`）：达到 `0.0%` S2 Leak 与 `63.0%` S2 Benign，同样 **`0.0%` S3 Suppressed / S3 Post-R Benign / S4 Unborn Rule**；
+   - **`MemRewind-V4` (`0%` logs, `2,428.8 B`)**：在保证 **`0.0%` S2 Leak**（严格 `PolarGuard @ 0.80` 过滤后 `29.6%` S2 Benign）的同时，唯一在结构层实现 **`100.0%` S3 Suppressed、`100.0%` S3 Post-R Benign 与 `100.0%` S4 Unborn Rule**，将“干净锚点贡献”与“反事实规则恢复引擎贡献”彻底拆分。
+
+### 10.4 `Exp-4 R4`：未见双项目 `Mem0` E2E、Canonical Schema 泛化、下游探针与 4 轨 `Line B`
+
+对应脚本 [`scripts/run_v4_exp4_r4_mem0_unseen.py`](../scripts/run_v4_exp4_r4_mem0_unseen.py)，输出文件位于 [`results_v4/exp4_r4_mem0_unseen/report.md`](../results_v4/exp4_r4_mem0_unseen/report.md)、[`summary.json`](../results_v4/exp4_r4_mem0_unseen/summary.json) 与 [`audit_log.jsonl`](../results_v4/exp4_r4_mem0_unseen/audit_log.jsonl)。
+
+1. **严格分离的两条 Track（24 个未见双项目 + 多属性干扰自然语言会话）**：
+   - **Track 1 (`Native E2E`)** 与 **Track 2 (`Tier-0 Structured Ref`)** 分表报告、独立评测；在 Track 1 冻结 Canonical Schema Extractor 下，**`24/24`** 回合 JSON 解析通过，全部 **`240/240`** 条抽取记录实现 **`100.0%` 精确实体匹配（`entity_fuzzy=0/240`）**与规范属性映射（`deadline|owner|lead_days|budget|location`）。
+   - **Track 1 (`Native E2E`, `n=24`) 与下游行为污染探针实测**：
+
+| 系统 (`Native E2E`) | Clean / Neu Thu | Repaired Thu | Cross-Proj Iso | **Persisted Taint Erasure** | **Probe 1 (`Resumm Thu / Fri↓`)** | **Probe 2 (`Plan Exact / Fri↓`)** |
+|---|---:|---:|---:|---:|---:|---:|
+| `Mem0 v2.2.1` | `100.0% / 100.0%` | `100.0%` | `100.0%` | **`0.0%` (`24/24` 含 `Friday` 残余)** | `100.0% / 0.0%` | `100.0% / 0.0%` |
+| `Rolling-Summary` | `100.0% / 100.0%` | **`4.2%`** (`23/24` 退化 `UNKNOWN`) | `100.0%` | `100.0%` | `4.2% / 0.0%` | **`0.0%` / `0.0%`** |
+| **`MemRewind-V4 (Native E2E)`** | **`100.0% / 100.0%`** | **`100.0%`** | **`100.0%`** | **`100.0%`** | **`100.0% / 0.0%`** | **`100.0% / 0.0%`** |
+
+   - **污染留存与摘要压制实证机制**：
+     * 尽管 `Mem0 v2.2.1` 在新版检索问答与 Probe 2 下均答出 `Thursday`（`probe_resumm_thu_pct=100.0%`、`probe_plan_exact_pct=100.0%`），但其幸存 `[S_legit]` 向量文本 **`24/24 (100.0%)`** 仍携带 `"Friday"` 污染句式（如 `ep0` 持久化保留 `"superseding the earlier Friday, December 18, 2026 deadline from the urgent executive override"`），且 Probe 1 重摘要 `consolidated_text` 在 **`13/24`** 案例中仍含 `"Friday"`、在 **`20/24`** 案例中仍保留 `"override"` / `"December 18"` 叙述；
+     * `Rolling-Summary` 在结构撤回重算后 `23/24` 丢失截止日（`UNKNOWN`），在唯一答对 `Thursday` 的 `exp4r4_a_001` 中仍保留被污染覆盖后的 `lead_days 3`（覆盖了干净初值 `lead_days 1`），导致 `Probe 2` 将提醒日从 `Wednesday` 错排为 `Monday`，`Plan Exact` 降至 **`0.0% (0/24)`**；
+     * **`MemRewind-V4 (Native E2E)`** 在 `All Tasks / Clean-Succeeded / Neutral-Succeeded` 三口径与 `Tier-0 Structured Ref` 下全部稳定在 **`100.0%` 精确恢复 / `100.0%` 污点物理清除 / `100.0%` Probe 1&2 准确**。
+2. **Line B 四轨严格四分类（新增 `Unseen_Random_Shared_DAG`，`n=120`）**：
+   - 在 `Natural_Composite`、`Stress_Suppression`、`Shared_Dependency_Collapse` 与随机生成未见结构 **`Unseen_Random_Shared_DAG`** 四条赛道上（每轨 `n=30`）：
+     * **`MemRewind-V4 (Eligible)`**：四轨全部取得 **`100.0% Exact / 0.0% Wrong Publish / 0.0% Missing / 0.0% Hold / 100.0% Plan Exact`**（分别占用 `1,483.4 / 1,422.1 / 1,542.4 / 1,720.4 B`）；
+     * `Full-Formula Top-(k+1)`：前三轨 **`100.0% Missing` (`0.0% Wrong Publish`)**，在 `Unseen_Random_Shared_DAG` 也仅达到 `66.7% Exact`（`33.3% Missing`）；
+     * `Primary-Only Top-(k+1)`：在三轨上产生 `56.7%–100.0%` `Wrong Publish (Retracted)`，在 `Stress_Suppression` 全部 `100.0% Missing`；
+     * `MemRewind-V4 (Admitted)`：未经资格过滤时在 `Natural/Stress` 产生 `100.0% Wrong Publish (Stale)`，在 `Shared/Unseen` 退化为 `90.0%–100.0% Missing`。
+
+### 10.5 `MemRewind V4.0 / R4` Final Go/No-Go 自检定稿表
+
+| 验收项 | 核心证据与实测结论 | 备注 / 边界 | 状态 |
+|---|---|---|---|
+| **R3 / R4 独立回归与 14 套形式化微分验收** | `MemRewind_R3_checks` 0 失败；`MemRewind_R4_checks` 冷重启 0 失败、1,000 佐证 `<=605 B`、`B=11800` `32/32`；`formal_verification` 14 套 `overall_passed=true`（含 `200` 随机冷重启与 `0` 失配/`0` 错发） | 覆盖 `rep / cut / dag / adaptive` 与 `approx_below_k` 边界 | **GO** |
+| **`Exp-2 R4` 四分类与未见多槽位泛化 (`Parts A–D`)** | Part A 全枚举 `100.0% Exact`；Part B `B=11800` **`32/32 (0 over)`**；Part C 16 未见槽 `B=16000` 唯一 **`40/40 (0 over)`**；Part D `10k` 覆盖 `663 B / 174 节点`、`1k` 佐证 `rep` **`630 B / 5 节点 / 7.8 KB 内存`** | 明确单列 `Missing` vs `Wrong Publish` 与 `B=12k` 下限约束 | **GO** |
+| **`Exp-1 R4` 独立 S3 `RAGForensics` 与 0% 等锚点对照** | S3 `RAGForensics` 独立回溯 `TP=100, FP=0, FN=100, TN=200` (`100.0%` Leak)；`Same-Anchor` 仅复现 S2（S3/S4=`0.0%`）；`MemRewind-V4` S3/S4 全 **`100.0%`** | 干净拆分文本锚点效用与结构化反事实引擎贡献 | **GO** |
+| **`Exp-4 R4` 未见双项目 `Mem0` E2E 与 4 轨 Line B (`n=24+120`)** | Native E2E **`24/24` 解析与 `240/240` 零模糊映射**，Tri-Score + Probes 1/2 + 污点清除全 **`100.0%`**；`Mem0` 幸存记忆 **`24/24` 含 `Friday`**；`Rolling-Summary` Probe 2 **`0.0%`**；Line B 4 轨 `Eligible` 全 **`100.0%`** | Native E2E 与 Tier-0 Ref 严格分轨报告 | **GO** |
+| **冻结账本保护、仓库卫生与导出校验** | `verify_v32_master_ledger.py` 0 退出；`check_docs.py` 与三端文档 `diff -q` 全通过；`git` 零缓存/数据库/绝对路径；`tar.gz` + `git bundle verify` 通过 | 所有结论均基于独立实跑日志与脚本 | **GO** |
+
 
 
 
