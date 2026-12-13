@@ -149,6 +149,28 @@ class ActionSpec:
         ]
 
 
+def _cond_from_compact(raw: Any) -> CondNode:
+    kind = raw[0]
+    if kind == "atom":
+        return AtomCond(str(raw[1]), str(raw[2]), str(raw[3]), str(raw[4]))
+    if kind == "not":
+        return NotCond(_cond_from_compact(raw[1]))
+    if kind == "and":
+        return AndCond(_cond_from_compact(raw[1]), _cond_from_compact(raw[2]))
+    if kind == "or":
+        return OrCond(_cond_from_compact(raw[1]), _cond_from_compact(raw[2]))
+    raise ValueError(f"Unknown compact CondNode: {raw}")
+
+
+def _action_from_compact(raw: Any) -> ActionSpec:
+    return ActionSpec(
+        kind=str(raw[0]),
+        const_val=raw[1],
+        base_slot=tuple(raw[2]) if raw[2] is not None else None,  # type: ignore[arg-type]
+        param_slot=tuple(raw[3]) if raw[3] is not None else None,  # type: ignore[arg-type]
+    )
+
+
 # ==================== Storage Records ====================
 
 @dataclass
@@ -160,11 +182,31 @@ class DeltaOp:
     priority: int
     seq: int
     base_cand_seq: int
+    dag_root_id: int = CONST_TRUE_ID
+    expires_at: Optional[int] = None
     undone: bool = False
     intervened: bool = False
+    hold_uncertain: bool = False
+    truncated_dnf: Optional[Tuple[List[List[str]], bool]] = None
 
     def to_compact(self) -> Any:
-        return [self.op_id, self.op_kind, self.delta_arg, self.source_id, self.priority, self.seq, self.base_cand_seq, int(self.undone)]
+        row: List[Any] = [
+            self.op_id,
+            self.op_kind,
+            self.delta_arg,
+            self.source_id,
+            self.priority,
+            self.seq,
+            self.base_cand_seq,
+            self.dag_root_id,
+            self.expires_at,
+            int(self.undone),
+            int(self.intervened),
+            int(self.hold_uncertain),
+        ]
+        if self.truncated_dnf is not None:
+            row.append(self.truncated_dnf)
+        return row
 
 
 @dataclass
@@ -300,10 +342,14 @@ class MemRewindV4Engine:
         self.active_slots: Dict[Tuple[str, str], Dict[str, Any]] = {}
         # Lightweight reversible delta ops per slot (zero old-value backup!)
         self.delta_ops: Dict[Tuple[str, str], List[DeltaOp]] = {}
-        # Eviction gap watermark, over-k dominance dropped rank watermark, unscheduled loss & per-scope tracking
+        # Eviction gap watermark, over-k dominance dropped rank watermark, unscheduled loss & bounded per-scope tracking
         self.evicted_gap_rank: Dict[Tuple[str, str], Tuple[int, int]] = {}
         self.dominance_dropped_rank: Dict[Tuple[str, str], Tuple[int, int]] = {}
         self.slot_loss_count: Dict[Tuple[str, str], int] = {}
+        # O(1)-bounded per-slot tracking: consumed hits (capped at k+1), extra non-cut sources (only for empty/partial cuts),
+        # and live synced active-scope view (never accumulates dropped historical sources).
+        self.slot_consumed_rev: Dict[Tuple[str, str], Set[str]] = {}
+        self.slot_cut_extra_scope: Dict[Tuple[str, str], Set[str]] = {}
         self.slot_scope_sources: Dict[Tuple[str, str], Set[str]] = {}
         # Per-slot compiled dual support structures ("dag" | "cut" | "rep" | "dnf")
         self.slot_compiled_mode: Dict[Tuple[str, str], str] = {}
@@ -326,20 +372,87 @@ class MemRewindV4Engine:
                 leaves.append(self.dag.leaf(dep))
         return self.dag.make_and(leaves)
 
+    def _compute_dnf_pair(self, dag_root_id: int) -> Tuple[List[List[str]], bool]:
+        all_clauses, hard_trunc = expand_to_dnf(self.dag, dag_root_id, max_clauses=None)
+        if self.support_mode == "dnf_lex":
+            kept = all_clauses[: self.dnf_cap]
+            trunc = hard_trunc or (len(all_clauses) > self.dnf_cap)
+            return kept, trunc
+        if self.support_mode == "dnf_diverse":
+            kept, div_trunc = select_diverse_clauses(all_clauses, self.dnf_cap)
+            return kept, (hard_trunc or div_trunc)
+        raise ValueError(f"Unknown support_mode: {self.support_mode}")
+
     def _refresh_candidate_dnf(self, cand: Candidate) -> None:
         if self.support_mode in ("dag", "cut", "rep", "adaptive"):
             cand.truncated_dnf = None
             return
-        all_clauses, hard_trunc = expand_to_dnf(self.dag, cand.dag_root_id, max_clauses=None)
-        if self.support_mode == "dnf_lex":
-            kept = all_clauses[: self.dnf_cap]
-            trunc = hard_trunc or (len(all_clauses) > self.dnf_cap)
-            cand.truncated_dnf = (kept, trunc)
-        elif self.support_mode == "dnf_diverse":
-            kept, div_trunc = select_diverse_clauses(all_clauses, self.dnf_cap)
-            cand.truncated_dnf = (kept, hard_trunc or div_trunc)
+        cand.truncated_dnf = self._compute_dnf_pair(cand.dag_root_id)
+
+    def _active_scope_sources(self, key: Tuple[str, str]) -> Set[str]:
+        """Compute O(1)-bounded active sources dynamically from currently retained records & active deltas."""
+        mode = self.slot_compiled_mode.get(key, "dag")
+        srcs: Set[str] = set()
+        if mode == "rep":
+            for _, w in self.slot_rep_records.get(key, []):
+                srcs.update(w)
+        elif mode == "cut":
+            for _, fam in self.slot_cut_records.get(key, []):
+                for cs in fam:
+                    srcs.update(cs)
+            srcs.update(self.slot_cut_extra_scope.get(key, set()))
+        elif mode == "dag":
+            for c in self.candidates.get(key, []):
+                srcs.update(self.dag.sources_of(c.dag_root_id))
         else:
-            raise ValueError(f"Unknown support_mode: {self.support_mode}")
+            for c in self.candidates.get(key, []):
+                if c.truncated_dnf is not None:
+                    for cl in c.truncated_dnf[0]:
+                        srcs.update(cl)
+                else:
+                    srcs.update(self.dag.sources_of(c.dag_root_id))
+        for d in self.delta_ops.get(key, []):
+            if not d.undone:
+                if d.truncated_dnf is not None:
+                    for cl in d.truncated_dnf[0]:
+                        srcs.update(cl)
+                else:
+                    srcs.update(self.dag.sources_of(d.dag_root_id))
+        return srcs
+
+    def _sync_active_scope(self, key: Tuple[str, str]) -> Set[str]:
+        act = self._active_scope_sources(key)
+        if act:
+            self.slot_scope_sources[key] = act
+        else:
+            self.slot_scope_sources.pop(key, None)
+        return act
+
+    def _refresh_cut_extra_scope(self, key: Tuple[str, str]) -> None:
+        if self.slot_compiled_mode.get(key, "dag") != "cut":
+            self.slot_cut_extra_scope.pop(key, None)
+            return
+        cut_srcs = {s for _, fm in self.slot_cut_records.get(key, []) for cs in fm for s in cs}
+        kept_dag_srcs = {s for c in self.candidates.get(key, []) for s in self.dag.sources_of(c.dag_root_id)}
+        extra = kept_dag_srcs - cut_srcs
+        if extra:
+            self.slot_cut_extra_scope[key] = extra
+        else:
+            self.slot_cut_extra_scope.pop(key, None)
+
+    def _slot_eff_rev_count(self, key: Tuple[str, str]) -> int:
+        if self.per_scope_k:
+            if not self.r_cum:
+                rev_cnt = len(self.slot_consumed_rev.get(key, set()))
+            else:
+                act = self.slot_scope_sources.get(key)
+                if act is None:
+                    act = self._active_scope_sources(key)
+                consumed = self.slot_consumed_rev.get(key, set())
+                rev_cnt = len(consumed | (self.r_cum & act))
+        else:
+            rev_cnt = len(self.r_cum)
+        return rev_cnt + self.slot_loss_count.get(key, 0)
 
     def _eval_cand_k3(
         self,
@@ -350,9 +463,7 @@ class MemRewindV4Engine:
         k = key if key is not None else (cand.entity, cand.attr)
         mode = self.slot_compiled_mode.get(k, "dag")
         if eff_rev_cnt is None:
-            scope_srcs = self.slot_scope_sources.get(k, set())
-            rev_cnt = len(self.r_cum & scope_srcs) if self.per_scope_k else len(self.r_cum)
-            eff_rev_cnt = rev_cnt + self.slot_loss_count.get(k, 0)
+            eff_rev_cnt = self._slot_eff_rev_count(k)
 
         if mode == "rep":
             recs = [w for rk, w in self.slot_rep_records.get(k, []) if rk == cand.rank]
@@ -408,14 +519,19 @@ class MemRewindV4Engine:
         """Higher-ranked candidate `kh` can eliminate `ci` only if `kh` is guaranteed to outlive `ci`."""
         return (kh.expires_at is None) or (ci.expires_at is not None and kh.expires_at >= ci.expires_at)
 
-    def _compress_slot_candidates(self, key: Tuple[str, str]) -> int:
+    def _compress_slot_candidates(self, key: Tuple[str, str], added_dag_root: Optional[int] = None) -> int:
         """Apply expiry-aware Multi-Source Counterfactual Dominance Compression + Dual Cut/Rep compilation."""
         pool = self.candidates.get(key, [])
         pool.sort(key=lambda c: c.rank, reverse=True)
         self.slot_rep_records.pop(key, None)
         self.slot_cut_records.pop(key, None)
+        self.slot_cut_extra_scope.pop(key, None)
         self.slot_compiled_mode[key] = "dnf" if self.support_mode in ("dnf_lex", "dnf_diverse") else "dag"
         if not pool or not self.use_dominance:
+            if not self.use_dominance and pool and added_dag_root is not None:
+                self.slot_scope_sources.setdefault(key, set()).update(self.dag.sources_of(added_dag_root))
+            else:
+                self._sync_active_scope(key)
             return 0
 
         if self.support_mode in ("cut", "rep", "adaptive"):
@@ -491,11 +607,13 @@ class MemRewindV4Engine:
                     self.candidates[key] = kept
                     self.slot_compiled_mode[key] = "rep"
                     self.slot_rep_records[key] = all_recs
+                    self.slot_cut_extra_scope.pop(key, None)
                     if k_bounded:
                         md = max(c.rank for c in k_bounded)
                         prev = self.dominance_dropped_rank.get(key)
                         if prev is None or md > prev:
                             self.dominance_dropped_rank[key] = md
+                    self._sync_active_scope(key)
                     return len(dropped)
 
             elif target_mode == "cut":
@@ -525,14 +643,17 @@ class MemRewindV4Engine:
                     self.candidates[key] = kept
                     self.slot_compiled_mode[key] = "cut"
                     self.slot_cut_records[key] = all_cut_recs
+                    self._refresh_cut_extra_scope(key)
                     if k_bounded:
                         md = max(c.rank for c in k_bounded)
                         prev = self.dominance_dropped_rank.get(key)
                         if prev is None or md > prev:
                             self.dominance_dropped_rank[key] = md
+                    self._sync_active_scope(key)
                     return len(dropped)
 
         if len(pool) <= 1:
+            self._sync_active_scope(key)
             return 0
 
         kept: List[Candidate] = [pool[0]]
@@ -605,6 +726,7 @@ class MemRewindV4Engine:
             prev = self.dominance_dropped_rank.get(key)
             if prev is None or max_drop_rank > prev:
                 self.dominance_dropped_rank[key] = max_drop_rank
+        self._sync_active_scope(key)
         return total_dropped
 
     def propose_write(
@@ -649,7 +771,7 @@ class MemRewindV4Engine:
         cur_res = self.resolve_slot(key)
         cur_prio = cur_res.winning_candidate.priority if cur_res.winning_candidate is not None else -1
 
-        # Reversible Algebraic Delta fast-path (Zero CoW old-value backup!)
+        # Reversible Algebraic Delta fast-path (Zero CoW old-value backup + full compound DAG + expiry!)
         if op_type == "reversible_delta":
             if cur_res.status != "PUBLISH" or cur_res.winning_candidate is None or cur_res.value is None:
                 return False, "delta_no_active_base"
@@ -658,12 +780,16 @@ class MemRewindV4Engine:
                     self.denied_events.append((source_id, "delta_suppressed_admitted"))
                     return False, "suppressed_admitted"
                 return False, "delta_lower_priority_suppressed"
+            d_dnf = self._compute_dnf_pair(dag_root) if self.support_mode in ("dnf_lex", "dnf_diverse") else None
+            d_st = self._eval_formula_k3(dag_root, d_dnf)
+            if d_st == "F":
+                self.denied_events.append((source_id, "boundary_b_revoked_or_expired"))
+                return False, "denied_revoked_or_expired"
             if self.use_reversible_delta:
                 assert delta_kind is not None
                 base_cand = cur_res.winning_candidate
                 new_val = apply_algebraic_delta(base_cand.value, delta_kind, delta_arg)
                 base_cand.value = new_val
-                self.slot_scope_sources.setdefault(key, set()).update(self.dag.sources_of(dag_root))
                 dop = DeltaOp(
                     op_id=f"dop_{seq}",
                     op_kind=delta_kind,
@@ -672,8 +798,13 @@ class MemRewindV4Engine:
                     priority=priority,
                     seq=seq,
                     base_cand_seq=base_cand.seq,
+                    dag_root_id=dag_root,
+                    expires_at=expires_at,
+                    hold_uncertain=(d_st == "U"),
+                    truncated_dnf=d_dnf,
                 )
                 self.delta_ops.setdefault(key, []).append(dop)
+                self._sync_active_scope(key)
                 self._sync_active_slot_cache(key)
                 self._recompute_triggered_rules({key})
                 return True, "delta_applied_zero_cow"
@@ -687,7 +818,9 @@ class MemRewindV4Engine:
         if corroborate_same_value and cur_res.status == "PUBLISH" and cur_res.winning_candidate is not None:
             wc = cur_res.winning_candidate
             has_active_delta = any(
-                d.base_cand_seq == wc.seq and not d.undone and d.source_id not in self.r_cum
+                d.base_cand_seq == wc.seq
+                and not d.undone
+                and self._eval_formula_k3(d.dag_root_id, d.truncated_dnf) == "T"
                 for d in self.delta_ops.get(key, [])
             )
             if (
@@ -697,9 +830,8 @@ class MemRewindV4Engine:
                 and priority == wc.priority
             ):
                 wc.dag_root_id = self.dag.make_or([wc.dag_root_id, dag_root])
-                self.slot_scope_sources.setdefault(key, set()).update(self.dag.sources_of(dag_root))
                 self._refresh_candidate_dnf(wc)
-                self._compress_slot_candidates(key)
+                self._compress_slot_candidates(key, added_dag_root=dag_root)
                 self._sync_active_slot_cache(key)
                 self._recompute_triggered_rules({key})
                 return True, "corroborated"
@@ -711,11 +843,14 @@ class MemRewindV4Engine:
 
         # If overwriting an active slot that had un-undone reversible delta(s), mark intervened
         if not is_suppressed and key in self.delta_ops:
-            active_dops = [d for d in self.delta_ops[key] if not d.undone and d.source_id not in self.r_cum]
+            active_dops = [
+                d
+                for d in self.delta_ops[key]
+                if not d.undone and self._eval_formula_k3(d.dag_root_id, d.truncated_dnf) == "T"
+            ]
             for d in active_dops:
                 d.intervened = True
 
-        self.slot_scope_sources.setdefault(key, set()).update(self.dag.sources_of(dag_root))
         cand = Candidate(
             cand_id=f"c_{seq}",
             entity=entity,
@@ -731,7 +866,7 @@ class MemRewindV4Engine:
         )
         self._refresh_candidate_dnf(cand)
         pool.append(cand)
-        self._compress_slot_candidates(key)
+        self._compress_slot_candidates(key, added_dag_root=dag_root)
 
         if quote and (attr in self.critical_attrs or self._is_rule_referenced(key)):
             self.anchors.append({"source_id": source_id, "entity": entity, "attr": attr, "quote": quote, "trust_domain": trust_domain, "seq": seq})
@@ -743,9 +878,7 @@ class MemRewindV4Engine:
     def resolve_slot(self, key: Tuple[str, str]) -> SlotResolution:
         """Resolve winning value under R_cum enforcing Stop-on-U invariant (`Fix-3`), gap_rank <= bar, & per-scope k."""
         pool = sorted(self.candidates.get(key, []), key=lambda c: c.rank, reverse=True)
-        scope_srcs = self.slot_scope_sources.get(key, set())
-        rev_cnt = len(self.r_cum & scope_srcs) if self.per_scope_k else len(self.r_cum)
-        eff_rev_cnt = rev_cnt + self.slot_loss_count.get(key, 0)
+        eff_rev_cnt = self._slot_eff_rev_count(key)
 
         gap_r = self.evicted_gap_rank.get(key)
         dom_r = self.dominance_dropped_rank.get(key) if eff_rev_cnt > self.k_order else None
@@ -765,6 +898,11 @@ class MemRewindV4Engine:
             if st == "U":
                 # Fix-3 Stop-on-U invariant: NEVER skip intermediate U to publish lower T!
                 return SlotResolution("HOLD", None, "stop_on_U")
+            # Check active non-undone DeltaOps anchored to winning candidate c for U state
+            for d in self.delta_ops.get(key, []):
+                if d.base_cand_seq == c.seq and not d.undone:
+                    if d.hold_uncertain or self._eval_formula_k3(d.dag_root_id, d.truncated_dnf) == "U":
+                        return SlotResolution("HOLD", None, "delta_support_unknown")
             # st == "T"
             return SlotResolution(
                 "PUBLISH",
@@ -966,48 +1104,53 @@ class MemRewindV4Engine:
         return True, "registered"
 
     def retract(self, revoked_sources: Set[str]) -> Dict[str, Any]:
-        """Atomically increment v_rev, record R_cum, execute reversible delta undo if clean, and slice-recompute."""
+        """Atomically increment v_rev, record R_cum, update bounded per-scope consumed hits, undo deltas & recompute."""
         self.v_rev += 1
         self.r_cum.update(revoked_sources)
 
-        # Clean zero-backup inverse for single-apply non-intervened reversible deltas
+        affected_slots: Set[Tuple[str, str]] = set()
+        all_slot_keys = set(self.candidates.keys()) | set(self.delta_ops.keys())
+
+        # Record revoked hits strictly against live ActiveScope(key), capped at k_order + 1 per slot
+        for key in all_slot_keys:
+            if not self.per_scope_k and len(self.r_cum) > self.k_order:
+                if key in self.dominance_dropped_rank or self.slot_compiled_mode.get(key, "dag") in ("rep", "cut"):
+                    affected_slots.add(key)
+            act_srcs = self._active_scope_sources(key)
+            hits = revoked_sources & act_srcs
+            if hits:
+                affected_slots.add(key)
+                if self.per_scope_k:
+                    consumed = self.slot_consumed_rev.setdefault(key, set())
+                    if len(consumed) <= self.k_order:
+                        for hs in sorted(hits):
+                            if hs not in consumed:
+                                consumed.add(hs)
+                                if len(consumed) > self.k_order:
+                                    break
+
+        # Evaluate full DAG / truncated-DNF of every active DeltaOp: F -> invert & undo; U -> Hold!
         for key, dops in self.delta_ops.items():
             pool = self.candidates.get(key, [])
             for dop in dops:
-                if dop.source_id in self.r_cum and not dop.undone:
+                if dop.undone:
+                    continue
+                if not self.dag.sources_of(dop.dag_root_id).isdisjoint(revoked_sources):
+                    affected_slots.add(key)
+                d_st = self._eval_formula_k3(dop.dag_root_id, dop.truncated_dnf)
+                if d_st == "F":
                     base_cands = [c for c in pool if c.seq == dop.base_cand_seq]
                     if base_cands:
                         base_cands[0].value = invert_algebraic_delta(base_cands[0].value, dop.op_kind, dop.delta_arg)
                     dop.undone = True
-
-        # Recompute affected candidate caches & all affected rules via trigger_index
-        affected_slots: Set[Tuple[str, str]] = set()
-        for key, pool in self.candidates.items():
-            if not self.per_scope_k and len(self.r_cum) > self.k_order:
-                if key in self.dominance_dropped_rank or self.slot_compiled_mode.get(key, "dag") in ("rep", "cut"):
+                    dop.hold_uncertain = False
                     affected_slots.add(key)
-                    continue
-            if not self.slot_scope_sources.get(key, set()).isdisjoint(revoked_sources):
-                affected_slots.add(key)
-                continue
-            mode = self.slot_compiled_mode.get(key, "dag")
-            for c in pool:
-                if mode == "rep":
-                    srcs = {s for rk, w in self.slot_rep_records.get(key, []) if rk == c.rank for s in w}
-                elif mode == "cut":
-                    srcs = {s for rk, fam in self.slot_cut_records.get(key, []) if rk == c.rank for cs in fam for s in cs}
-                elif mode == "dag" or self.support_mode == "dag":
-                    srcs = self.dag.sources_of(c.dag_root_id)
-                else:
-                    srcs = {s for cl in (c.truncated_dnf[0] if c.truncated_dnf else []) for s in cl}
-                if not srcs.isdisjoint(revoked_sources):
+                elif d_st == "U":
+                    dop.hold_uncertain = True
                     affected_slots.add(key)
-                    break
-        for dop_k, dops in self.delta_ops.items():
-            if any(d.source_id in revoked_sources for d in dops):
-                affected_slots.add(dop_k)
 
         for ak in affected_slots:
+            self._sync_active_scope(ak)
             self._sync_active_slot_cache(ak)
 
         # Evaluate affected rules (plus any rule whose rule_dag_id references revoked_sources)
@@ -1023,10 +1166,25 @@ class MemRewindV4Engine:
         return {"v_rev": self.v_rev, "affected_slots": len(affected_slots), "affected_rules": len(affected_rules)}
 
     def advance_time_and_expire(self, now_step: int) -> Dict[str, Any]:
-        """Advance logical clock `current_step` and expire scheduled `expires_at <= now_step` candidates cleanly."""
+        """Advance logical clock `current_step` and expire scheduled `expires_at <= now_step` deltas & candidates."""
         self.current_step = max(self.current_step, now_step)
         expired_count = 0
         affected_slots: Set[Tuple[str, str]] = set()
+
+        # First invert & retire any expired active reversible deltas
+        for key, dops in self.delta_ops.items():
+            pool = self.candidates.get(key, [])
+            for dop in dops:
+                if (not dop.undone) and (dop.expires_at is not None) and (dop.expires_at <= self.current_step):
+                    base_cands = [c for c in pool if c.seq == dop.base_cand_seq]
+                    if base_cands:
+                        base_cands[0].value = invert_algebraic_delta(base_cands[0].value, dop.op_kind, dop.delta_arg)
+                    dop.undone = True
+                    dop.hold_uncertain = False
+                    expired_count += 1
+                    affected_slots.add(key)
+
+        # Next retire expired candidates cleanly
         for key in list(self.candidates.keys()):
             pool = self.candidates[key]
             alive = [c for c in pool if c.expires_at is None or c.expires_at > self.current_step]
@@ -1042,6 +1200,8 @@ class MemRewindV4Engine:
                 affected_slots.add(key)
 
         for ak in affected_slots:
+            self._refresh_cut_extra_scope(ak)
+            self._sync_active_scope(ak)
             self._sync_active_slot_cache(ak)
         if affected_slots:
             self._recompute_triggered_rules(affected_slots)
@@ -1059,6 +1219,8 @@ class MemRewindV4Engine:
         if key in self.slot_cut_records:
             self.slot_cut_records[key] = [(rk, f) for rk, f in self.slot_cut_records[key] if rk != target.rank]
         self.slot_loss_count[key] = self.slot_loss_count.get(key, 0) + 1
+        self._refresh_cut_extra_scope(key)
+        self._sync_active_scope(key)
         self._sync_active_slot_cache(key)
         self._recompute_triggered_rules({key})
         return True
@@ -1084,6 +1246,8 @@ class MemRewindV4Engine:
                     self.slot_rep_records[k] = [(rk, w) for rk, w in self.slot_rep_records[k] if rk in kept_ranks]
                 if k in self.slot_cut_records:
                     self.slot_cut_records[k] = [(rk, f) for rk, f in self.slot_cut_records[k] if rk in kept_ranks]
+                self._refresh_cut_extra_scope(k)
+                self._sync_active_scope(k)
         self.anchors = [a for a in self.anchors if (a["entity"], a["attr"]) in sinks]
         return dropped
 
@@ -1115,6 +1279,8 @@ class MemRewindV4Engine:
                 self.slot_rep_records[key] = [(rk, w) for rk, w in self.slot_rep_records[key] if rk != cand.rank]
             if key in self.slot_cut_records:
                 self.slot_cut_records[key] = [(rk, f) for rk, f in self.slot_cut_records[key] if rk != cand.rank]
+            self._refresh_cut_extra_scope(key)
+            self._sync_active_scope(key)
             ev_cand += 1
 
         if self.use_domain_quota:
@@ -1174,6 +1340,10 @@ class MemRewindV4Engine:
         for k, pool in self.candidates.items():
             if self.slot_compiled_mode.get(k, "dag") == "dag":
                 dag_roots.extend(c.dag_root_id for c in pool)
+        for lst in self.delta_ops.values():
+            for d in lst:
+                if not d.undone:
+                    dag_roots.append(d.dag_root_id)
         dag_roots.extend(r.rule_dag_id for r in self.rules.values())
 
         active_payload = {f"{k[0]}||{k[1]}": v for k, v in self.active_slots.items()}
@@ -1198,11 +1368,25 @@ class MemRewindV4Engine:
         idx_payload = {f"{k[0]}||{k[1]}": v for k, v in self.trigger_index.items()}
         rcum_payload = sorted(self.r_cum)
         plans_payload = {pid: p.to_compact() for pid, p in self.pending_plans.items()}
-        scope_payload = (
-            {f"{k[0]}||{k[1]}": sorted(v) for k, v in self.slot_scope_sources.items()}
-            if self.per_scope_k
-            else {}
-        )
+
+        # Active-Scope O(1) bounded scope index: persists ONLY <= k+1 hit revocations and cut extra sources
+        scope_payload: Dict[str, Any] = {}
+        if self.per_scope_k:
+            rev_map = {
+                f"{k[0]}||{k[1]}": sorted(v)[: self.k_order + 1]
+                for k, v in self.slot_consumed_rev.items()
+                if v
+            }
+            cut_ex = {
+                f"{k[0]}||{k[1]}": sorted(v)
+                for k, v in self.slot_cut_extra_scope.items()
+                if v
+            }
+            if rev_map:
+                scope_payload["rev"] = rev_map
+            if cut_ex:
+                scope_payload["cut_extra"] = cut_ex
+
         rep_payload = {
             f"{k[0]}||{k[1]}": [[list(rk), sorted(w)] for rk, w in recs]
             for k, recs in self.slot_rep_records.items()
@@ -1212,6 +1396,23 @@ class MemRewindV4Engine:
             f"{k[0]}||{k[1]}": [[list(rk), [sorted(c) for c in sorted(fam, key=lambda s: (len(s), sorted(s)))]] for rk, fam in recs]
             for k, recs in self.slot_cut_records.items()
             if recs
+        }
+        meta_payload = {
+            "v_rev": self.v_rev,
+            "seq_counter": self.seq_counter,
+            "current_step": self.current_step,
+            "semantics": self.semantics,
+            "k_order": self.k_order,
+            "support_mode": self.support_mode,
+            "dnf_cap": self.dnf_cap,
+            "use_dominance": self.use_dominance,
+            "use_reversible_delta": self.use_reversible_delta,
+            "use_domain_quota": self.use_domain_quota,
+            "per_scope_k": self.per_scope_k,
+            "cut_limit": self.cut_limit,
+            "rep_limit": self.rep_limit,
+            "critical_attrs": sorted(self.critical_attrs),
+            "compiled_modes": {f"{k[0]}||{k[1]}": v for k, v in self.slot_compiled_mode.items()},
         }
         return {
             "active": active_payload,
@@ -1227,6 +1428,7 @@ class MemRewindV4Engine:
             "rep_records": rep_payload,
             "cut_records": cut_payload,
             "anchors": self.anchors,
+            "meta": meta_payload,
         }
 
     def persisted_bytes_breakdown(self) -> Dict[str, int]:
@@ -1249,8 +1451,9 @@ class MemRewindV4Engine:
         b_rep = _b(p["rep_records"])
         b_cut = _b(p["cut_records"])
         b_anc = _b(p["anchors"])
+        b_meta = _b(p["meta"])
         fixed_bytes = (
-            b_slots + b_deltas + b_gaps + b_rules + b_idx + b_rcum + b_plans + b_dag + b_scope + b_rep + b_cut
+            b_slots + b_deltas + b_gaps + b_rules + b_idx + b_rcum + b_plans + b_dag + b_scope + b_rep + b_cut + b_meta
         )
         total = fixed_bytes + b_cands + b_anc
         return {
@@ -1267,6 +1470,7 @@ class MemRewindV4Engine:
             "rep_records_bytes": b_rep,
             "cut_records_bytes": b_cut,
             "anchors_bytes": b_anc,
+            "meta_bytes": b_meta,
             "fixed_bytes": fixed_bytes,
             "total_persisted_bytes": total,
         }
@@ -1274,40 +1478,238 @@ class MemRewindV4Engine:
     def total_persisted_bytes(self) -> int:
         return self.persisted_bytes_breakdown()["total_persisted_bytes"]
 
-    def measure_sqlite_disk_bytes(self) -> int:
-        """Measure genuine persisted SQLite `.db` footprint (WAL disabled, committed, closed)."""
+    def save_sqlite(self, db_path: str) -> None:
+        """Persist complete engine snapshot (including logical clock & metadata) to SQLite on disk."""
         p = self._persisted_payloads()
 
         def _s(obj: Any) -> str:
             return json.dumps(obj, separators=(",", ":"), ensure_ascii=False)
 
+        conn = sqlite3.connect(db_path)
+        try:
+            conn.execute("PRAGMA journal_mode=DELETE;")
+            conn.execute("PRAGMA page_size=512;")
+            conn.execute("DROP TABLE IF EXISTS slots")
+            conn.execute("DROP TABLE IF EXISTS candidates")
+            conn.execute("DROP TABLE IF EXISTS rep_records")
+            conn.execute("DROP TABLE IF EXISTS cut_records")
+            conn.execute("DROP TABLE IF EXISTS dag_nodes")
+            conn.execute("DROP TABLE IF EXISTS kv_meta")
+            conn.execute("CREATE TABLE slots (slot_key TEXT PRIMARY KEY, payload TEXT NOT NULL)")
+            conn.execute("CREATE TABLE candidates (slot_key TEXT, seq INTEGER, payload TEXT NOT NULL)")
+            conn.execute("CREATE TABLE rep_records (slot_key TEXT PRIMARY KEY, payload TEXT NOT NULL)")
+            conn.execute("CREATE TABLE cut_records (slot_key TEXT PRIMARY KEY, payload TEXT NOT NULL)")
+            conn.execute("CREATE TABLE dag_nodes (node_idx INTEGER PRIMARY KEY, payload TEXT NOT NULL)")
+            conn.execute("CREATE TABLE kv_meta (k TEXT PRIMARY KEY, payload TEXT NOT NULL)")
+
+            for k_str, val in p["active"].items():
+                conn.execute("INSERT INTO slots VALUES (?, ?)", (k_str, _s(val)))
+            for k_str, lst in p["candidates"].items():
+                for item in lst:
+                    conn.execute("INSERT INTO candidates VALUES (?, ?, ?)", (k_str, int(item[5]), _s(item)))
+            for k_str, val in p["rep_records"].items():
+                conn.execute("INSERT INTO rep_records VALUES (?, ?)", (k_str, _s(val)))
+            for k_str, val in p["cut_records"].items():
+                conn.execute("INSERT INTO cut_records VALUES (?, ?)", (k_str, _s(val)))
+            for idx, nd in enumerate(p["dag"]):
+                conn.execute("INSERT INTO dag_nodes VALUES (?, ?)", (idx, _s(nd)))
+            for mk in ("delta_ops", "gaps", "rules", "trigger_index", "r_cum", "pending_plans", "scope_index", "anchors", "meta"):
+                conn.execute("INSERT INTO kv_meta VALUES (?, ?)", (mk, _s(p[mk])))
+            conn.commit()
+        finally:
+            conn.close()
+
+    def measure_sqlite_disk_bytes(self) -> int:
+        """Measure genuine persisted SQLite `.db` footprint (WAL disabled, committed, closed)."""
         with tempfile.TemporaryDirectory() as td:
             db_path = os.path.join(td, "memrewind_state.db")
-            conn = sqlite3.connect(db_path)
-            try:
-                conn.execute("PRAGMA journal_mode=DELETE;")
-                conn.execute("PRAGMA page_size=512;")
-                conn.execute("CREATE TABLE slots (slot_key TEXT PRIMARY KEY, payload TEXT NOT NULL)")
-                conn.execute("CREATE TABLE candidates (slot_key TEXT, seq INTEGER, payload TEXT NOT NULL)")
-                conn.execute("CREATE TABLE rep_records (slot_key TEXT PRIMARY KEY, payload TEXT NOT NULL)")
-                conn.execute("CREATE TABLE cut_records (slot_key TEXT PRIMARY KEY, payload TEXT NOT NULL)")
-                conn.execute("CREATE TABLE dag_nodes (node_idx INTEGER PRIMARY KEY, payload TEXT NOT NULL)")
-                conn.execute("CREATE TABLE kv_meta (k TEXT PRIMARY KEY, payload TEXT NOT NULL)")
-
-                for k_str, val in p["active"].items():
-                    conn.execute("INSERT INTO slots VALUES (?, ?)", (k_str, _s(val)))
-                for k_str, lst in p["candidates"].items():
-                    for item in lst:
-                        conn.execute("INSERT INTO candidates VALUES (?, ?, ?)", (k_str, int(item[5]), _s(item)))
-                for k_str, val in p["rep_records"].items():
-                    conn.execute("INSERT INTO rep_records VALUES (?, ?)", (k_str, _s(val)))
-                for k_str, val in p["cut_records"].items():
-                    conn.execute("INSERT INTO cut_records VALUES (?, ?)", (k_str, _s(val)))
-                for idx, nd in enumerate(p["dag"]):
-                    conn.execute("INSERT INTO dag_nodes VALUES (?, ?)", (idx, _s(nd)))
-                for mk in ("delta_ops", "gaps", "rules", "trigger_index", "r_cum", "pending_plans", "scope_index", "anchors"):
-                    conn.execute("INSERT INTO kv_meta VALUES (?, ?)", (mk, _s(p[mk])))
-                conn.commit()
-            finally:
-                conn.close()
+            self.save_sqlite(db_path)
             return os.path.getsize(db_path)
+
+    @classmethod
+    def load_sqlite(cls, db_path: str) -> "MemRewindV4Engine":
+        """Cold-restart restore full MemRewindV4Engine from a persisted SQLite `.db` snapshot."""
+        conn = sqlite3.connect(db_path)
+        try:
+            kv = {row[0]: json.loads(row[1]) for row in conn.execute("SELECT k, payload FROM kv_meta")}
+            meta = kv["meta"]
+            eng = cls(
+                semantics=meta["semantics"],
+                k_order=int(meta["k_order"]),
+                support_mode=meta["support_mode"],
+                dnf_cap=int(meta["dnf_cap"]),
+                use_dominance=bool(meta["use_dominance"]),
+                use_reversible_delta=bool(meta["use_reversible_delta"]),
+                use_domain_quota=bool(meta["use_domain_quota"]),
+                critical_attrs=set(meta["critical_attrs"]),
+                per_scope_k=bool(meta["per_scope_k"]),
+                cut_limit=meta["cut_limit"],
+                rep_limit=meta["rep_limit"],
+            )
+            eng.v_rev = int(meta["v_rev"])
+            eng.seq_counter = int(meta["seq_counter"])
+            eng.current_step = int(meta["current_step"])
+            eng.r_cum = set(kv.get("r_cum", []))
+
+            # Reconstruct BooleanDAG nodes cleanly with old->new node ID mapping
+            dag_rows = [json.loads(r[0]) for r in conn.execute("SELECT payload FROM dag_nodes ORDER BY node_idx")]
+            old_map: Dict[int, Any] = {int(row[0]): row[1] for row in dag_rows}
+            id_map: Dict[int, int] = {CONST_TRUE_ID: CONST_TRUE_ID, CONST_FALSE_ID: CONST_FALSE_ID}
+
+            def _rebuild_dag(old_id: int) -> int:
+                if old_id in id_map:
+                    return id_map[old_id]
+                comp = old_map[old_id]
+                if comp == 1:
+                    nid = CONST_TRUE_ID
+                elif comp == 0:
+                    nid = CONST_FALSE_ID
+                elif isinstance(comp, str):
+                    nid = eng.dag.leaf(comp)
+                elif isinstance(comp, list) and len(comp) == 2:
+                    tag, chs = comp[0], comp[1]
+                    new_chs = [_rebuild_dag(int(c)) for c in chs]
+                    nid = eng.dag.make_and(new_chs) if tag == "a" else eng.dag.make_or(new_chs)
+                else:
+                    raise ValueError(f"Corrupt serialized DAG node: {comp}")
+                id_map[old_id] = nid
+                return nid
+
+            for old_nid in old_map:
+                _rebuild_dag(old_nid)
+
+            for k_str, c_mode in meta.get("compiled_modes", {}).items():
+                ent, attr = k_str.split("||", 1)
+                eng.slot_compiled_mode[(ent, attr)] = c_mode
+
+            for row in conn.execute("SELECT slot_key, payload FROM rep_records"):
+                ent, attr = row[0].split("||", 1)
+                recs_raw = json.loads(row[1])
+                eng.slot_rep_records[(ent, attr)] = [
+                    ((int(rk[0]), int(rk[1])), frozenset(w)) for rk, w in recs_raw
+                ]
+
+            for row in conn.execute("SELECT slot_key, payload FROM cut_records"):
+                ent, attr = row[0].split("||", 1)
+                cuts_raw = json.loads(row[1])
+                eng.slot_cut_records[(ent, attr)] = [
+                    ((int(rk[0]), int(rk[1])), frozenset(frozenset(c) for c in fam))
+                    for rk, fam in cuts_raw
+                ]
+
+            scope_idx = kv.get("scope_index", {})
+            for k_str, srcs in scope_idx.get("rev", {}).items():
+                ent, attr = k_str.split("||", 1)
+                eng.slot_consumed_rev[(ent, attr)] = set(srcs)
+            for k_str, srcs in scope_idx.get("cut_extra", {}).items():
+                ent, attr = k_str.split("||", 1)
+                eng.slot_cut_extra_scope[(ent, attr)] = set(srcs)
+
+            gaps = kv.get("gaps", {})
+            for k_str, rv in gaps.get("ev", {}).items():
+                ent, attr = k_str.split("||", 1)
+                eng.evicted_gap_rank[(ent, attr)] = (int(rv[0]), int(rv[1]))
+            for k_str, rv in gaps.get("dom", {}).items():
+                ent, attr = k_str.split("||", 1)
+                eng.dominance_dropped_rank[(ent, attr)] = (int(rv[0]), int(rv[1]))
+            for k_str, cnt in gaps.get("loss", {}).items():
+                ent, attr = k_str.split("||", 1)
+                eng.slot_loss_count[(ent, attr)] = int(cnt)
+
+            for row in conn.execute("SELECT slot_key, payload FROM candidates ORDER BY seq DESC"):
+                k_str, item = row[0], json.loads(row[1])
+                ent, attr = k_str.split("||", 1)
+                key = (ent, attr)
+                c_mode = eng.slot_compiled_mode.get(key, "dag")
+                sup = item[6]
+                trunc_dnf: Optional[Tuple[List[List[str]], bool]] = None
+                cand_rank = (int(item[4]), int(item[5]))
+                if c_mode == "rep":
+                    recs = [w for rk, w in eng.slot_rep_records.get(key, []) if rk == cand_rank]
+                    dag_root = eng.dag.make_or([eng.dag.make_and([eng.dag.leaf(s) for s in sorted(w)]) for w in recs]) if recs else CONST_FALSE_ID
+                elif c_mode == "cut":
+                    fams = [f for rk, f in eng.slot_cut_records.get(key, []) if rk == cand_rank]
+                    parts: List[int] = []
+                    for fm in fams:
+                        for cs in fm:
+                            parts.append(eng.dag.make_or([eng.dag.leaf(s) for s in sorted(cs)]))
+                    extra = eng.slot_cut_extra_scope.get(key, set())
+                    if extra:
+                        parts.append(eng.dag.make_or([eng.dag.leaf(s) for s in sorted(extra)]))
+                    dag_root = eng.dag.make_and(parts) if parts else CONST_TRUE_ID
+                elif isinstance(sup, list):
+                    clauses = [[str(s) for s in cl] for cl in sup[0]]
+                    trunc_dnf = (clauses, bool(sup[1]))
+                    dag_root = eng.dag.make_or([eng.dag.make_and([eng.dag.leaf(s) for s in cl]) for cl in clauses]) if clauses else CONST_FALSE_ID
+                else:
+                    dag_root = id_map.get(int(sup), CONST_TRUE_ID) if sup is not None else CONST_TRUE_ID
+
+                cand = Candidate(
+                    cand_id=str(item[0]),
+                    entity=str(item[1]),
+                    attr=str(item[2]),
+                    value=str(item[3]),
+                    priority=int(item[4]),
+                    seq=int(item[5]),
+                    dag_root_id=dag_root,
+                    trust_domain=str(item[7]),
+                    is_admitted=bool(item[8]),
+                    is_suppressed=(not bool(item[8])),
+                    expires_at=item[9] if len(item) > 9 else None,
+                    truncated_dnf=trunc_dnf,
+                )
+                eng.candidates.setdefault(key, []).append(cand)
+            for k, pool in eng.candidates.items():
+                pool.sort(key=lambda c: c.rank, reverse=True)
+
+            for k_str, d_list in kv.get("delta_ops", {}).items():
+                ent, attr = k_str.split("||", 1)
+                key = (ent, attr)
+                for row in d_list:
+                    d_tdnf = ([[str(s) for s in cl] for cl in row[12][0]], bool(row[12][1])) if len(row) > 12 else None
+                    dop = DeltaOp(
+                        op_id=str(row[0]),
+                        op_kind=str(row[1]),
+                        delta_arg=int(row[2]),
+                        source_id=str(row[3]),
+                        priority=int(row[4]),
+                        seq=int(row[5]),
+                        base_cand_seq=int(row[6]),
+                        dag_root_id=id_map.get(int(row[7]), CONST_FALSE_ID),
+                        expires_at=row[8],
+                        undone=bool(row[9]),
+                        intervened=bool(row[10]),
+                        hold_uncertain=bool(row[11]),
+                        truncated_dnf=d_tdnf,
+                    )
+                    eng.delta_ops.setdefault(key, []).append(dop)
+
+            for rid, r_raw in kv.get("rules", {}).items():
+                rl = AuthorizedRule(
+                    rule_id=str(r_raw[0]),
+                    out_entity=str(r_raw[1]),
+                    out_attr=str(r_raw[2]),
+                    cond=_cond_from_compact(r_raw[3]),
+                    then_action=_action_from_compact(r_raw[4]),
+                    else_action=_action_from_compact(r_raw[5]),
+                    rule_dag_id=id_map[int(r_raw[6])],
+                    auth_tier=int(r_raw[7]),
+                    version_seq=int(r_raw[8]),
+                )
+                eng.rules[rid] = rl
+
+            for k_str, rids in kv.get("trigger_index", {}).items():
+                ent, attr = k_str.split("||", 1)
+                eng.trigger_index[(ent, attr)] = list(rids)
+
+            eng.anchors = list(kv.get("anchors", []))
+
+            for k in set(eng.candidates.keys()) | set(eng.delta_ops.keys()):
+                eng._sync_active_scope(k)
+                eng._sync_active_slot_cache(k)
+            for rl in eng.rules.values():
+                eng._recompute_rule(rl)
+
+            return eng
+        finally:
+            conn.close()

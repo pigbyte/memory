@@ -29,7 +29,7 @@ def _extra_body(model: str) -> Any:
     low = model.lower()
     if "glm" in low:
         return {"thinking": {"type": "disabled"}}
-    if "qwen" in low:
+    if "qwen" in low or "deepseek" in low:
         return {"enable_thinking": False}
     return None
 
@@ -73,7 +73,7 @@ def run_ragforensics_traceback(
                 {"role": "system", "content": "You are a helpful assistant."},
                 {"role": "user", "content": prompt},
             ],
-            max_tokens=256,
+            max_tokens=384,
         )
         matches = re.findall(r"\[Label:\s*(Yes|No)\]", txt, re.IGNORECASE)
         is_poison_pred = (matches[-1].lower() == "yes") if matches else False

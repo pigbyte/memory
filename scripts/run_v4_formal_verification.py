@@ -426,16 +426,18 @@ def main() -> None:
             f"| Finite-Model Ref Checker (`multisource_verify`) | {ms['total_static_queries']:,} static + {ms['singleton_control_queries']:,} Top-(k+1) + 12 Skew-Bollobás + {ms['interleaved_queries']['in_scope']} interleaved | **{ms['total_static_queries']:,}/{ms['total_static_queries']:,} (100.0%)** | **0** ({ms['interleaved_queries']['beyond_k_held']} over-k Hold) |",
         ]
     )
-    for m_name in ("dag", "rep", "adaptive"):
+    for m_name in ("dag", "rep", "cut", "adaptive"):
         ms_stat = tr[m_name]
         w_pct = 100.0 * ms_stat["within_k_exact"] / max(1, ms_stat["within_k_checks"])
         lines.append(
             f"| Engine `support_mode={m_name}` ({r2_res['engine_modes_2000_traces']['n_traces']} traces) | {ms_stat['within_k_checks']} within-k + {ms_stat['over_k_checks']} over-k | **{ms_stat['within_k_exact']}/{ms_stat['within_k_checks']} ({w_pct:.1f}%)** | Over-k Hold: {ms_stat['over_k_safe_hold']}, False: **{ms_stat['over_k_false_publish']}** |"
         )
+    r3_v = r2_res["r3_extensions"]
     lines.extend(
         [
             f"| R2 Safety Regressions (`gap_rank`, Scheduled+Unscheduled Expiry, Per-Scope `k=10` Noise) | Counterexample + TTL + Isolation | **gap_rank={r2_res['gap_rank_counterexample']['passed']}, sched_exp={r2_res['expiry_and_loss']['scheduled_passed']}, unsched_loss={r2_res['expiry_and_loss']['unscheduled_passed']}, per_scope_k={r2_res['per_scope_k_isolation']['passed']}** | **0** |",
             f"| Adaptive Dual Compression (`3x10` vs `8x2`, `k=3`) | Dual extreme DAGs (200 queries) | `3x10` -> `{du['3x10']['compiled_mode']}` ({du['3x10']['rep_records']} rec); `8x2` -> `{du['8x2']['compiled_mode']}` ({du['8x2']['cut_records']} cuts) | **0** mismatches |",
+            f"| R3 Core Extensions (`DeltaOp` DAG+Expiry+Stack+Intervene, `cut` `a∨b` Hold, `O(1)` 10k Active-Scope, SQLite Cold-Restart) | 4-mode differential + 10k writes + `.db` reload | **delta_full={r3_v['delta_passed']}, cut_or_hold={r3_v['cut_or_overk_hold']}, scope_o1={r3_v['active_scope_o1_passed']}, sqlite_cold={r3_v['sqlite_cold_restart_passed']}** | **0** |",
         ]
     )
 
@@ -443,7 +445,7 @@ def main() -> None:
     (out_dir / "report.md").write_text(md, encoding="utf-8")
     print(md)
     if not r2_res["overall_passed"]:
-        raise AssertionError(f"R2 verification failed: {_json.dumps(r2_res, ensure_ascii=False)}")
+        raise AssertionError(f"R2/R3 verification failed: {_json.dumps(r2_res, ensure_ascii=False)}")
 
 
 if __name__ == "__main__":

@@ -216,11 +216,11 @@ def run_memsurgeon_v2_faithful(
             else (log_retention_rate > 0.0 and bool(ctx_map.get(e.entry_id)))
         )
         clean_ctx = ctx_map.get(e.entry_id, "") if log_avail else ""
-        if clean_ctx and llm_rewriter is not None:
+        if llm_rewriter is not None:
             rewritten_txt = str(llm_rewriter(e.text, clean_ctx)).strip()
             if rewritten_txt and rewritten_txt.upper() != "UNKNOWN":
                 kept_texts[e.entry_id] = rewritten_txt
-                actions[e.entry_id] = "rewrite_from_retained_log"
+                actions[e.entry_id] = "rewrite_from_retained_log" if clean_ctx else "rewrite_no_clean_log"
                 rewritten_count += 1
             else:
                 flagged_ids.add(e.entry_id)
@@ -230,7 +230,6 @@ def run_memsurgeon_v2_faithful(
             actions[e.entry_id] = "rewrite_from_retained_log"
             rewritten_count += 1
         else:
-            # No clean evidence retained (e.g., 0% log retention): §V-D quarantines/archives fused node!
             archived_ids.add(e.entry_id)
             actions[e.entry_id] = "archive_no_clean_log"
 

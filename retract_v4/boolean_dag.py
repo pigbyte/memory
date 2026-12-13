@@ -7,7 +7,7 @@ and Greedy Source-Disjoint Diversity Selection when bounded DNF export is reques
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, FrozenSet, Iterable, List, Optional, Set, Tuple
+from typing import Any, Dict, FrozenSet, Iterable, List, Optional, Set, Tuple
 
 
 CONST_TRUE_ID = 0

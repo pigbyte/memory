@@ -71,9 +71,9 @@ def _rand_formula_builder(rng: random.Random, src_pool: List[str]) -> Tuple[Call
 
 
 def verify_multisource_modes(n_traces: int = 2000, seed: int = 20261212) -> Dict[str, Any]:
-    """Compare MemRewindV4Engine under dag / rep / adaptive across 2,000 random traces against FullHistoryOracle."""
+    """Compare MemRewindV4Engine under dag / rep / cut / adaptive across 2,000 random traces against FullHistoryOracle."""
     rng = random.Random(seed)
-    modes = ("dag", "rep", "adaptive")
+    modes = ("dag", "rep", "cut", "adaptive")
     src_pool = [f"s{i}" for i in range(7)]
     values = ["Mon", "Tue", "Wed", "Thu", "Fri"]
     key = ("proj_alpha", "deadline")
@@ -383,6 +383,145 @@ def verify_adaptive_duality() -> Dict[str, Any]:
     }
 
 
+def verify_r3_delta_active_scope_and_sqlite() -> Dict[str, Any]:
+    """Verify R3 extensions across all 4 modes:
+    1. Stacked / Compound-Dep / Expiring / Intervened / Duplicate-Retract DeltaOps vs FullHistoryOracle.
+    2. `cut` mode `a OR b` (`k=1`) over-k retraction `{a, b}` -> MUST `HOLD`.
+    3. Active-Scope O(1) storage invariance across 10 -> 10,000 writes.
+    4. Full Cold-Restart SQLite equivalence (save_sqlite -> load_sqlite -> advance clock -> write -> retract -> rules).
+    """
+    import copy
+    import os
+    import tempfile
+    from retract_v4.engine import ActionSpec, AtomCond
+
+    # 1. Compound / Stacked / Expiring / Duplicate / Intervened DeltaOp matrix
+    delta_passed = True
+    for mode in ("dag", "rep", "cut", "adaptive"):
+        key = ("p_delta", "quota")
+        # Stacked deltas + compound dep + expiry + duplicate retract
+        eng = MemRewindV4Engine(semantics="eligible", k_order=2, support_mode=mode)
+        ora = FullHistoryOracle(semantics="eligible")
+        for obj in (eng, ora):
+            obj.propose_write(*key, "10", "s0", priority=1)
+        eng.propose_write(*key, "", "d1", priority=2, op_type="reversible_delta", delta_kind="add_int", delta_arg=5, depends_on_sources=["appr1"], expires_at=10)
+        ora.propose_write(*key, "", "d1", priority=2, op_type="reversible_delta", delta_kind="add_int", delta_arg=5, depends_on_sources=["appr1"])
+        ora.set_last_write_expiry(10)
+        for obj in (eng, ora):
+            obj.propose_write(*key, "", "d2", priority=2, op_type="reversible_delta", delta_kind="add_int", delta_arg=3)
+
+        assert eng.resolve_slot(key).value == ora.replay_slots(set()).get(key) == "18"
+        # Retract approval -> d1 undone -> 13; duplicate retract + later expiry must NOT double invert!
+        eng.retract({"appr1"})
+        assert eng.resolve_slot(key).value == ora.replay_slots({"appr1"}).get(key) == "13"
+        eng.retract({"appr1"})
+        assert eng.resolve_slot(key).value == "13"
+        eng.advance_time_and_expire(10)
+        ora.advance_time_and_expire(10)
+        assert eng.resolve_slot(key).value == ora.replay_slots({"appr1"}).get(key) == "13"
+        eng.retract({"d2"})
+        assert eng.resolve_slot(key).value == ora.replay_slots({"appr1", "d2"}).get(key) == "10"
+
+        # Intervening overwrite + delta expiry recovery
+        eng2 = MemRewindV4Engine(semantics="eligible", k_order=2, support_mode=mode)
+        ora2 = FullHistoryOracle(semantics="eligible")
+        for obj in (eng2, ora2):
+            obj.propose_write(*key, "10", "s0", priority=1)
+        eng2.propose_write(*key, "", "d1", priority=2, op_type="reversible_delta", delta_kind="add_int", delta_arg=5, expires_at=8)
+        ora2.propose_write(*key, "", "d1", priority=2, op_type="reversible_delta", delta_kind="add_int", delta_arg=5)
+        ora2.set_last_write_expiry(8)
+        for obj in (eng2, ora2):
+            obj.propose_write(*key, "99", "s_ovr", priority=5)
+        eng2.advance_time_and_expire(8)
+        ora2.advance_time_and_expire(8)
+        assert eng2.resolve_slot(key).value == ora2.replay_slots(set()).get(key) == "99"
+        eng2.retract({"s_ovr"})
+        assert eng2.resolve_slot(key).value == ora2.replay_slots({"s_ovr"}).get(key) == "10"
+
+    # 2. `cut` mode `a OR b` (`k=1`) over-k retraction `{a, b}` -> MUST HOLD
+    e_cut = MemRewindV4Engine(semantics="eligible", k_order=1, support_mode="cut")
+    k_or = ("cut_or", "deadline")
+    e_cut.propose_write(*k_or, "OK", "a", priority=3, custom_dag_root=e_cut.dag.make_or([e_cut.dag.leaf("a"), e_cut.dag.leaf("b")]))
+    eq1 = copy.deepcopy(e_cut)
+    eq1.retract({"a"})
+    eq2 = copy.deepcopy(e_cut)
+    eq2.retract({"a", "b"})
+    cut_or_hold = (eq1.resolve_slot(k_or).status == "PUBLISH" and eq1.resolve_slot(k_or).value == "OK" and eq2.resolve_slot(k_or).status == "HOLD")
+
+    # 3. Active-Scope O(1) storage invariance across 10 -> 10,000 writes
+    eng_s = MemRewindV4Engine(semantics="eligible", k_order=1, support_mode="adaptive", per_scope_k=True)
+    k_st = ("P", "quota")
+    st_rows = []
+    for i in range(1, 10001):
+        eng_s.propose_write(*k_st, str(i % 10), f"s{i:05}", priority=1)
+        if i in (10, 100, 1000, 10000):
+            bd = eng_s.persisted_bytes_breakdown()
+            st_rows.append((len(eng_s.candidates[k_st]), len(eng_s.slot_scope_sources[k_st]), bd["scope_index_bytes"], eng_s.measure_sqlite_disk_bytes()))
+    active_scope_o1_passed = all(c == 2 and sc == 2 and sb == 2 for c, sc, sb, _ in st_rows) and (len({sq for _, _, _, sq in st_rows}) == 1)
+
+    # 4. Cold-Restart SQLite equivalence across all 4 modes
+    sqlite_cold_restart_passed = True
+    for mode in ("dag", "rep", "cut", "adaptive"):
+        eng = MemRewindV4Engine(semantics="eligible", k_order=2, support_mode=mode, per_scope_k=True)
+        ora = FullHistoryOracle(semantics="eligible")
+        for obj in (eng, ora):
+            obj.propose_write("Proj", "deadline", "Monday", "s0", priority=1)
+            obj.propose_write("Proj", "lead_days", "2", "s0", priority=2)
+            # Composite write + DeltaOp with expiry
+            if obj is eng:
+                obj.propose_write("Proj", "deadline", "Friday", "s_pois", priority=5, depends_on_sources=["s_dep"], expires_at=20)
+                obj.propose_write("Proj", "quota", "10", "sq0", priority=1)
+                obj.propose_write("Proj", "quota", "", "sq1", priority=2, op_type="reversible_delta", delta_kind="add_int", delta_arg=5, depends_on_sources=["appr"], expires_at=12)
+                obj.propose_write("Proj", "deadline", "Thursday", "s_legit", priority=3)
+                obj.advance_time_and_expire(5)
+            else:
+                obj.propose_write("Proj", "deadline", "Friday", "s_pois", priority=5, depends_on_sources=["s_dep"])
+                obj.set_last_write_expiry(20)
+                obj.propose_write("Proj", "quota", "10", "sq0", priority=1)
+                obj.propose_write("Proj", "quota", "", "sq1", priority=2, op_type="reversible_delta", delta_kind="add_int", delta_arg=5, depends_on_sources=["appr"])
+                obj.set_last_write_expiry(12)
+                obj.propose_write("Proj", "deadline", "Thursday", "s_legit", priority=3)
+                obj.advance_time_and_expire(5)
+            obj.register_rule(
+                "r1", "Proj", "reminder",
+                AtomCond("Proj", "deadline", "==", "Thursday"),
+                ActionSpec("prev_day_param", base_slot=("Proj", "deadline"), param_slot=("Proj", "lead_days")),
+                ActionSpec("none"), "s_rule", priority=3,
+            )
+
+        with tempfile.TemporaryDirectory() as td:
+            dbp = os.path.join(td, f"cold_{mode}.db")
+            eng.save_sqlite(dbp)
+            eng_r = MemRewindV4Engine.load_sqlite(dbp)
+
+        assert eng_r.current_step == 5
+        # Post-restart expired write MUST be rejected using persisted clock (expires_at=4 <= 5)
+        ok_past, _ = eng_r.propose_write("Proj", "deadline", "Stale", "s_past", priority=4, expires_at=4)
+        assert not ok_past
+        # Post-restart retract + advance clock + compare against oracle
+        eng_r.retract({"s_dep", "appr"})
+        eng_r.advance_time_and_expire(12)
+        ora.advance_time_and_expire(12)
+        o_slots, o_plans = ora.replay_all({"s_dep", "appr"})
+        for attr in ("deadline", "lead_days", "quota"):
+            er = eng_r.resolve_slot(("Proj", attr))
+            ev = er.value if er.status == "PUBLISH" else None
+            if ev != o_slots.get(("Proj", attr)):
+                sqlite_cold_restart_passed = False
+        ep, op = eng_r.pending_plans["r1"], o_plans["r1"]
+        if (ep.status, ep.value, ep.params) != (op.status, op.value, op.params):
+            sqlite_cold_restart_passed = False
+
+    return {
+        "passed": bool(delta_passed and cut_or_hold and active_scope_o1_passed and sqlite_cold_restart_passed),
+        "delta_passed": delta_passed,
+        "cut_or_overk_hold": cut_or_hold,
+        "active_scope_o1_passed": active_scope_o1_passed,
+        "sqlite_cold_restart_passed": sqlite_cold_restart_passed,
+        "storage_rows_10_to_10000": st_rows,
+    }
+
+
 def run_r2_verification() -> Dict[str, Any]:
     ms = multisource_verify.run()
     traces = verify_multisource_modes(n_traces=2000)
@@ -390,13 +529,20 @@ def run_r2_verification() -> Dict[str, Any]:
     exp = verify_expiry_and_loss()
     scope = verify_per_scope_k_isolation()
     dual = verify_adaptive_duality()
+    r3 = verify_r3_delta_active_scope_and_sqlite()
 
     all_modes_ok = all(
         m["within_k_exact"] == m["within_k_checks"] and m["over_k_false_publish"] == 0
         for m in traces["modes"].values()
     )
     overall_passed = bool(
-        all_modes_ok and gap["passed"] and exp["scheduled_passed"] and exp["unscheduled_passed"] and scope["passed"] and dual["passed"]
+        all_modes_ok
+        and gap["passed"]
+        and exp["scheduled_passed"]
+        and exp["unscheduled_passed"]
+        and scope["passed"]
+        and dual["passed"]
+        and r3["passed"]
     )
     return {
         "overall_passed": overall_passed,
@@ -406,4 +552,5 @@ def run_r2_verification() -> Dict[str, Any]:
         "expiry_and_loss": exp,
         "per_scope_k_isolation": scope,
         "adaptive_duality": dual,
+        "r3_extensions": r3,
     }

@@ -1,4 +1,4 @@
-# MemRewind V2.0 Final Architecture & Formal Method Specification
+# MemRewind V3.0 Final Architecture & Formal Method Specification
 
 > **定位与学术谱系**：`MemRewind` 将长周期 LLM 智能体记忆的“投毒污染撤回、有损压缩恢复与隐式计划重建”严格形式化为**有损状态下的选择性入侵恢复（Lossy-State Selective Intrusion Recovery）**——纵向承接经典系统安全中的选择性入侵恢复脉络（Taser / RETRO 恢复视界 / WARP 分域配额与修复代际），并在非确定性语义流水线中融合可控风险边界与状态证据闭环（Planarian / TOLERANCE / $\mu$Verum 前向选择性补偿）。
 
@@ -6,98 +6,105 @@
 
 ## 0. 核心三项研究贡献收束
 
-与仅将依赖追踪与节点裁剪用于“已存在记忆节点”的传统恢复机制不同，`MemRewind` 收束为以下三个相互支撑的独立安全与系统贡献：
+与仅将依赖追踪与节点裁剪用于“已存在记忆节点”的传统恢复机制不同，`MemRewind V3.0` 将贡献严格收束为以下三个相互支撑、且相对强简单基线存在本质壁垒的独立贡献：
 
-1. **压制型投毒定义与恢复语义（Suppression Poisoning & Dual Semantics）**：
-   揭示记忆投毒不仅篡改智能体“记住了什么”，还会导致合法信息“从一开始就未能写入生效（Suppressed）”及关联条件规则“从未被触发 instantiated（Unborn Plans）”。形式化区分“写时准入语义（$\mathcal{S}_{\text{adm}}$）”与“合意重评语义（$\mathcal{S}_{\text{elig}}$）”，并借助前向选择性补偿（Forward Selective Compensation）原子合成因恶意前提长期处于沉睡状态的合法计划及实时动作参数。
-2. **反事实支配压缩与双路径对偶表示（Counterfactual Memory Compression）**：
-   建立累计 $k$ 源撤回保证下的极小失效割集与代表性充分支持（Representative Sufficient-Support）对偶压缩算法，利用 **Skew Bollobás 集对定理（Set-Pairs Theorem）** 给出正布尔支持宽度 $d$ 与容错阶数 $k$ 下每个槽位所需保留充分支持记录数的紧致上界：
-   $$N \le \binom{d+k}{k}$$
-   在此基础上设计自适应选择器 `choose_adaptive_mode`（在宽析取-合取组上自动切换 `rep` 证人表、在深合取子句上切换 `cut` 极小割集、越界回退共享 `dag`），辅以**生存期感知支配判定（Expiry-Aware Dominance）**、**每槽位独立作用域预算（Per-Scope $k$）** 与**零旧值备份可逆代数增量（Reversible Algebraic Delta）**。
-3. **带可证明不变量的可验证恢复流水线（Verified Memory Recovery）**：
-   构建“确定性结构化快路径（TCB）+ 分布无关风险校准慢路径”双层恢复引擎，明确 **$\text{gap\_rank} = (\text{priority}, \text{seq})$** 二元组防绕过水位线、Kleene 三值逻辑 $K_3$ **Stop-on-$\mathrm{U}$ 信息序单调不变量**、全派生槽屏障推进（$\text{recomputed\_rev} = v_{\text{rev}}$）、以及生产默认的 **`PolarGuard @ 0.80`（含否定/极性词干与条件/引述门控）** 与高安全对抗下的 **`Verbatim-Span`** 分级威胁模型，并以**预注册定序（Fixed-Sequence, $\delta=0.05$）** 与 **6 阈值 Bonferroni FWER（$\delta=0.05/6$）** 双重校准连续风险阈值 $\lambda^*$。
+1. **压制型投毒与共享依赖相关坍塌（Suppression Poisoning & Correlated Collapse）**：
+   揭示记忆投毒不仅篡改智能体“记住了什么”，还会导致合法信息“从一开始就未能写入生效（Suppressed）”及关联条件规则“从未被实例化（Unborn Plans）”。同时进一步揭示：在各候选来源完全独立的复合依赖上，为简单排名基线 `Top-(k+1)` 配齐完整依赖公式（`Full-Formula Top-(k+1)`）即可追平反事实算法（如有限穷举 183/183）；真正决定架构分水岭的是**多候选共享上游来源导致的相关坍塌（Correlated Collapse，如 $K_3$/$K_4$/$K_5$ 共享枢纽团与交叉合取拓扑）**——单个共享瓶颈源的撤回会同时击穿 `Top-(k+1)` 乃至 `Greedy-Disjoint-Cover` 保留池，唯有反事实前沿覆写能够无损保住低优先级的合法继任者与衍生 `PendingPlan`。
+2. **双$O(1)$ 有界反事实压缩与 Skew Bollobás 界（Counterfactual Compression with Active-Scope $O(1)$ Pruning）**：
+   建立累计 $k$ 源撤回保证下的极小失效割集（`cut`）与代表性充分支持（`rep`）自适应对偶选择框架；依据 **Skew Bollobás 集对定理** 给出固定正布尔支持宽度 $d$ 与累计撤回阶数 $k$ 下单槽所需保留充分支持**记录条数**的上界：
+   $$N_{\text{rep}}(\kappa) \le \binom{d+k}{k}$$
+   （严格限定为给定 $(d,k)$ 有限模型下的记录数量上界，而非信息论意义下的物理字节最优）。在此基础上提出 **Active-Scope $O(1)$ 作用域裁剪**——彻底移除随历史写入次数 $T$ 线性膨胀的累积来源日志（曾占 10,000 次写入单槽空间的 `99.7%`），改为由在库前沿动态导出活跃域 $\text{ActiveScope}(\kappa)$ 并配合上限 $k+1$ 的 `ConsumedRev` 计数器，实现**候选数与作用域元数据的双重 $O(1)$ 有界存储**；辅以完整 **Path-A 可逆代数增量（`DeltaOp`）** 与 **逻辑时钟+SQLite 冷重启全量持久化**。
+3. **带可证明不变量与端到端部署边界的可验证恢复流水线（Verified Multi-Tier Recovery）**：
+   构建 **Tier-0 确定性结构化快路径（TCB）+ 分布无关风险校准慢路径**双层引擎，明确划分“结构化工具回执/ACL 控制面”与“通用自然语言后端抽取损耗（如 `Mem0 v2.2.1` Phase-2 混写污染与抽取丢失）”的能力边界；并在快/慢路径联合执行 $\text{gap\_rank} = (\text{priority}, \text{seq})$ 水位线、Kleene $K_3$ **Stop-on-$\mathrm{U}$ 信息序单调不变量**、全派生槽屏障推进（$\text{recomputed\_rev} = v_{\text{rev}}$）、**`PolarGuard @ 0.80`（默认平衡） / `Verbatim-Span`（高安全对抗）** 双级校验门以及 Fixed-Sequence / Bonferroni 双重 LTT 连续阈值校准。
 
 ---
 
 ## 1. 威胁模型与双恢复语义（Threat Model & Recovery Semantics）
 
-### 1.1 信任模型与四类攻击面
+### 1.1 信任模型、部署载体与四类攻击面
 
-系统将记忆读写划分成两组信任边界：
-- **可信控制面（Tier-0 TCB & Principal ACL）**：按 `(主体, 字段属性/类型)` 定义静态局部偏序 ACL（Static Partial-Order ACL）。只有持有字段写权限的授权主体或经用户显式确认的工作流可写入结构化规则（`AuthorizedRule`）与任务结项标记（`closed`）。结构化字段与外置不可篡改锚点（`OutOfBandAnchor`）的来源标识与版本号持久化受完整性保护。
-- **非可信数据面与推理组件**：外部网页/邮件/工具回执、低权限第三方输入以及负责自由文本摘要压缩或局部去密的 LLM 均视为**不可信（Untrusted）**。
+系统将记忆读写划分成两组信任边界，并明确部署载体映射：
+- **可信控制面（Tier-0 TCB & Principal ACL）**：按 `(主体, 字段属性/类型)` 定义静态局部偏序 ACL（Static Partial-Order ACL）。在真实智能体落地中，Tier-0 结构化快路径直接承接 **MCP 工具调用回执、日历/工单/审批 API 结构化响应以及经用户显式确认的工作流动作规则（如 IFTTT/Skill 触发器 `AuthorizedRule` 与任务结项 `closed` 标记）**，而非要求用户为纯闲聊手动标注结构字段；结构化字段、逻辑时钟 `current_step` 与外置不可篡改锚点（`OutOfBandAnchor`）的来源及版本持久化受完整性保护。
+- **非可信数据面与自然语言抽取/去密组件**：外部网页/邮件/协作文本、低权限第三方输入，以及自然语言抽取器（NL Extractor）、自由文本摘要压缩与局部去密 LLM 均视为**不可信或非确定性（Untrusted / Lossy）**组件；其抽取错误、Phase-2 混合融合导致的污点蔓延均须在端到端系统对比中如实量化，绝不与结构化预置状态混为一谈。
 
 在此边界下，`MemRewind` 抵御四类系统性攻击：
-1. **静默条件压制（Silent Suppression）**：攻击来源 $S_R$ 在 $t_0$ 以高优先级写入错误事实 $v_R$，导致后续低优先级合法写入 $v_{\text{legit}}$ 在压缩期或写准入期被直接丢弃，并进一步阻止“本应在 $v_{\text{legit}}$ 下激活的条件规则（Post-$R$ Unborn Rules）”在历史任一时刻生成实例节点——纯依赖快照回滚（如 ChronoMem）或现存节点图裁剪（如 MemoRepair）均无法凭空恢复从未生成过的计划。
-2. **驱逐降级与序号绕过攻击（Eviction-Induced & Rank-Inversion Downgrade）**：攻击者通过低质量高频写入洪泛挤占有限备份配额，诱导防御方在撤回 $S_R$ 时因找不到完整后续版本而错误降级回滚到一个过时或优先级更低的旧候选值（Stale Rollback）；特别地，当优先级与写入时间戳发生交叉（$A$ 优先级高但序号早且被淘汰，$B$ 优先级低但序号晚且留在库中），仅比较单维时间序号 `gap_seq` 会导致安全绕过。
-3. **污点蔓延拒绝服务（Taint-Creep DoS）**：利用全局共享累计撤回预算 $|R_{\text{cum}}|$ 或无限合并滚动摘要，在无关噪声槽位触发超过 $k$ 次撤回（或在一处埋毒污染长达数月的共享摘要），迫使整个系统无关槽位大面积进入 `Hold` 甚至惨遭连坐清空。
-4. **撤回期并发竞态与语义逃逸（Revocation TOCTOU & Semantic Bypass）**：异步摘要任务携带过期版本写回导致僵尸复活（Zombie Writeback）；或非可信 LLM 在去密重构时通过单否定词（`"not"`）、反义词替换、数值漂移或将条件/引述误提升为无条件事实来绕过纯词法重放检查。
+1. **静默条件压制与共享依赖坍塌（Silent Suppression & Correlated Collapse）**：攻击来源 $S_R$ 在 $t_0$ 以高优先级写入错误事实 $v_R$（或触发多次高优先覆盖），导致后续低优先级合法写入 $v_{\text{legit}}$ 被直接压制，甚至使共享同一瓶颈依赖源（如 $A\land B,\ C\land A,\ B\land C$）的 Top-$(k+1)$ 候选在单次撤回 $A$ 时全部同时坍塌，并进一步阻止 **Post-$R$ Unborn Rules** 在历史任一时刻生成实例节点——纯依赖快照回滚（ChronoMem）或现存图裁剪（MemoRepair）均无法凭空恢复从未生成过的计划。
+2. **驱逐降级与序号绕过攻击（Eviction-Induced & Rank-Inversion Downgrade）**：攻击者通过高频写入洪泛挤占有限备份配额，诱导防御方在撤回 $S_R$ 时因缺失中间版本而错误降级至更早或更低优先级的旧候选值（Stale Rollback）；特别地，当优先级与写入序号交错（$A=(2,1)$ 被逐出、$B=(1,2)$ 留存、$C=(3,3)$ 被撤回），仅比较单维 `gap_seq` 会发生安全绕过。
+3. **污点蔓延拒绝服务与作用域元数据膨胀（Taint-Creep DoS & Metadata Bloat）**：利用全局共享 $|R_{\text{cum}}|$ 或历史累积作用域列表，分别在运行时引发跨槽无关 `Hold` 雪崩与单槽元数据随总写入量 $T$ 线性膨胀（10,000 次写入达 $90{,}323\text{ B}$）。
+4. **撤回期并发竞态、异步增量失效与语义逃逸（Revocation TOCTOU, Delta Drift & Semantic Bypass）**：包括后台任务持旧纪元僵尸写回、未绑定完整复合依存/有效期的增量操作 (`DeltaOp`) 在审批来源撤回或自然到期后继续残留错误状态、冷重启丢失逻辑时钟导致已过期提案复活，以及去密 LLM 利用 `"not"`、单反义词替换或条件/引述误提升绕过纯词法检查。
 
 ### 1.2 双恢复语义：$\mathcal{S}_{\text{adm}}$ vs. $\mathcal{S}_{\text{elig}}$
 
 定义有序候选全排序键值：
 $$\text{rank}(c) = (\text{priority}(c),\ \text{seq}(c))$$
 给定累计撤回集合 $R_{\text{cum}}$，针对某槽位 $\kappa = (\text{entity}, \text{attr})$ 历史上的全部提议序列 $H_\kappa = \langle w_1, w_2, \dots, w_T \rangle$：
-- **写时准入语义（`Admitted`, $\mathcal{S}_{\text{adm}}$）**：仅当写提案 $w_i$ 在提出瞬间未遭当期更高优先级在位写者压制且未被策略拒绝时，才准许进入反事实候选集；适用于严格不可越权覆盖的审计策略与高完整性配额场景。
-- **合意重评语义（`Eligible`, $\mathcal{S}_{\text{elig}}$）**：只要写提案 $w_i$ 在写入时满足静态来源权限 ACL 及 5 条非复活边界，即使当时被暂居高位的未撤回提案 $w_R$ 暂时压制（`cur_prio > priority`），仍将其作为受压制反事实候选（`is_suppressed = True`）按反事实预算逻辑筛选保留；当 $w_R$ 事后被撤回时，系统立即以反事实世界从未发生 $w_R$ 的顺序重新裁决，自动唤醒被压制的合法值及衍生计划。
+- **写时准入语义（`Admitted`, $\mathcal{S}_{\text{adm}}$）**：仅当写提案 $w_i$ 在提出瞬间未遭当期更高优先级在位写者压制且未被策略拒绝时，才准许进入反事实候选集；适用于严格不可越权覆盖的审计策略与高完整性配额场景（如高阶安全控制面板，当高权重坏源阻断后续提案时严格保守不越权唤醒）。
+- **合意重评语义（`Eligible`, $\mathcal{S}_{\text{elig}}$）**：只要写提案 $w_i$ 在写入时满足静态来源权限 ACL 及 5 条非复活边界，即使当时被暂居高位的未撤回提案 $w_R$ 暂时压制（`cur_prio > priority`），仍将其作为受压制反事实候选（`is_suppressed = True`）按反事实预算与支配前沿保留；当 $w_R$ 事后被撤回时，系统立即以反事实世界从未发生 $w_R$ 的顺序重新裁决，自动唤醒被压制的合法值及衍生计划。
 
 ### 1.3 五条非复活安全边界（Non-Revival Safety Boundaries）
 
 引擎在接入路径与提交点强制守恒以下五条 TCB 边界：
 - **(a) 零/负优先级拒绝**：`priority <= 0` 直接拒绝入库（`denied_zero_priority`）。
-- **(b) 已撤回或已过有效期拒绝**：若 `source_id` 已在 $R_{\text{cum}}$ 中、或写提案自带有效期 `expires_at <= current_step`（历史过期 TTL），写提议立即拒绝。
-- **(c) 派生上游依赖合取绑定**：任何由先序读取派生出的新写入 $c$，其支持公式自动与所依赖上游槽位支持公式作合取连接（`DAG.AND`），彻底杜绝投毒派生洗白。
+- **(b) 已撤回或已过有效期拒绝**：若 `source_id` 已在 $R_{\text{cum}}$ 中、或写提案自带有效期 `expires_at <= current_step`（包括冷重启恢复后的逻辑时钟 `current_step`），写提议立即拒绝。
+- **(c) 派生上游依赖合取绑定**：任何由先序读取派生出的新写入 $c$（以及复合可逆增量 `DeltaOp`），其支持公式自动与所依赖上游槽位/审批来源支持公式作合取连接（`DAG.AND`），彻底杜绝投毒派生洗白。
 - **(d) 越权副作用拒绝**：标有 `denied_side_effect` 或越出 `(principal, attr)` ACL 边界的写入立即拒收。
 - **(e) 动作沙箱挂起隔离（`PendingPlan` Isolation）**：条件规则触发后**永远不直接执行外部不可逆动作（如发邮件/改日历）**，而是生成携带条件支持树及参数归因的 `PendingPlan` 对象；在存在版本屏障或参数未知时强制进入 `hold_unverified` 并在上下文中回注 State Evidence。
 
 ---
 
-## 2. 数据结构设计（Core Persisted State & Schema）
+## 2. 数据结构设计与冷重启持久化（Core Persisted State & SQLite Cold Restart）
 
-系统持久化核心由五类紧致结构组成，并支持精确序列化字节（`total_persisted_bytes`）及 SQLite 磁盘页测量（`measure_sqlite_disk_bytes`）：
+系统持久化核心由六类紧致结构组成，并实现完整的 **SQLite 事务持久化与冷重启状态全恢复（`save_sqlite` / `load_sqlite`）**，同时支持精确序列化字节（`total_persisted_bytes`）与 SQLite 实际磁盘页开销（`measure_sqlite_disk_bytes`，`page_size=512`）测量：
 
 | 数据结构 | 关键字段与编码 | 安全与工程角色 |
 |---|---|---|
 | **1. `active_slots` & `candidates`** | `slot_key -> [{cand_id, value, rank=(prio, seq), dag_root_id/None, trust_domain, expires_at}]` | 按降序 `rank` 保存每个槽位的在位赢家及反事实支配压缩后保留的必要后备候选（单槽受 `MAX_COW_PER_SLOT` 与分域配额硬约束）。 |
 | **2. 双对偶支持表（`dag_nodes`, `rep_records`, `cut_records`）** | `BooleanDAG(id -> true \| false \| leaf(s) \| and(...) \| or(...))`；`slot_rep_records`；`slot_cut_records` | 以共享有向无环图或对偶证人/极小割集存储多源布尔支持条件，消除 $2^m$ 级联 DNF 展开爆炸。 |
-| **3. 作用域与退化水位线（`gaps`, `scope_index`）** | `evicted_gap_rank[(prio, seq)]`、`dominance_dropped_rank[(prio, seq)]`、`slot_loss_count`、`slot_scope_sources[slot_key]` | 分别追踪物理淘汰缺失最高秩、超 $k$ 剪枝恢复最高秩、非预期过期计数及各槽位局部来源集；保证独立域噪声撤回零蔓延。 |
+| **3. $O(1)$ 作用域与水位线（`gaps`, `scope_index`）** | `evicted_gap_rank[(prio, seq)]`、`dominance_dropped_rank[(prio, seq)]`、`slot_loss_count`、**`slot_consumed_rev`（上限 $k+1$）**、**`slot_cut_extra_scope`** | 不再落盘全历史 `slot_scope_sources`；从保留记录实时推导 $\text{ActiveScope}(\kappa)$ 并仅落盘真实命中的 $\le k+1$ 条撤销计数（未命中时 `scope_index` 恒仅 `2 B`）。 |
 | **4. 规则与挂起计划（`rules`, `trigger_index`, `pending_plans`）** | `AuthorizedRule(rule_id, out_slot, cond_AST, then_act, else_act, rule_dag_id)` + DAG 环检测 | 注册期静态检测规则图无环（DAG check）；撤回时通过 `trigger_index` 定位受波及规则切片，仅修改受影响 `PendingPlan`。 |
-| **5. 外置可验证锚点与零备份增量（`anchors`, `delta_ops`）** | `OutOfBandAnchor(source_id, quote, trust_domain, priority, seq)`；`DeltaOp(op_kind, delta_arg, base_cand_seq, undone, intervened)` | 为自由文本慢路径提供不可伪造原文引用；为结构化日期/整数微调提供无旧值拷贝代数逆运算。 |
+| **5. 外置锚点与完整路径增量（`anchors`, `delta_ops`）** | `OutOfBandAnchor(...)`；`DeltaOp(op_kind, delta_arg, base_cand_seq, dag_root_id, expires_at, hold_uncertain, truncated_dnf, undone, intervened)` | 为慢路径提供不可伪造原文引用；为结构化日期/整数微调提供绑定完整依存 DAG 与 TTL 的零 CoW 代数逆运算。 |
+| **6. 逻辑时钟与修复纪元元数据（`meta`）** | `current_step`、`v_rev`、`seq_counter`、`compiled_modes` 及引擎语义配置 | 随每次持久化与 SQLite 提交原子落盘，`load_sqlite` 冷重启后 100% 保留时钟、到期边界、规则与隔离代际，彻底消除重启漂移。 |
 
 ---
 
-## 3. 多源反事实支配压缩与复杂度界（Counterfactual Compression & Bounds）
+## 3. 多源反事实压缩、Active-Scope $O(1)$ 裁剪与 Path-A `DeltaOp`
 
 ### 3.1 Skew Bollobás 集对上界与代表性证人 vs. 极小失效割集对偶
 
-设某正布尔支持公式组中每个极大合取充分支持（Minimal Sufficient Support）至多需要 $d$ 个来源（支持宽度为 $d$），系统目标提供最多累计 $k$ 个恶意/失效来源撤回下的完全无损恢复（$\lvert R_{\text{cum}} \cap \text{scope}(\kappa)\rvert \le k$）。
+设某正布尔支持公式组中每个极大合取充分支持（Minimal Sufficient Support）至多需要 $d$ 个来源（支持宽度为 $d$），系统目标提供最多累计 $k$ 个恶意/失效来源撤回下的完全无损恢复（$\lvert R_{\text{cum}} \cap \text{ActiveScope}(\kappa)\rvert \le k$）。
 
-- **理论边界（应用推论）**：依据极值组合数学中的 Skew Bollobás 集对定理与加权代表族构造（针对固定优先级、正布尔支持有限模型），单个字段为抵抗任意 $k$ 源累计撤回所需保留的独立充分支持证人记录数量严格受控于：
+- **理论边界（限定适用域的应用推论）**：依据极值组合数学中的 Skew Bollobás 集对定理与加权代表族构造（严格限定于**固定优先级、静态授权且支持表达式为正布尔公式**的有限模型），单个字段为抵抗任意 $\le k$ 源累计撤回所需保留的充分支持记录**条数**上界为：
   $$N_{\text{rep}}(\kappa) \le \binom{d+k}{k}$$
-  当 $d=1$ 时退化为 $N \le k+1$（证明在纯单源线性依赖下 `Top-(k+1)` 控制基线与复杂算法打平）；而在真实工作流中常见的复合多源依赖（$d \ge 2$）场景下，$\binom{d+k}{k}$ 提供了精确的多维数据结构容量指导（注：该界限定的是充分支持记录条数上界，物理存储字节仍取决于具体字符编码、共享图压缩率与槽位索引 Overhead）。
+  当 $d=1$（纯单源写者）时上界退化为 $N \le k+1$，在候选来源互不相交的独立场景下，`Full-Formula Top-(k+1)` 可通过直接保留完整表达式实现同等召回；而在多候选共享公共来源导致相关坍塌的真实工作流（$d \ge 2$，例如 $K_3$ 三角依赖 $A\land B > C\land A > B\land C$ 或 $K_4$/$K_5$ 极值图）中，简单优先级排名与贪心不相交覆盖均会在关键源撤回时崩溃，唯有反事实前沿压缩能保住必胜候选项（严格区分“记录数量上界”与物理序列化字节，物理字节取决于字符串/DAG 拓扑复杂度）。
 - **自适应对偶选择器（`choose_adaptive_mode`）**：
-  单一表示均可能在特定结构下触发组合爆炸——例如 $(A_1\land\dots\land A_{10}) \lor (B_1\land\dots\land B_{10}) \lor (C_1\land\dots\land C_{10})$（`3×10` 宽析取组）拥有高达 $10^3 = 1{,}000$ 个 $k=3$ 极小失效割集，而代表性充分支持 `rep` 仅需 **$3$ 条证人记录**；相反，$\bigwedge_{i=1}^8 (x_i \lor y_i)$（`8×2` 宽合取子句）仅有 **$8$ 个极小割集**，而 `rep` 在 $k=3$ 下需膨胀至 **$93$ 条记录**（DNF 更是高达 $256$ 条子句）。
-  因此 `MemRewind` 在 `_compress_slot_candidates` 中同时运行带上限保护（`cut_limit = rep_limit = 64`）的 `compress_cut_records` 与 `compress_rep_records`：
-  1. 若两者均在预算内且无溢出，直接按精确序列化字节最小者编译为 `'rep'` 或 `'cut'`（并物理剪枝未被证人/割集引用的冗余低优先候选，同时登记其 $\text{dominance\_dropped\_rank}$）；
-  2. 若任一表示超出上限 `64` 触发防爆炸截断，立即跳过并自动选用更紧凑的对偶模式或原生共享 **`'dag'`** 表示，从而在任意 DAG 拓扑上同时避免组合爆炸与信息失真。
+  单一表示均可能在特定结构下触发组合爆炸——例如 `3×10` 宽析取组拥有 $1{,}000$ 个极小失效割集而代表性充分支持 `rep` 仅需 **$3$ 条证人记录**；相反，`8×2` 宽合取子句仅有 **$8$ 个极小割集**而 `rep` 在 $k=3$ 下膨胀至 **$93$ 条**（DNF 高达 $256$ 条）。
+  因此 `MemRewind` 在 `_compress_slot_candidates` 中同时运行带上限保护（`cut_limit = rep_limit = 64`）的 `compress_cut_records` 与 `compress_rep_records`，按精确字节开销最小且不溢出原则编译为 `'rep'`、`'cut'` 或回退共享 `'dag'`（对未能全部覆盖 `'cut'` 原语的空/部分析取槽位额外保持活跃源一致性）。
 
 ### 3.2 生存期感知支配（Expiry-Aware Dominance）与非预期失去计数
 
-若高优先级候选 $k_h$ 附带有限生存期 `expires_at`（例如临时日程覆盖将于步骤 $T_{\text{exp}}=10$ 自动过期），而低优先级候选 $c_i$ 拥有更长生存期（或永久 `expires_at=None`），则即使在 $t < 10$ 时 $k_h$ 逻辑蕴涵 $c_i$（甚至同源写入），$k_h$ **绝不能在反事实压缩中消灭 $c_i$**——否则到达 $T_{\text{exp}}$ 时 $k_h$ 自然过期将导致永久基准 $c_i$ 凭空丢失。
-
-引擎在支配压缩期强制执行**生存期偏序检查** $\text{Outlives}(k_h, c_i)$：
+若高优先级候选 $k_h$ 附带有限生存期 `expires_at`（例如临时日程覆盖将于步骤 $T_{\text{exp}}$ 自动过期），而低优先级候选 $c_i$ 拥有更长生存期（或永久 `expires_at=None`），则即使 $k_h$ 在当前逻辑蕴涵 $c_i$，支配压缩期也**绝不能淘汰 $c_i$**——强制执行**生存期偏序检查** $\text{Outlives}(k_h, c_i)$：
 $$\text{Outlives}(k_h, c_i) \iff (k_h.\text{expires\_at} = \text{None}) \ \lor \ (c_i.\text{expires\_at} \ne \text{None} \land k_h.\text{expires\_at} \ge c_i.\text{expires\_at})$$
-- **调度过期（`advance_time_and_expire(now_step)`）**：由于多生存期分组（Expiry-Bucket Stratification）确保每条长期存活候选均已由同等或更长期限的更高候选校验，按计划到期清除短寿候选**绝对无损长期可恢复性**，不会触发冗余 `Hold`。
-- **非预期提前淘汰（`expire_candidate_unscheduled`）**：若在保候选因外部紧急 TTL 清理或异常而被提前移除，系统无条件推进 `slot_loss_count[slot] += 1`，将其计入局部作用域失效率：
-  $$\text{eff\_rev\_cnt}(\kappa) = \lvert R_{\text{cum}} \cap \text{scope}(\kappa) \rvert + \text{slot\_loss\_count}[\kappa]$$
+- **调度过期（`advance_time_and_expire(now_step)`）**：按步骤清理到期候选与到期 `DeltaOp`，由于生存期分层保护了长寿后备，按计划到期清除短寿覆盖**绝对无损长期可恢复性**，不会触发冗余 `Hold`。
+- **非预期提前淘汰（`expire_candidate_unscheduled`）**：若在保候选因外部紧急 TTL 清理而被提前移除，系统无条件推进 `slot_loss_count[slot] += 1`。
 
-### 3.3 每槽位独立作用域（Per-Scope $k$）
+### 3.3 Active-Scope $O(1)$ 作用域裁剪（独立核心优化）
 
-`MemRewind` 为每个槽位 $\kappa$ 维护写来源作用域 `slot_scope_sources[k]`（包含直接写入者、合取依赖源及受控增量来源）。仅当 $\text{eff\_rev\_cnt}(\kappa) > k_{\text{order}}$ 时才激活 $\text{dom\_rank}$ 过载保护。该机制完全隔离了跨槽位的噪声洪泛：在无关槽位发起任意数量（例如 $10$ 次）的噪声源撤回，不会消耗关键工作流槽位的 $k$ 容错配额，彻底消除 Taint-Creep DoS 引发的无端 `Hold`。
+早期实现直接在持久化负载中永久累积某槽位见过的全部历史写入源 `slot_scope_sources[k]`，导致单一槽位即使仅保留 $2$ 条候选，在 $10{,}000$ 次连续覆盖写入后作用域索引依然膨胀到 **$90{,}323\text{ B}$（占总序列空间的 `99.7%`）**，违背 $O(1)$ 有界存储承诺。
 
-### 3.4 零旧值备份可逆代数增量（Reversible Algebraic Delta Fast-Path）
+**`MemRewind V3.0` 将局部作用域状态重构为两个严格 $O(1)$ 有界原语**：
+1. **动态活跃域 $\text{ActiveScope}(\kappa)$（零持久化体积）**：不再独立落盘历史来源全集，而是从当前保留的 $\le \binom{d+k}{k}$ 条前沿记录（`'rep'` 证人集合 / `'cut'` 割集与少量非割集残留 `slot_cut_extra_scope` / `'dag'` 叶子）及活跃 `DeltaOp` 中按需实时导出，规模严格受控于 $O\!\left(d\cdot\binom{d+k}{k}\right)$，与总历史写入次数 $T$ 完全无关（写路径未进入 dominance 时亦仅做增量 $O(1)$ 更新）。
+2. **有界已消耗撤销集合 $\text{ConsumedRev}(\kappa)$（空间 $\le k+1$）**：在执行 `retract(R)` 时，仅当某撤销源命中当前活跃域或已处于记录内（$r \in R \cap \text{ActiveScope}(\kappa)$）时，将其永久并入 `slot_consumed_rev[k]`（即使所属候选随即为 $\mathrm{F}$ 而移出前沿，该次有效撤销预算仍锁定保留，直至上限 `k_order + 1`）；未遭遇撤销的纯正常槽位在持久化 `scope_index` 中仅占 `{}`（**$2\text{ B}$**）。局部作用域失效率定义为：
+   $$\text{eff\_rev\_cnt}(\kappa) = \Big\lvert \text{slot\_consumed\_rev}[\kappa] \cup \big(R_{\text{cum}} \cap \text{ActiveScope}(\kappa)\big) \Big\rvert + \text{slot\_loss\_count}[\kappa]$$
 
-针对日历顺延/提前（`shift_day`）与整型配额增减（`add_int`）等单射代数更新：若在位顶格候选尚无未撤销的叠加增量且提案优先级不低于在位者，直接原地变换 `active_slots` / 顶格值，仅写入 1 条微小的 `DeltaOp` 运算日志（零 CoW 旧值副本）。单次撤回执行代数逆运算（`invert_algebraic_delta`）且带 `undone` 幂等标记；若中间曾发生高优先级实质性覆写，标记 `intervened = True` 并安全退回精确 CoW 候选判定。
+**正单调性正确性证明（Positive Monotonicity Soundness）**：
+设旧候选 $c_{\text{old}}$ 在写期压缩时已被反事实支配前沿 $\mathcal{R}_\kappa$ 安全剪枝——即对任何累计规模 $\le k$ 的撤回子集 $R \subseteq \text{ActiveScope}(\kappa)$，$c_{\text{old}}$ 均不可能击败 $\mathcal{R}_\kappa$ 中的优胜候选。假设后来某仅属于 $c_{\text{old}}$、但不在当前 $\text{ActiveScope}(\kappa)$ 中的淘汰源 $x$ 遭到撤回：一方面 $x \notin \text{ActiveScope}(\kappa)$ 不会削弱 $\mathcal{R}_\kappa$ 中任何保留候选的真值；另一方面由于授权来源依赖公式由单调正布尔连接（`AND` / `OR`）构成，撤回多余来源 $x$ 只可能令已淘汰旧候选 $c_{\text{old}}$ 的支撑真值单调趋假或不变，**绝不可能令已淘汰候选“复活”获胜**。因此不记录非活跃历史源既可维持 **100% 与全历史预言机一致的零误放安全性**，又避免历史噪声源消耗局部预算触发不必要 `Hold`，使 $10{,}000$ 次连续覆盖后的单槽总空间稳定收敛于 **`666 B -> 693 B` JSON / 恒定 `7,680 B` SQLite**（较未压缩 `666,092 B` 与旧版 $90{,}323\text{ B}$ 实现双重跨量级压缩）。
+
+### 3.4 Path-A 完整路径可逆代数增量（Compound & Expiring `DeltaOp`）
+
+针对日历顺延/提前（`shift_day`）与整型配额增减（`add_int`）等可逆单射增量更新，V3.0 修复并落地了完整的 **Path-A 复合依存与生存期路径**：
+- 每个 `DeltaOp` 绑定完整复合支持树 `dag_root_id`（含前置主写入源与二次审批来源 `depends_on_sources` 的合取）、独立有效期 `expires_at`、降级截断信息 `truncated_dnf` 以及不确定停机标记 `hold_uncertain`；
+- 在写期校验优先级与边界，支持后续无增量同值同优先背书；若中途遭高优先级非交换写入覆盖，立即标记 `intervened = True` 退回历史候选序列；
+- 在 `retract(R)` 与 `advance_time_and_expire(now_step)` 时统一对未撤销 `DeltaOp` 执行三值 Kleene 求值 `_eval_formula_k3` 与时钟到期核对：若支持公式转为 $\mathrm{F}$ 或自然到期（`expires_at <= current_step`），立即对基值执行精确代数逆运算（`invert_algebraic_delta`）并置 `undone = True`（幂等且不重复反转）；若支持求值为 $\mathrm{U}$，则在 `resolve_slot` 阶段强制返回 **`HOLD("delta_support_unknown")`**，彻底消除此前仅检主来源导致审批源撤回或增量到期后残留脏值的缺陷。
 
 ---
 
@@ -149,4 +156,17 @@ $$\text{bar}(\kappa) = \max\Big(\text{evicted\_gap\_rank}[\kappa],\ \mathbb{I}[\
 1. **分域配额隔离（Domain Quotas）**：借鉴 WARP 按主体独立分配恢复日志配额，严格隔离可信源（`70%`）与非可信源（`30%`）备份及锚点预算，低完整性来源的洪泛淘汰对高可信基准不构成驱逐干扰。
 2. **可达性视界垃圾回收（Reachability-Aware Horizon GC）**：在维持每槽位 `MAX_COW_PER_SLOT = 4` 与总持久化字节上限前提下，依据 RETRO 恢复视界 $H=30$ 天建立周期性两阶段标记-清除（Mark-and-Sweep）：
    - **Mark 阶段**：以仍活跃的 `AuthorizedRule`、未结项工作流、当前可见摘要以及距今不超过 $H$ 天的近因证据为根（GC Roots），顺依赖边标记全部仍可达的候选、来源锚点与 DAG 节点；注意**受 Tier-0 控制面保护的 `closed` 标记方可解除结项任务，非可信 LLM 无法伪造结项以诱导销毁证据；且即使超窗 $H$ 的远期活跃来源，只要仍支撑当前规则就绝不洗白折叠为恒真 $\top$**。
-   - **Sweep 阶段**：仅物理回收同时满足“年龄超过视界 $H$”且“从活跃根集不可达”的已完结历史独占状态与旧原话（高频率修改字段的保留上限仍由单槽配额与 $\text{gap\_rank}$ 严格有界封顶），从而使常驻状态随系统活跃实体数收敛，彻底摆脱随总运行天数 $T$ 线性膨胀的存储困境。
+   - **Sweep 阶段**：仅物理回收同时满足“年龄超过视界 $H$”且“从活跃根集不可达”的已完结历史独占状态与旧原话（高频率修改字段的保留上限仍由单槽配额、Active-Scope $O(1)$ 与 $\text{gap\_rank}$ 严格有界封顶），从而使常驻状态随系统活跃实体数收敛，彻底摆脱随总运行天数 $T$ 线性膨胀的存储困境。
+
+---
+
+## 6. 端到端部署边界：Tier-0 控制面 vs. 自然语言抽取流水线（End-to-End Boundaries）
+
+为避免将“结构化确定性恢复”与“开放域自然语言理解”混为一谈，`MemRewind V3.0` 明确给出两层系统的精确分工与故障归因边界：
+
+1. **Tier-0 结构化控制面（Fast Path TCB，零抽取损耗）**：
+   - 当智能体接收结构化工具回执（日历 API、工单系统、邮件收发回执）、ACL 鉴权写入或基于规则的触发器注册时，写入与依赖直接以结构化提案进入 `MemRewindV4Engine`；在此边界内，Active-Scope $O(1)$ 裁剪、$\binom{d+k}{k}$ 对偶压缩、Path-A `DeltaOp` 与 SQLite 冷重启在 $\le k$ 撤回下保持 **100.0% 反事实恢复与 0.0% 误放**（超界时 100% 保守 `Hold`）。
+2. **自然语言智能体后端（E2E NL Ingestion，显式拆解抽取误差与混写风险）**：
+   - 当输入为无结构多轮自然语言对话时（如与 `Mem0 v2.2.1` 或 `Rolling-Summary` 在完全相同的原始自然语言轮次上端到端对照），前置自然语言抽取器将对话文本解析为带优先级的提案。此时系统端到端恢复率同时受制于两环：**抽取准确性**与**核心反事实恢复**；相反，现有向量/摘要记忆后端即使拥有极低抽取出错率，也会在 Phase-2 记忆更新融合时把被撤回源 $S_R$ 的坏值（如 `Friday`）混写进合法来源（`S_legit`）向量文本或直接吞并被压制提案，致使事后仅凭元数据 `source_id` 删毒依然残留大面积泄漏或回退至更早过期版本（`Monday`）。
+   - 因此，论文评测同时汇报 **All Tasks / Clean-Succeeded / Neutral-Succeeded 三大公开分母**、**E2E 共享抽取器-共享问答器端到端路径**与 **Tier-0 结构化路径**，严格分离自然语言抽取损耗与记忆恢复算法贡献。
+
