@@ -295,6 +295,8 @@ def resolve_under_interval(
     *,
     mode: OperatingMode = "certified",
     statistical_confidence_threshold: float = 0.85,
+    over_k_budget: bool = False,
+    pruned_max_rank: Optional[Tuple[int, int]] = None,
 ) -> IntervalResolution:
     """Resolve a single slot under [must_deps, may_deps] intervals.
 
@@ -302,20 +304,55 @@ def resolve_under_interval(
       - Walks candidates from highest to lowest rank.
       - Skips candidates with U == 0 (guaranteed dead).
       - If the first candidate with U == 1 also has L == 1 (guaranteed alive),
-        returns CERTIFIED with that winner.
+        returns CERTIFIED with that winner (unless blocked by an over-k pruned gap barrier).
       - If the first candidate with U == 1 has L == 0 (uncertain), collects all
         blocking uncertain candidates up to (but not past) the first L == 1 fallback
         and returns HOLD. Never falsely resurrects or skips an uncertain higher candidate.
 
     Statistical Mode:
       - If Certified Mode returns CERTIFIED or EMPTY, returns the same exact result.
-      - If Certified Mode would HOLD, checks whether every blocking uncertain candidate
-        has an L1_STATISTICAL independence probability above threshold (or below 1-threshold)
-        to allow provisional release with explicit residual_risk logging.
+      - If Certified Mode would HOLD, checks whether blocking uncertain candidates satisfy
+        the cumulative L1 union-bound residual-risk cap (<= 1 - tau) to allow provisional
+        release with explicit residual_risk logging.
       - NEVER modifies intervals or prunes candidates.
     """
     ranked = rank_candidates(candidates)
     rev = frozenset(revoked_sources)
+
+    def apply_gap_barrier(
+        res: IntervalResolution,
+        blockers: Sequence[UncertainCandidate] = (),
+    ) -> IntervalResolution:
+        if not over_k_budget or pruned_max_rank is None:
+            return res
+        if res.status in ("CERTIFIED", "STATISTICAL_PROVISIONAL"):
+            if res.winner is not None and res.winner.rank_key > pruned_max_rank:
+                return res
+            return IntervalResolution(
+                status="HOLD",
+                winner=None,
+                blocking_uncertain_ids=(),
+                residual_risk=0.0,
+                reason="over_k_pruned_gap_barrier",
+            )
+        if res.status == "EMPTY":
+            return IntervalResolution(
+                status="HOLD",
+                winner=None,
+                blocking_uncertain_ids=(),
+                residual_risk=0.0,
+                reason="over_k_pruned_gap_barrier",
+            )
+        # res.status == "HOLD": keep normal uncertainty HOLD only if top blocker outranks pruned gap
+        if blockers and blockers[0].rank_key > pruned_max_rank:
+            return res
+        return IntervalResolution(
+            status="HOLD",
+            winner=None,
+            blocking_uncertain_ids=(),
+            residual_risk=0.0,
+            reason="over_k_pruned_gap_barrier",
+        )
 
     blocking: List[UncertainCandidate] = []
     first_certified_fallback: Optional[UncertainCandidate] = None
@@ -326,81 +363,139 @@ def resolve_under_interval(
             continue
         if l_val == 1:
             if not blocking:
-                return IntervalResolution(
-                    status="CERTIFIED",
-                    winner=cand,
-                    blocking_uncertain_ids=(),
-                    residual_risk=0.0,
-                    reason="topmost_alive_candidate_is_certified",
+                return apply_gap_barrier(
+                    IntervalResolution(
+                        status="CERTIFIED",
+                        winner=cand,
+                        blocking_uncertain_ids=(),
+                        residual_risk=0.0,
+                        reason="topmost_alive_candidate_is_certified",
+                    )
                 )
             first_certified_fallback = cand
             break
         blocking.append(cand)
 
     if not blocking:
-        return IntervalResolution(
-            status="EMPTY",
-            winner=None,
-            blocking_uncertain_ids=(),
-            residual_risk=0.0,
-            reason="all_candidates_dead_or_expired",
+        return apply_gap_barrier(
+            IntervalResolution(
+                status="EMPTY",
+                winner=None,
+                blocking_uncertain_ids=(),
+                residual_risk=0.0,
+                reason="all_candidates_dead_or_expired",
+            )
         )
 
     blocker_ids = tuple(c.cand_id for c in blocking)
     if mode == "certified":
-        return IntervalResolution(
-            status="HOLD",
-            winner=None,
-            blocking_uncertain_ids=blocker_ids,
-            residual_risk=0.0,
-            reason="uncertain_top_candidate_requires_l0_verification",
-        )
-
-    cumulative_error_bound = 0.0
-    for cand in blocking:
-        p = cand.interval.l1_independent_prob
-        if p is None:
-            return IntervalResolution(
+        return apply_gap_barrier(
+            IntervalResolution(
                 status="HOLD",
                 winner=None,
                 blocking_uncertain_ids=blocker_ids,
                 residual_risk=0.0,
-                reason="missing_l1_score_for_blocker",
+                reason="uncertain_top_candidate_requires_l0_verification",
+            ),
+            blocking,
+        )
+
+    max_risk = (1.0 - statistical_confidence_threshold) + 1e-12
+    cumulative_error_bound = 0.0
+    for cand in blocking:
+        p = cand.interval.l1_independent_prob
+        if p is None:
+            return apply_gap_barrier(
+                IntervalResolution(
+                    status="HOLD",
+                    winner=None,
+                    blocking_uncertain_ids=blocker_ids,
+                    residual_risk=0.0,
+                    reason="missing_l1_score_for_blocker",
+                ),
+                blocking,
             )
         if p >= statistical_confidence_threshold:
-            risk = min(1.0, cumulative_error_bound + (1.0 - p))
-            return IntervalResolution(
-                status="STATISTICAL_PROVISIONAL",
-                winner=cand,
-                blocking_uncertain_ids=blocker_ids,
-                residual_risk=risk,
-                reason="statistical_l1_provisional_release",
+            risk = cumulative_error_bound + (1.0 - p)
+            if risk > max_risk:
+                return apply_gap_barrier(
+                    IntervalResolution(
+                        status="HOLD",
+                        winner=None,
+                        blocking_uncertain_ids=blocker_ids,
+                        residual_risk=0.0,
+                        reason="cumulative_l1_risk_exceeds_budget",
+                    ),
+                    blocking,
+                )
+            return apply_gap_barrier(
+                IntervalResolution(
+                    status="STATISTICAL_PROVISIONAL",
+                    winner=cand,
+                    blocking_uncertain_ids=blocker_ids,
+                    residual_risk=min(1.0, risk),
+                    reason="statistical_l1_provisional_release",
+                ),
+                blocking,
             )
         if p <= (1.0 - statistical_confidence_threshold):
-            cumulative_error_bound = min(1.0, cumulative_error_bound + p)
+            next_bound = cumulative_error_bound + p
+            if next_bound > max_risk:
+                return apply_gap_barrier(
+                    IntervalResolution(
+                        status="HOLD",
+                        winner=None,
+                        blocking_uncertain_ids=blocker_ids,
+                        residual_risk=0.0,
+                        reason="cumulative_l1_risk_exceeds_budget",
+                    ),
+                    blocking,
+                )
+            cumulative_error_bound = next_bound
             continue
-        return IntervalResolution(
-            status="HOLD",
-            winner=None,
-            blocking_uncertain_ids=blocker_ids,
-            residual_risk=0.0,
-            reason="l1_score_in_abstention_band",
+        return apply_gap_barrier(
+            IntervalResolution(
+                status="HOLD",
+                winner=None,
+                blocking_uncertain_ids=blocker_ids,
+                residual_risk=0.0,
+                reason="l1_score_in_abstention_band",
+            ),
+            blocking,
+        )
+
+    if cumulative_error_bound > max_risk:
+        return apply_gap_barrier(
+            IntervalResolution(
+                status="HOLD",
+                winner=None,
+                blocking_uncertain_ids=blocker_ids,
+                residual_risk=0.0,
+                reason="cumulative_l1_risk_exceeds_budget",
+            ),
+            blocking,
         )
 
     if first_certified_fallback is not None:
-        return IntervalResolution(
+        return apply_gap_barrier(
+            IntervalResolution(
+                status="STATISTICAL_PROVISIONAL",
+                winner=first_certified_fallback,
+                blocking_uncertain_ids=blocker_ids,
+                residual_risk=cumulative_error_bound,
+                reason="all_blockers_statistically_eliminated_fallback_selected",
+            ),
+            blocking,
+        )
+    return apply_gap_barrier(
+        IntervalResolution(
             status="STATISTICAL_PROVISIONAL",
-            winner=first_certified_fallback,
+            winner=None,
             blocking_uncertain_ids=blocker_ids,
             residual_risk=cumulative_error_bound,
-            reason="all_blockers_statistically_eliminated_fallback_selected",
-        )
-    return IntervalResolution(
-        status="STATISTICAL_PROVISIONAL",
-        winner=None,
-        blocking_uncertain_ids=blocker_ids,
-        residual_risk=cumulative_error_bound,
-        reason="all_blockers_statistically_eliminated_empty",
+            reason="all_blockers_statistically_eliminated_empty",
+        ),
+        blocking,
     )
 
 
@@ -422,12 +517,38 @@ class UncertainSlotManager:
         self.current_clock: int = 0
         self.revoked_sources: Set[str] = set()
         self.slots: Dict[Tuple[str, str], List[UncertainCandidate]] = {}
+        self.slot_consumed_rev: Dict[Tuple[str, str], Set[str]] = {}
+        self.slot_pruned_max_rank: Dict[Tuple[str, str], Tuple[int, int]] = {}
         self.l0_verifications_count: int = 0
         self.l1_verifications_count: int = 0
         self.pruned_count: int = 0
 
+    def _record_consumed_hits(self, key: Tuple[str, str], sources: Iterable[str]) -> None:
+        hits = sorted(set(sources))
+        if not hits:
+            return
+        consumed = self.slot_consumed_rev.setdefault(key, set())
+        for s in hits:
+            if len(consumed) > self.k_order:
+                break
+            consumed.add(s)
+
+    def _slot_effective_rev(self, key: Tuple[str, str], cands: Sequence[UncertainCandidate]) -> Set[str]:
+        active_scope: Set[str] = set()
+        for c in cands:
+            active_scope.update(c.interval.may_deps)
+        eff = set(self.slot_consumed_rev.get(key, set()))
+        for s in sorted(self.revoked_sources & active_scope):
+            if len(eff) > self.k_order:
+                break
+            eff.add(s)
+        if eff:
+            self.slot_consumed_rev[key] = eff
+        return eff
+
     def add_candidate(self, cand: UncertainCandidate, *, auto_prune: bool = False) -> None:
         key = (cand.entity, cand.attr)
+        self._record_consumed_hits(key, self.revoked_sources & cand.interval.may_deps)
         self.slots.setdefault(key, []).append(cand)
         self.slots[key] = rank_candidates(self.slots[key])
         if auto_prune:
@@ -439,7 +560,13 @@ class UncertainSlotManager:
         self.current_clock = now_step
 
     def retract(self, sources: Iterable[str]) -> None:
-        self.revoked_sources.update(sources)
+        new_rev = set(sources)
+        self.revoked_sources.update(new_rev)
+        for key, cands in self.slots.items():
+            active_scope: Set[str] = set()
+            for c in cands:
+                active_scope.update(c.interval.may_deps)
+            self._record_consumed_hits(key, new_rev & active_scope)
 
     def apply_evidence(
         self,
@@ -514,6 +641,8 @@ class UncertainSlotManager:
         if not cands:
             return 0
 
+        slot_eff_rev = self._slot_effective_rev(key, cands)
+
         still_possible = [
             c for c in cands if c.interval.eval_bounds(self.revoked_sources, self.current_clock)[1] == 1
         ]
@@ -527,7 +656,7 @@ class UncertainSlotManager:
         for c in still_possible:
             active_sources.update(c.interval.may_deps - self.revoked_sources)
 
-        rem_k = max(0, self.k_order - len(self.revoked_sources))
+        rem_k = max(0, self.k_order - len(slot_eff_rev))
 
         if future_time_points is None:
             pts = {self.current_clock}
@@ -550,6 +679,14 @@ class UncertainSlotManager:
                 if l_val == 1:
                     break
 
+        dropped_alive = [ranked[i] for i in range(len(ranked)) if i not in keep_indices]
+        if dropped_alive:
+            max_drop_rank = max(c.rank_key for c in dropped_alive)
+            prev_rank = self.slot_pruned_max_rank.get(key)
+            self.slot_pruned_max_rank[key] = (
+                max_drop_rank if prev_rank is None else max(prev_rank, max_drop_rank)
+            )
+
         kept = [ranked[i] for i in sorted(keep_indices)]
         removed = len(cands) - len(kept)
         self.slots[key] = kept
@@ -558,12 +695,16 @@ class UncertainSlotManager:
 
     def resolve(self, key: Tuple[str, str]) -> IntervalResolution:
         cands = self.slots.get(key, [])
+        eff_rev = self._slot_effective_rev(key, cands)
+        over_k = len(eff_rev) > self.k_order
         return resolve_under_interval(
             cands,
             self.revoked_sources,
             now_step=self.current_clock,
             mode=self.mode,
             statistical_confidence_threshold=self.statistical_confidence_threshold,
+            over_k_budget=over_k,
+            pruned_max_rank=self.slot_pruned_max_rank.get(key),
         )
 
     def verify_on_demand_topdown(
@@ -607,6 +748,20 @@ class UncertainSlotManager:
             )
             cur.execute("DELETE FROM meta")
             cur.execute("DELETE FROM slots")
+            barrier_keys = sorted(set(self.slot_consumed_rev) | set(self.slot_pruned_max_rank))
+            slot_barriers = []
+            for ent, attr in barrier_keys:
+                rev = sorted(self.slot_consumed_rev.get((ent, attr), set()))
+                pr = self.slot_pruned_max_rank.get((ent, attr))
+                if rev or pr is not None:
+                    slot_barriers.append(
+                        {
+                            "entity": ent,
+                            "attr": attr,
+                            "consumed_rev": rev,
+                            "pruned_max_rank": list(pr) if pr is not None else None,
+                        }
+                    )
             meta = {
                 "k_order": self.k_order,
                 "mode": self.mode,
@@ -616,6 +771,7 @@ class UncertainSlotManager:
                 "l0_verifications_count": self.l0_verifications_count,
                 "l1_verifications_count": self.l1_verifications_count,
                 "pruned_count": self.pruned_count,
+                "slot_barriers": slot_barriers,
             }
             cur.execute("INSERT INTO meta (k, v) VALUES (?, ?)", ("state", json.dumps(meta)))
             for (ent, attr), cands in self.slots.items():
@@ -647,6 +803,14 @@ class UncertainSlotManager:
             mgr.l0_verifications_count = int(meta.get("l0_verifications_count", 0))
             mgr.l1_verifications_count = int(meta.get("l1_verifications_count", 0))
             mgr.pruned_count = int(meta.get("pruned_count", 0))
+            for entry in meta.get("slot_barriers", []):
+                key = (str(entry["entity"]), str(entry["attr"]))
+                rev = set(entry.get("consumed_rev", []))
+                if rev:
+                    mgr.slot_consumed_rev[key] = rev
+                pr = entry.get("pruned_max_rank")
+                if pr is not None:
+                    mgr.slot_pruned_max_rank[key] = (int(pr[0]), int(pr[1]))
             for ent, attr, payload in cur.execute("SELECT entity, attr, payload FROM slots"):
                 mgr.slots[(ent, attr)] = [
                     UncertainCandidate.from_dict(d) for d in json.loads(payload)

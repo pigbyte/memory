@@ -4,12 +4,17 @@ Synthetic repeated fixtures. CP upper bounds use post-L0 derived-world counts on
 
 ## Part A: Theorem 3 Interval Dominance Frontier Differential Check
 
-| Panel | Pools Checked | V5 Exact Mismatches | V5 Unsafe Drops | Naive Early-Stop Unsafe Drops | SQLite Cold-Restart Mismatches |
-|---|---:|---:|---:|---:|---:|
-| `k1_no_expiry` | 500 | **0** | **0** | 39 (7.8%) | **0** |
-| `k1_with_expiry` | 500 | **0** | **0** | 120 (24.0%) | **0** |
-| `k2_no_expiry` | 500 | **0** | **0** | 176 (35.2%) | **0** |
-| `k2_with_expiry` | 500 | **0** | **0** | 192 (38.4%) | **0** |
+| Panel | Pools Checked | V5 Exact Mismatches | V5 Unsafe Drops | Naive Early-Stop Unsafe Drops | SQLite Cold-Restart Mismatches | Over-k (`|R|=k+1`) Stale Publishes (HOLDs / Checks) |
+|---|---:|---:|---:|---:|---:|---:|
+| `k1_no_expiry` | 500 | **0** | **0** | 39 (7.8%) | **0** | **0** (1705/3000) |
+| `k1_with_expiry` | 500 | **0** | **0** | 120 (24.0%) | **0** | **0** (5023/9000) |
+| `k2_no_expiry` | 500 | **0** | **0** | 176 (35.2%) | **0** | **0** (1106/2000) |
+| `k2_with_expiry` | 500 | **0** | **0** | 192 (38.4%) | **0** | **0** (2642/6000) |
+
+### Explicit Over-k Gap-Barrier Counterexample (`k=1`, `R={S1, S2}` after SQLite Cold Restart)
+
+- Without `pruned_max_rank` gap barrier: `CERTIFIED` (`winner=c_stale_low` — stale publish!)
+- With `pruned_max_rank` gap barrier: **`HOLD`** (`reason=over_k_pruned_gap_barrier`)
 
 ## Part B: Theorem 1 — 3-Class Indistinguishable Twin Pairs (Certified Mode)
 

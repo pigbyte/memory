@@ -1,11 +1,20 @@
-# MemRewind V4.0 (R4): Dual-$O(1)$ Counterfactual Memory Compression & Lossy-State Selective Intrusion Recovery
+# MemRewind V5.0: Uncertain-Dependency Disambiguation & Suppression-Harm Selective Intrusion Recovery
 
-**MemRewind** is a selective intrusion recovery and counterfactual memory repair framework for long-running LLM agents operating under **lossy memory compression**. Unlike rollback-only systems that discard benign history after a taint event, MemRewind targets **Suppression Poisoning** (legitimate updates prevented from taking effect and authorized rules never instantiated because of poisoned premises) and **Shared-Dependency Correlated Collapse** (multi-candidate hub failures that defeat ranking/greedy $(k+1)$ pools), reconstructing valid post-retraction states and unborn plans in dual-$O(1)$ bounded per-slot storage.
+**MemRewind** is a selective intrusion recovery and counterfactual memory repair framework for long-running LLM agents operating under **lossy memory compression**. Building upon its **V4.0 (R4)** dual-$O(1)$ counterfactual compression engine, **MemRewind V5.0** addresses two fundamental security gaps left open by erasure-only defenses: **Post-Erasure Suppression Harm** (contrasting non-overwriting direct injection `P_inj`/`E_inj` against suppression poisoning `P`/`E`) and **Uncertain-Dependency Recovery** via monotone interval provenance $[\text{must}_i, \text{may}_i]$, expiry-aware interval dominance frontiers (Theorem 3), strict `L0`/`L1` trust isolation with cumulative union-bound caps, and per-slot $O(k+1)$-bounded over-$k$ gap barriers.
 
 ---
 
-## Core Contributions (V4.0 / R4)
+## Core Contributions (V5.0 & V4.0 Foundation)
 
+### V5.0 Security & Disambiguation Contributions
+1. **Post-Erasure Suppression Harm vs. Pure Direct Injection (`P_inj`/`E_inj`)**
+   Models adversarial memory contamination that overwrites valid safety constraints and blocks downstream rules from firing. Adding a non-overwriting direct-injection control (`P_inj`/`E_inj`) proves that Oracle erasure immediately neutralizes direct injection (`E_inj = 0/375` harm vs. `P_inj = 375/375` deterministically; `E_inj = 7/30` matching clean `C = 7/30` on live `Mem0`), whereas **suppression poisoning leaves persistent harm even under 100% Oracle erasure** (`E = 375/375` deterministically; `24/30 (80.0%)` on consolidated live `Mem0`).
+2. **Uncertain-Dependency Disambiguation, Theorem 3 Dominance Frontier & Per-Slot Over-$k$ Gap Barrier (`RQ2` Core Method)**
+   - **Monotone Interval Provenance & Twins Impossibility (`Theorem 1–3`)**: tracks $[\text{must}_i, \text{may}_i]$ alongside candidate expiration $\text{expires\_at}_i$; proves deterministic indistinguishability on byte-identical twin pairs (`Theorem 1`), constrained $k=1$ verification-storage phase transition (`Theorem 2`), and the exact multi-source + expiry interval dominance frontier $F$ (`Theorem 3`), defeating `Naive-Early-Stop` (`0/375` vs. `375/375` in Part 1B `k=2` + expiry).
+   - **Strict `L0`/`L1` Separation & Cumulative L1 Risk Cap**: only deterministic `L0_VERIFIED` receipts may narrow intervals or trigger Theorem 3 pruning; `L1_STATISTICAL` predictions remain non-pruning and governed by a per-slot cumulative union-bound cap ($\sum \text{err} \le 1 - \tau$).
+   - **Bounded Per-Slot Over-$k$ (`|R|>k`) Gap Barrier**: persists per-slot `slot_consumed_rev` ($O(k+1)$) and `slot_pruned_max_rank` across SQLite cold restarts, yielding **`0/20,000`** over-$k$ stale publishes (`10,476` Safe Holds).
+
+### V4.0 (R4) Dual-$O(1)$ Compression & Correlated-Collapse Foundation
 1. **Suppression Poisoning & Shared-Dependency Correlated Collapse**
    Models adversarial memory contamination that prevents valid lower-priority updates from entering active state or prevents downstream authorized rules from ever firing—including **Post-R Rule Registration** where an authorized rule never existed prior to poisoning. Shows that while `Full-Formula Top-(k+1)` matches MemRewind on independent composite formulas (`183/183`, $\rho=0.0$), shared upstream hub dependencies (`K_3/K_4/K_5/C_5` hub cliques and `2-of-3` quorums) cause correlated collapse across both ranking (`Full-Formula Top-(k+1)`) and `Greedy-Disjoint-Cover` pools, whereas MemRewind's counterfactual frontier preserves `100.0%` recovery across $k \in \{1,2,3\}$, tight byte budgets (`16,000 B` unseen held-out `40/40`), and arbitrary sharing densities.
 2. **Dual-$O(1)$ Counterfactual Compression, Full-Footprint Adaptive Selection & Safe Cold Restart**
@@ -27,12 +36,13 @@ memory/
 ├── retract_v3/            # Version-table & DNF-slice reference oracle
 ├── retract_v31/           # Multi-provider LLM client & isolated v3.1 engine
 ├── retract_v32/           # Frozen V3.2 hardened grounding (PolarGuard / Verbatim-Span) & Horizon GC
-├── retract_v4/            # MemRewind V4.0 engine (approx_below_k cold restart, Active-Scope O(1), O(1) corroboration, compact_dag(), Path-A DeltaOp)
+├── retract_v4/            # MemRewind V4.0 engine & V5.0 uncertainty.py (interval provenance, Theorem 3 frontier, over-k gap barrier)
 ├── baselines/             # Adapters for MemSurgeon, MemoRepair, A-MemGuard, DREAM, SMSR, DGRR, RAGForensics
-├── scripts/               # Reproduction & formal verification runners (including V3.0/R3 & V4.0/R4 suites)
-├── docs/                  # Architecture specification (method_design_final.md) & full evaluation report
+├── scripts/               # Reproduction & formal verification runners (V3/R3, V4/R4 & V5.0 RQ1–RQ5)
+├── docs/                  # Architecture specs (method_design_final.md), V5 report (MemRewind_V5_5RQ_zh.md) & full master report
 ├── results_v32/           # Frozen V3.2 benchmark ledgers & metrics (raw caches/DBs excluded)
-├── results_v4/            # V2.0/R2 + V3.0/R3 + V4.0/R4 verification, generalization, SOTA, ZeroLog & Mem0 results
+├── results_v4/            # Frozen V2.0/R2 + V3.0/R3 + V4.0/R4 verification, generalization, SOTA, ZeroLog & Mem0 results
+├── results_v5/            # V5.0 RQ1 (rq_harm), RQ2 (disambig_eval), RQ4 live Mem0/LLM (rq_harm_live) & RQ5 (twins_and_frontier)
 ├── FREEZE_MANIFEST*.md    # Checksums and freeze manifests for V1–V3.2 ledgers
 ├── requirements.txt       # Python runtime dependencies
 └── LICENSE                # MIT License
@@ -57,6 +67,28 @@ export OPENAI_API_KEY="YOUR_API_KEY"
 export OPENAI_BASE_URL="https://your-provider-endpoint/v1"
 export MEM0_TELEMETRY=false
 ```
+
+---
+
+## Verified Key Results (V5.0)
+
+Commands:
+- `python3 -m unittest scripts/test_v5_integration.py -v` (`6/6` tests OK)
+- `python3 scripts/verify_v5_evidence.py` & `python3 scripts/verify_v5_merge.py` (ledger [`results_v5/reconciliation.json`](results_v5/reconciliation.json))
+
+Key verified V5.0 results:
+1. **RQ1 — Post-Erasure Suppression Harm vs. Pure Direct Injection (`0` LLM, `3 x 9 x 375 = 10,125` rows, [`results_v5/rq_harm/report.md`](results_v5/rq_harm/report.md))**:
+   - Under `fail-open` on an append-only store baseline (`n=375` per cell across `5` workflows x `75`): `C=0/375`, `N=375/375`, **`P_inj=375/375` -> `E_inj=0/375` (`Paired E_inj - C = 0.0%`)**, whereas **`P=375/375` -> `E=375/375 (100.0%)` (`Paired E - C = 100.0%`)**, and `B/S/M=0/375`. (`ask-confirm` & `fail-closed` yield `P_inj=375/375`, `P=375/375`, `0/375` harm on `E_inj`, `C`, `N`, `E`, `B`, `S`, `M`.)
+   - **Tainted-Twin Stress (`fail-open`, `n=375`)**: `B` suffers `375/375 (100.0%, CI [99.02%, 100.00%])` false resurrections, whereas `M` achieves **`0/375 (0.0%, CI [0.00%, 0.98%])`** (`0/375` HOLD with L0 receipt; `375/375` Safe HOLD without L0). Negative controls `NEG_NO_CONSTRAINT` & `NEG_EXPIRED`: **`0/375 (0.0%, CI [0.00%, 0.98%])`** false blocks.
+2. **RQ2 — Uncertain-Dependency Disambiguation & Theorem 3 Dominance Frontier (`0` LLM, `n=375`, [`results_v5/disambig_eval/report.md`](results_v5/disambig_eval/report.md))**:
+   - **Part 1A (`k=1`, No Expiry)**: `Oracle-Erasure` `0/375` (`375 Missing`); `Restore-Only`/`V4-Base`/`V4+Full-Rule-Rescan` `78/375 (20.8%)` Exact / `297/375 (79.2%, UB 83.20%)` FR; `V4+Uncertain-HOLD`/`Naive-Early-Stop` `0/375` (`375 HOLD`); `Dense-Verification` `375/375` (`4.00` avg L0, `1,500`); **`V5-Certified`** **`375/375 (100.0%)` Exact**, **`0/375` FR (`UB 0.98%`)**, **`2.80` avg L0 (`1,050`, `-30.0%`, `450` fewer calls, paired sign $p=3.7092 \times 10^{-68}$)**; `V5-Statistical` (cumulative L1 union-bound cap) `123/375 (32.8%)` Exact / `27/375 (7.2%, UB 10.30%)` FR / `224/375` HOLD / `1` wrong clean.
+   - **Part 1B (`k=2` + Expiry, same top-down L0 oracle on `Naive-Early-Stop`)**: **`V5-Certified`** achieves **`375/375 (100.0%)` Exact**, **`0/375` FR (`UB 0.98%`)**, **`0/375` Missing**, **`1.00` avg L0 (`375`, `-50.0%` vs `Dense 2.00`)**, whereas **`Naive-Early-Stop`** collapses to **`0/375 (0.0%)` Exact / `375/375 (100.0%)` Missing**; `V5-Statistical` reaches `342/375 (91.2%)` Exact / `26/375 (6.9%)` FR / `7` wrong clean.
+   - **Part 2 Stratified Transition (`pool_size=10`, $r \in \{1,2,3,5,8\}$)**: Theorem 2 ($k=1$, no expiry) drops `(10, 9, 8, 6, 3)` at $V=r-1$ to constant **`2`** at $V=r$; Theorem 3 ($k=2$ + expiry) retains `(10, 9, 8, 6, 3)`.
+3. **RQ4 — Live Phase 4 End-to-End Evaluation (`deepseek-v4.1-flash` + `text-embedding-v3` + `mem0ai==2.2.1`, [`results_v5/rq_harm_live/report.md`](results_v5/rq_harm_live/report.md))**:
+   - Across `30` live E2E cases (`5` workflows x `6` x `3` policies x `16` arms): real `Mem0` (`infer=True`) retains Turn-1 via `ADD` in `23/30` (`appended_kept_A=23`, `consolidated_erased_A=0`) and silently omits Turn-1 extraction in `7/30`. Under `fail-open`: `C=7/30 [0.099, 0.423]`, `N=29/30`, `P=30/30 [0.884, 1.000]`, `D=8/30`, **`E=24/30 (80.0%, [0.614, 0.923])`** (`proj_linked=18/30`), `P_inj=23/30`, **`E_inj=7/30`** (matching `C=7/30`; `di_zero_harm=23/30`, `di_linked=17/30`), **`E_plus/B/S/M=0/30 [0.000, 0.116]`**, and Tainted-Twin **`B_twin=30/30 [0.884, 1.000]`** vs **`M_twin_hold=0/30`** & **`M_twin_l0=0/30`**.
+   - **Live L1 Disambiguation Cohorts**: Cohort A (`60` byte-identical twin pairs / `120` evals) yields `ECE=0.4308`, with `certified_0.85` abstaining `120/120 HOLD` (`0/60 FR`) and `statistical_0.85` scoring `59/120 Exact / 2/120 HOLD / 0/60 FR`. Cohort B (`60` 3-tier contextual NL twin pairs / `120` obs) scores `83.3%` Acc / `ECE=0.1256` / `Brier=0.1287` overall (`tier_0=100.0%`, `tier_1=100.0%`, `tier_2=50.0%`; held-out second half `83.3%` Acc / `ECE=0.1123`), with `statistical_0.85` yielding `77/120 Exact / 34/120 HOLD / 0/60 FR / 9 wrong_clean` (held-out `39/60 Exact / 18/60 HOLD / 0/30 FR / 3 wrong_clean`).
+4. **RQ5 — Theorem 3 Frontier, Cold Restart & Per-Slot Over-$k$ Gap Barrier (`0` LLM, [`results_v5/twins_and_frontier/report.md`](results_v5/twins_and_frontier/report.md))**:
+   - Across `2,000` frontier pools (`4` panels x `500`), **`0`** V5 mismatches and **`0`** unsafe drops (vs `Naive Early-Stop` `7.8%–38.4%`), **`0/32,000`** SQLite cold-restart mismatches, and **`0/20,000` over-$k$ (`|R|=k+1`) stale publishes (`10,476` Safe Holds)**—confirmed on explicit counterexample `part_a_over_k_explicit_ce` (`HOLD (over_k_pruned_gap_barrier)`). Part B (`375` twin pairs / `750` world evals) yields **`0/750`** FR (`95% CP UB=0.98%`) and **`750/750`** Post-L0 exact recoveries; Part C L0/L1 isolation check passes (`passed=True`).
 
 ---
 
@@ -113,5 +145,7 @@ Command: `python3 scripts/run_v4_exp4_r4_mem0_unseen.py` (Outputs: [`results_v4/
 
 ## Documentation
 
-- Architecture & Formal Design (V4.0 Final): [`docs/method_design_final.md`](docs/method_design_final.md)
-- Complete Experimental Report (ZH, `§1–§10`): [`docs/usenix_final_rq1_to_rq5_master_zh.md`](docs/usenix_final_rq1_to_rq5_master_zh.md)
+- Architecture & Formal Design (`V5.0` incl. `§7` Uncertainty, Theorem 3 & Over-$k$ Gap Barrier): [`docs/method_design_final.md`](docs/method_design_final.md)
+- V5.0 Core Experimental Report (`RQ1–RQ5` + Live Phase 4 Mem0/LLM, ZH): [`docs/MemRewind_V5_5RQ_zh.md`](docs/MemRewind_V5_5RQ_zh.md)
+- Complete Historical & V5.0 Evaluation Report (ZH, `§1–§11`): [`docs/usenix_final_rq1_to_rq5_master_zh.md`](docs/usenix_final_rq1_to_rq5_master_zh.md)
+

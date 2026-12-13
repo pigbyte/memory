@@ -19,6 +19,12 @@ def overwrite_store(pool, invalid):
     return None if record is None or record.cand_id in invalid else record
 
 
+def append_only_store(pool, invalid):
+    # Separate memory entries coexist without overwriting the original record.
+    return max((c for c in pool if c.cand_id not in invalid),
+               key=lambda c: c.rank_key, default=None)
+
+
 def restore(pool, revoked):
     return max((c for c in pool if c.interval.source_id not in revoked),
                key=lambda c: c.rank_key, default=None)

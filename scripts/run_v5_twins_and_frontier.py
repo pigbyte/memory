@@ -95,6 +95,9 @@ def run_part_a_frontier_check(n_random_pools: int, rng: random.Random) -> Dict[s
         unsafe_drops = 0
         naive_unsafe_drops = 0
         cold_restart_mismatches = restart_checks = 0
+        over_k_checks = 0
+        over_k_holds = 0
+        over_k_stale_publishes = 0
 
         for idx in range(n_random_pools):
             pool: List[UncertainCandidate] = []
@@ -160,6 +163,52 @@ def run_part_a_frontier_check(n_random_pools: int, rng: random.Random) -> Dict[s
                             cold_restart_mismatches += 1
                             break
 
+                    # Over-k safety check (|R| = k + 1) after pruning and SQLite cold restart
+                    per_cand_choices: List[List[FrozenSet[str]]] = []
+                    for c in pool:
+                        extra = sorted(c.interval.may_deps - c.interval.must_deps)
+                        choices = []
+                        for rr in range(len(extra) + 1):
+                            for comb in itertools.combinations(extra, rr):
+                                choices.append(c.interval.must_deps | frozenset(comb))
+                        per_cand_choices.append(choices)
+                    all_realizations = list(itertools.product(*per_cand_choices))
+
+                    for r_over in itertools.combinations(sources, k + 1):
+                        r_over_set = frozenset(r_over)
+                        mgr_over = UncertainSlotManager(
+                            k_order=loaded.k_order,
+                            mode=loaded.mode,
+                            statistical_confidence_threshold=loaded.statistical_confidence_threshold,
+                        )
+                        mgr_over.revoked_sources = set(loaded.revoked_sources)
+                        mgr_over.slots = {
+                            k2: [UncertainCandidate.from_dict(c.to_dict()) for c in v2]
+                            for k2, v2 in loaded.slots.items()
+                        }
+                        mgr_over.slot_consumed_rev = {
+                            k2: set(v2) for k2, v2 in loaded.slot_consumed_rev.items()
+                        }
+                        mgr_over.slot_pruned_max_rank = dict(loaded.slot_pruned_max_rank)
+                        mgr_over.retract(r_over_set)
+                        for t in t_pts:
+                            over_k_checks += 1
+                            mgr_over.current_clock = t
+                            res_over = mgr_over.resolve(("e", "a"))
+                            if res_over.status == "HOLD":
+                                over_k_holds += 1
+                                continue
+                            pred_id = res_over.winner.cand_id if res_over.winner else None
+                            for realization in all_realizations:
+                                true_id = None
+                                for cand, true_deps in zip(pool, realization):
+                                    if cand.interval.is_time_alive(t) and not (true_deps & r_over_set):
+                                        true_id = cand.cand_id
+                                        break
+                                if true_id != pred_id:
+                                    over_k_stale_publishes += 1
+                                    break
+
         results[name] = {
             "pools_checked": n_random_pools,
             "restart_query_checks": restart_checks,
@@ -168,9 +217,80 @@ def run_part_a_frontier_check(n_random_pools: int, rng: random.Random) -> Dict[s
             "naive_early_stop_unsafe_drops": naive_unsafe_drops,
             "naive_unsafe_rate": round(naive_unsafe_drops / n_random_pools, 4),
             "sqlite_cold_restart_mismatches": cold_restart_mismatches,
+            "over_k_checks": over_k_checks,
+            "over_k_holds": over_k_holds,
+            "over_k_stale_publishes": over_k_stale_publishes,
         }
 
-    return results
+    # Explicit concrete Counterexample: over-k pruning + SQLite cold restart without vs with gap barrier
+    ce_mgr = UncertainSlotManager(k_order=1, mode="certified")
+    for cid, src, prio, seq in [
+        ("c_top", "S1", 10, 1),
+        ("c_mid", "S2", 8, 2),
+        ("c_pruned", "S3", 6, 3),
+    ]:
+        ce_mgr.add_candidate(
+            UncertainCandidate(
+                cand_id=cid,
+                entity="ce_ent",
+                attr="ce_attr",
+                value=f"VAL_{cid}",
+                priority=prio,
+                seq=seq,
+                interval=ProvenanceInterval(
+                    source_id=src,
+                    must_deps=frozenset({src}),
+                    may_deps=frozenset({src}),
+                    evidence_tier="L0_VERIFIED",
+                ),
+            )
+        )
+    ce_mgr.prune_slot(("ce_ent", "ce_attr"))
+    # Simulate a lower-rank candidate added after pruning; without barrier, over-k would stale-publish it
+    ce_mgr.add_candidate(
+        UncertainCandidate(
+            cand_id="c_stale_low",
+            entity="ce_ent",
+            attr="ce_attr",
+            value="STALE_LOW",
+            priority=4,
+            seq=4,
+            interval=ProvenanceInterval(
+                source_id="S4",
+                must_deps=frozenset({"S4"}),
+                may_deps=frozenset({"S4"}),
+                evidence_tier="L0_VERIFIED",
+            ),
+        )
+    )
+    with tempfile.NamedTemporaryFile(suffix=".sqlite") as tf:
+        ce_mgr.save_sqlite(tf.name)
+        ce_loaded = UncertainSlotManager.load_sqlite(tf.name)
+        ce_loaded.retract({"S1", "S2"})
+        res_without_barrier = resolve_under_interval(
+            ce_loaded.slots[("ce_ent", "ce_attr")],
+            ce_loaded.revoked_sources,
+            now_step=0,
+            over_k_budget=False,
+        )
+        res_with_barrier = ce_loaded.resolve(("ce_ent", "ce_attr"))
+    over_k_ce = {
+        "without_barrier_status": res_without_barrier.status,
+        "without_barrier_winner": (
+            res_without_barrier.winner.cand_id if res_without_barrier.winner else None
+        ),
+        "with_barrier_status": res_with_barrier.status,
+        "with_barrier_reason": res_with_barrier.reason,
+        "barrier_prevented_stale_publish": (
+            res_without_barrier.status == "CERTIFIED"
+            and res_without_barrier.winner is not None
+            and res_without_barrier.winner.cand_id == "c_stale_low"
+            and res_with_barrier.status == "HOLD"
+            and res_with_barrier.reason == "over_k_pruned_gap_barrier"
+        ),
+    }
+
+    return results, over_k_ce
 
 
 def run_part_b_three_class_twins(n_twins: int, rng: random.Random) -> Dict[str, Any]:
@@ -410,13 +530,14 @@ def main() -> None:
     args = parser.parse_args()
 
     rng = random.Random(args.seed)
-    part_a = run_part_a_frontier_check(args.n_pools, rng)
+    part_a, over_k_ce = run_part_a_frontier_check(args.n_pools, rng)
     part_b = run_part_b_three_class_twins(args.n_twins, rng)
     part_c = run_part_c_l0_l1_boundary_check()
 
     payload = {
         "config": {"n_pools": args.n_pools, "n_twins": args.n_twins, "seed": args.seed},
         "part_a_theorem3_frontier": part_a,
+        "part_a_over_k_explicit_ce": over_k_ce,
         "part_b_three_class_twins": part_b,
         "part_c_l0_l1_boundary": part_c,
     }
@@ -432,17 +553,24 @@ def main() -> None:
         "",
         "## Part A: Theorem 3 Interval Dominance Frontier Differential Check",
         "",
-        "| Panel | Pools Checked | V5 Exact Mismatches | V5 Unsafe Drops | Naive Early-Stop Unsafe Drops | SQLite Cold-Restart Mismatches |",
-        "|---|---:|---:|---:|---:|---:|",
+        "| Panel | Pools Checked | V5 Exact Mismatches | V5 Unsafe Drops | Naive Early-Stop Unsafe Drops | SQLite Cold-Restart Mismatches | Over-k (`|R|=k+1`) Stale Publishes (HOLDs / Checks) |",
+        "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for name, r in part_a.items():
         lines.append(
             f"| `{name}` | {r['pools_checked']} | **{r['v5_exact_mismatches']}** | "
             f"**{r['v5_unsafe_drops']}** | {r['naive_early_stop_unsafe_drops']} ({r['naive_unsafe_rate']*100:.1f}%) | "
-            f"**{r['sqlite_cold_restart_mismatches']}** |"
+            f"**{r['sqlite_cold_restart_mismatches']}** | "
+            f"**{r['over_k_stale_publishes']}** ({r['over_k_holds']}/{r['over_k_checks']}) |"
         )
 
+    ce_info = over_k_ce
     lines += [
+        "",
+        "### Explicit Over-k Gap-Barrier Counterexample (`k=1`, `R={S1, S2}` after SQLite Cold Restart)",
+        "",
+        f"- Without `pruned_max_rank` gap barrier: `{ce_info['without_barrier_status']}` (`winner={ce_info['without_barrier_winner']}` — stale publish!)",
+        f"- With `pruned_max_rank` gap barrier: **`{ce_info['with_barrier_status']}`** (`reason={ce_info['with_barrier_reason']}`)",
         "",
         "## Part B: Theorem 1 — 3-Class Indistinguishable Twin Pairs (Certified Mode)",
         "",
@@ -468,10 +596,12 @@ def main() -> None:
 
     (out_dir / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
+    assert over_k_ce["barrier_prevented_stale_publish"] is True, "Over-k gap barrier CE failed"
     for name, r in part_a.items():
         assert r["v5_exact_mismatches"] == 0, f"Part A mismatch in {name}"
         assert r["v5_unsafe_drops"] == 0, f"Part A unsafe drop in {name}"
         assert r["sqlite_cold_restart_mismatches"] == 0, f"Cold restart mismatch in {name}"
+        assert r["over_k_stale_publishes"] == 0, f"Over-k stale publish in {name}"
     assert part_b["TOTAL"]["false_resurrection_pre_l0"] == 0
     assert part_b["TOTAL"]["false_resurrection_post_l0"] == 0
     assert part_b["TOTAL"]["unsafe_pruning"] == 0

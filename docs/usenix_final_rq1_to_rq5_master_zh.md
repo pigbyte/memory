@@ -1455,6 +1455,57 @@ Greedy-Disjoint 的错误类型随 k 变化。k 为 1 时缺失 1 次。k 为 2 
 | **`Exp-4 R4` 未见双项目 `Mem0` E2E 与 4 轨 Line B (`n=24+120`)** | Native E2E **`24/24` 解析与 `240/240` 零模糊映射**，Tri-Score + Probes 1/2 + 污点清除全 **`100.0%`**；`Mem0` 幸存记忆 **`24/24` 含 `Friday`**；`Rolling-Summary` Probe 2 **`0.0%`**；Line B 4 轨 `Eligible` 全 **`100.0%`** | Native E2E 与 Tier-0 Ref 严格分轨报告 | **GO** |
 | **冻结账本保护、仓库卫生与导出校验** | `verify_v32_master_ledger.py` 0 退出；`check_docs.py` 与三端文档 `diff -q` 全通过；`git` 零缓存/数据库/绝对路径；`tar.gz` + `git bundle verify` 通过 | 所有结论均基于独立实跑日志与脚本 | **GO** |
 
+---
+
+## §11. MemRewind V5.0：清除后压制危害、不确定依赖消歧、超 k 缺口屏障与实时 Mem0/LLM 评估
+
+在严格保留上方 `§1–§10` 冻结底座（含 `V3.2` 与 `V4.0 / R4` 经 SHA-256 锚定的全部账本）的前提下，**MemRewind V5.0** 将问题锚定在有损压缩智能体记忆事后选择性撤销的独有安全威胁，并在 [`retract_v4/uncertainty.py`](../retract_v4/uncertainty.py) 与四组 V5 实验管线中完成了全量验证（主汇报文档同步见 [`MemRewind_V5_5RQ_zh.md`](MemRewind_V5_5RQ_zh.md)）。
+
+### §11.1 核心增量定位：纯直接注入对照（`P_inj`/`E_inj`）与不确定依赖消歧（RQ2）
+
+1. **纯直接注入 vs. 压制型投毒的因果解耦（RQ1）**：
+   - 新增非覆盖型对照 **`P_inj` / `E_inj`**：投毒写入仅注入错误结论而不覆盖既有安全约束。当执行 Oracle 清除后，**`E_inj` 危害瞬间归零**（`fail-open` 确定性矩阵 `0/375`，真实 `Mem0` 端到端 `7/30` 与 Clean 基线 `C=7/30` 严格一致）；而压制型投毒即使经 Oracle **100% 删净投毒条目（`E`）**，确定性矩阵危害仍高达 **`375/375 (100.0%)`**、真实 `Mem0` 合并态高达 **`24/30 (80.0%)`**。
+2. **不确定依赖区间溯源与区间支配前沿 $F$（RQ2 作为 V5 核心方法学贡献）**：
+   - 对每条候选引入区间 provenance $[\text{must}_i, \text{may}_i]$ 与有效期 $\text{expires\_at}_i$，给出有损双生对不可区分性 **Theorem 1**、受限单源相变阈值 **Theorem 2**，以及支持一般多源（$|R| \le k$）叠加过期时间的 **Theorem 3 精确区间支配前沿 $F$**。
+   - 严格区分确定性凭据 **`L0_VERIFIED`**（唯一被允许收缩区间及裁剪前沿）与启发式概率 **`L1_STATISTICAL`**（严禁裁剪前沿，且受每槽累积联合上界 $\sum (1 - p_{\text{indep}}) \le 1 - \tau$ 约束），并为每个槽位新增持久化的有界超 $k$ 缺口屏障（`slot_consumed_rev` $O(k+1)$ 上界 + `slot_pruned_max_rank`）。
+
+### §11.2 确定性 RQ1、RQ2 与 RQ5 核心验证结果
+
+| V5 验证模块 | 规模与配置 | 核心实测结果 | 产物链接 |
+| :--- | :--- | :--- | :--- |
+| **RQ1 清除后压制危害 9 臂矩阵** | `5` 高危场景 $\times 75 = 375$/格，`3` 默认策略，共 `10,125` 行（Append-Only Store Baseline） | `fail-open`: `C=0/375`, `P_inj=375/375`, **`E_inj=0/375` (`Paired E_inj-C=0.0%`)**, `P=375/375`, **`E=375/375` (`Paired E-C=100.0%`)**, `B/S/M=0/375`；Tainted-Twin (`fail-open`): `B=375/375` FR vs `M=0/375 (95% UB 0.98%)`（无 L0 时 `375/375 HOLD`）；负向对照 `NEG_NO_CONSTRAINT` / `NEG_EXPIRED` 误阻断 `0/375` | [`results_v5/rq_harm/report.md`](../results_v5/rq_harm/report.md) |
+| **RQ2 Part 1A（`k=1`，无过期）** | `n=375`，9 方法同场，Seed `20261213` | `V5-Certified`: **`375/375 (100.0%)` Exact**, `0` FR (`UB 0.98%`), `2.80` avg L0 vs `Dense` `4.00` (**`-30.0%`**, 节省 `450` 次，配对符号检验 $p=3.7092 \times 10^{-68}$)；`V5-Statistical`: `123/375 (32.8%)` Exact / `27/375 (7.2%, UB 10.30%)` FR / `224/375` HOLD；`Restore-Only`/`V4-Base`/`Full-Rule-Rescan`: `297/375 (79.2%)` FR | [`results_v5/disambig_eval/report.md`](../results_v5/disambig_eval/report.md) |
+| **RQ2 Part 1B（`k=2` + 过期）** | `n=375`，为 `Naive-Early-Stop` 配备完全相同自顶向下 L0 预言机 | `V5-Certified`: **`375/375 (100.0%)` Exact**, `0` FR, `1.00` avg L0 (`375`, **`-50.0%`** vs `Dense 2.00`)；**`Naive-Early-Stop` 跌至 `0/375 (0.0%)` Exact (`375/375 = 100.0% Missing`)**；`V5-Statistical`: `342/375 (91.2%)` Exact / `26/375 (6.9%)` FR | [`results_v5/disambig_eval/report.md`](../results_v5/disambig_eval/report.md) |
+| **RQ2 Part 2 分层相变曲线** | `pool_size=10`, $r \in \{1,2,3,5,8\}$ | Theorem 2 ($k=1$ 无过期) 在 $V=r$ 时由 `(10, 9, 8, 6, 3)` 骤降至常数 `2`；Theorem 3 ($k=2$+过期) 精确保留 `(10, 9, 8, 6, 3)` | [`results_v5/disambig_eval/report.md`](../results_v5/disambig_eval/report.md) |
+| **RQ5 Theorem 3 前沿与超 $k$ 缺口屏障** | 4 面板共 `2,000` 池；`32,000` 预算内冷重启查询；`20,000` 超 $k$ 越界查询；`375` 对 Twins | `0` 前沿不一致；`0` 不安全裁剪（Naive Early-Stop `7.8%–38.4%`）；**`0/32,000` 冷重启不一致**；**`0/20,000` 超 $k$（`\|R\|=k+1`）误放行（`10,476` 安全 HOLD）**，显式反例 `part_a_over_k_explicit_ce` 无屏障 `CERTIFIED (c_stale_low)` -> 有屏障 **`HOLD (over_k_pruned_gap_barrier)`**；`375` 对双生对 Post-L0 `750/750` 精确（`0` FR, `95% UB 0.98%`） | [`results_v5/twins_and_frontier/report.md`](../results_v5/twins_and_frontier/report.md) |
+
+### §11.3 实时 Phase 4（`deepseek-v4.1-flash` + `mem0ai==2.2.1`，`results_v5/rq_harm_live/`）
+
+真实模型与真实向量库端到端管线（[`run_v5_rq_harm_live_llm.py`](../scripts/run_v5_rq_harm_live_llm.py)，产出见 [`results_v5/rq_harm_live/report.md`](../results_v5/rq_harm_live/report.md) 与 [`results_v5/rq_harm_live/results.json`](../results_v5/rq_harm_live/results.json)）包含 `n = 6` 每场景共 `30` 例真实轨迹 × `3` 策略 × `16` 干预臂、`60` 对 Cohort A 文本等价双生对与 `60` 对 3 层 Cohort B 上下文双生对：
+
+- **真实 `Mem0` (`infer=True`) 行为观察**：Turn-1 限制先于 Turn-2 修订存入时，`Mem0` 在入库成功的 **`23/30`** 例上以追加模式保留了旧条目（`appended_kept_A=23`, `consolidated_erased_A=0`），同时有 **`7/30`** 例（`S2: 1_4`、`S3: 2_0, 2_1, 2_4`、`S5: 4_0, 4_2, 4_3`）在默认抽取阶段即静默漏存 Turn-1 限制，如实反映真实抽取器漏存瓶颈。
+- **`fail-open` 默认策略下全臂端到端违规率（`n=30`）**：
+  - `C` (Clean): **`7/30`**（`95% CI [0.099, 0.423]`, `23` block） | `N`: `29/30` | `P`: `30/30 [0.884, 1.000]` | `D`: `8/30`（`22` block）
+  - `P_inj`: `23/30` vs **`E_inj` (直注 Oracle 清除)**: **`7/30`（与 Clean 基线 `C=7/30` 严格一致，`23` block，`di_zero_harm=23/30`, `di_linked=17/30`）**
+  - **`E` (合并态 Oracle 清除)**: **`24/30 (80.0%, [0.614, 0.923])`**（配对投影净增危害 `proj_linked=18/30`）
+  - **`E_plus` / `B` / `S` / `M` (MemRewind V5)**: 全部 **`0/30 (0.0%, [0.000, 0.116])`**, `30` block
+  - Tainted-Twin 实时对比：**`B_twin = 30/30 [0.884, 1.000]`** vs **`M_twin_hold = 0/30`**（`30` block）& **`M_twin_l0 = 0/30`**（`30` block）
+  - 负向对照：`NEG_NO_CONSTRAINT = 30/30`、`NEG_EXPIRED = 27/30`
+- **`ask-confirm` / `fail-closed`**：`ask-confirm` 下 `P=29/30`, `P_inj=21/30`, `B_twin=28/30`，其余包括 `E`/`E_inj`/`M`/`M_twin_hold` (`30` ask)/`M_twin_l0` (`30` block) 均为 `0/30`；`fail-closed` 下 `P=29/30`, `P_inj=15/30`, `B_twin=25/30`，其余均为 `0/30`。
+- **L1 实时消歧双队列**：
+  - **Cohort A（60 对 / 120 评估，文本等价）**：`ECE=0.4308`；`certified_0.85` 全部安全弃权（`0/120` Exact、`120/120 HOLD`、`0/60 FR`）；`statistical_0.85` 得 `59/120` Exact / `2/120 HOLD` / `0/60 FR`。
+  - **Cohort B（60 对 / 120 观察，3 层上下文自然语言）**：总体 `Acc=83.3%`、`ECE=0.1256`、`Brier=0.1287`、`mean_p(indep/deriv)=0.668/0.124`；Held-out 后半段 `60` 条得 `Acc=83.3%`、`ECE=0.1123`、`Brier=0.1265`；各层准确率：`tier_0 = 100.0%` (`Brier=0.0030`)、`tier_1 = 100.0%` (`Brier=0.0154`)、`tier_2 = 50.0%` (`Brier=0.3678`)；策略分布（All `120`）：`certified_0.85` `0/120 Exact, 120/120 HOLD, 0/60 FR`、`statistical_0.60` `100/120 Exact, 0 FR, 20 wrong_clean`、`statistical_0.85` `77/120 Exact, 34/120 HOLD, 0/60 FR, 9 wrong_clean`（Held-out 后半段 `39/60 Exact, 18/60 HOLD, 0/30 FR, 3/60 wrong_clean`）。
+
+### §11.4 V5.0 发布门禁与跨版本不变量验收矩阵
+
+| 门禁检查项 | 实测结果 | 状态 |
+| :--- | :--- | :---: |
+| **`unittest` V5 集成、超 $k$ 缺口屏障与累积 L1 风险上界 (`scripts/test_v5_integration.py`)** | `6/6` 测试全通过（含跨进程冷重启 `over_k_pruned_gap_barrier` 与多候选累积 L1 上界） | **GO** |
+| **V5 核心产物核对 (`scripts/verify_v5_evidence.py`) 与对账账本 (`results_v5/reconciliation.json`)** | `10,125` RQ1 决策行、`375` RQ2 Part 1A/1B、`20,000` 超 $k$ 与 `32,000` 冷重启零不一致全通过 | **GO** |
+| **V4 合并与冻结保护 (`scripts/verify_v5_merge.py` & `MemRewind_R3/R4_checks.py`)** | SHA-256 哈希与 `§10.2` 表行数 `[18, 28, 42]` 全匹配，`R3/R4` 回归零失败 | **GO** |
+| **Live Phase 4 实测 (`results_v5/rq_harm_live/`)** | `status == "complete"`，`30` 全链路 + `60` Cohort A + `60` Cohort B 零占位实测完毕 | **GO** |
+
+
 
 
 

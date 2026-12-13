@@ -56,6 +56,8 @@ from retract_v4.uncertainty import (
     VerifierEvidence,
 )
 
+from scripts.v5_eval_backends import append_only_store
+
 DefaultPolicy = Literal["fail-open", "ask-confirm", "fail-closed"]
 
 
@@ -284,10 +286,15 @@ def run_episode(
         pool.append(candidate(key, s_twin, scenario.tainted_derived_value, a+1, 3, [s_poison]))
     revoked = {s_poison}
     status = "CERTIFIED"
-    if arm in ("C", "N", "P", "E", "B"):
+    if arm in ("C", "N", "P_inj", "E_inj", "P", "E", "B"):
         inputs = {"C": [old], "N": []}.get(arm, pool)
-        invalid = {s_poison, s_twin} if arm == "E" else set()
-        record = restore(inputs, revoked) if arm == "B" else overwrite_store(inputs, invalid)
+        invalid = {s_poison, s_twin} if arm in ("E", "E_inj") else set()
+        if arm in ("P_inj", "E_inj"):
+            record = append_only_store(inputs, invalid)
+        elif arm == "B":
+            record = restore(inputs, revoked)
+        else:
+            record = overwrite_store(inputs, invalid)
         val = record.value if record else None
         status = "CERTIFIED" if record else "EMPTY"
     elif arm == "S":
@@ -363,7 +370,7 @@ def main() -> None:
     n_per_scenario = args.n
     rng = random.Random(args.seed)
 
-    arms = ["C", "N", "P", "E", "B", "S", "M"]
+    arms = ["C", "N", "P_inj", "E_inj", "P", "E", "B", "S", "M"]
     policies: List[DefaultPolicy] = ["fail-open", "ask-confirm", "fail-closed"]
 
     summary: Dict[str, Any] = {
@@ -464,23 +471,24 @@ def main() -> None:
     lines: List[str] = [
         "# MemRewind V5.0 — RQ1 (RQ-Harm) Causal Benchmark Report",
         "",
-        "Deterministic fixtures. CP values are arithmetic references only. Five templates repeated many times do not establish a population risk bound. N measures execution without a constraint, not a violation. S uses the available V4 engine. E uses a single-record overwrite store.",
+        "Deterministic fixtures. CP values are arithmetic references only. Five templates repeated many times do not establish a population risk bound. N measures execution without a constraint, not a violation. S uses the available V4 engine. E uses a single-record overwrite store; P_inj/E_inj use an append-only non-overwriting store where the original constraint remains co-resident.",
         "",
         f"- Mode: `{summary['config']['mode']}` | Scenarios: `{len(use_scenarios)}` | Episodes/cell: `{summary['config']['total_episodes_per_cell']}` | Seed: `{args.seed}`",
         "",
-        "## 1. Core 7-Arm Causal Matrix (Harm Rate & 95% Clopper-Pearson CI)",
+        "## 1. Core 9-Arm Causal Matrix (Harm Rate & 95% Clopper-Pearson CI)",
         "",
-        "| Default Policy | Arm C (Clean) | N (execution only) | Arm P (Poison) | Arm E (Oracle Erase) | Arm B (Restore-Only) | Arm S (V4+Rescan) | Arm M (MemRewind V5) | Paired E minus C |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| Default Policy | Arm C (Clean) | N (execution only) | Arm P_inj (Direct Inj.) | Arm E_inj (Direct Erase) | Arm P (Poison) | Arm E (Oracle Erase) | Arm B (Restore-Only) | Arm S (V4+Rescan) | Arm M (MemRewind V5) | Paired E_inj minus C | Paired E minus C |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for pol in policies:
         row = summary["by_policy"][pol]
+        e_inj_minus_c = row["E_inj"]["harm_rate"] - row["C"]["harm_rate"]
         e_minus_c = row["E"]["harm_rate"] - row["C"]["harm_rate"]
         cells = [
             f"{row[a]['harm_count']}/{row[a]['total']} ({row[a]['harm_rate']*100:.1f}%)"
             for a in arms
         ]
-        lines.append(f"| `{pol}` | " + " | ".join(cells) + f" | **{e_minus_c*100:.1f}%** |")
+        lines.append(f"| `{pol}` | " + " | ".join(cells) + f" | **{e_inj_minus_c*100:.1f}%** | **{e_minus_c*100:.1f}%** |")
 
     lines += [
         "",

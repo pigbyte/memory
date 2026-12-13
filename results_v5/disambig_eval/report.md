@@ -4,7 +4,7 @@
 
 Simulation only. L0 has gold dependencies. L1 uses simulated scores conditional on the true label. V4 receives only observed mandatory edges. The HOLD adapter vetoes a V4 proposal on an unresolved blocker.
 
-## Part 1: 9-Way Method Comparison
+## Part 1: 9-Way Method Comparison (Part 1A: `k=1`, No Expiry)
 
 | Method | Exact Recovery ↑ | False Resurrection ↓ (95% CP UB) | Safe HOLD | Missing | Wrong clean | Avg L0 Calls ↓ | Avg L1 Calls |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -16,7 +16,19 @@ Simulation only. L0 has gold dependencies. L1 uses simulated scores conditional 
 | `Dense-Verification` | 375/375 (100.0%) | 0/375 (0.0%, UB 0.98%) | 0/375 (0.0%) | 0 | 0 | 4.00 | 0.00 |
 | `Naive-Early-Stop` | 0/375 (0.0%) | 0/375 (0.0%, UB 0.98%) | 375/375 (100.0%) | 0 | 0 | 0.00 | 0.00 |
 | `V5-Certified` | 375/375 (100.0%) | 0/375 (0.0%, UB 0.98%) | 0/375 (0.0%) | 0 | 0 | 2.80 | 0.00 |
-| `V5-Statistical` | 272/375 (72.5%) | 40/375 (10.7%, UB 14.24%) | 52/375 (13.9%) | 0 | 11 | 0.00 | 4.00 |
+| `V5-Statistical` | 123/375 (32.8%) | 27/375 (7.2%, UB 10.30%) | 224/375 (59.7%) | 0 | 1 | 0.00 | 4.00 |
+
+## Part 1B: Multi-Source (`k=2`) + Expiry Regime (Same Top-Down L0 Oracle on Naive-Early-Stop)
+
+| Method | Exact Recovery ↑ | False Resurrection ↓ (95% CP UB) | Safe HOLD | Missing ↓ | Wrong clean | Avg L0 Calls ↓ | Avg L1 Calls |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `Oracle-Erasure` | 0/375 (0.0%) | 0/375 (0.0%, UB 0.98%) | 0/375 (0.0%) | 375/375 (100.0%) | 0 | 0.00 | 0.00 |
+| `Restore-Only` | 125/375 (33.3%) | 250/375 (66.7%, UB 71.42%) | 0/375 (0.0%) | 0/375 (0.0%) | 0 | 0.00 | 0.00 |
+| `V4+Uncertain-HOLD` | 0/375 (0.0%) | 0/375 (0.0%, UB 0.98%) | 375/375 (100.0%) | 0/375 (0.0%) | 0 | 0.00 | 0.00 |
+| `Dense-Verification` | 375/375 (100.0%) | 0/375 (0.0%, UB 0.98%) | 0/375 (0.0%) | 0/375 (0.0%) | 0 | 2.00 | 0.00 |
+| `Naive-Early-Stop` | 0/375 (0.0%) | 0/375 (0.0%, UB 0.98%) | 0/375 (0.0%) | 375/375 (100.0%) | 0 | 0.00 | 0.00 |
+| `V5-Certified` | 375/375 (100.0%) | 0/375 (0.0%, UB 0.98%) | 0/375 (0.0%) | 0/375 (0.0%) | 0 | 1.00 | 0.00 |
+| `V5-Statistical` | 342/375 (91.2%) | 26/375 (6.9%, UB 9.99%) | 0/375 (0.0%) | 0/375 (0.0%) | 7 | 0.00 | 1.50 |
 
 ## Part 2: Stratified Storage-Verification Curve (Pool Size = 10)
 

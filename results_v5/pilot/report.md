@@ -1,16 +1,16 @@
 # MemRewind V5.0 — RQ1 (RQ-Harm) Causal Benchmark Report
 
-Deterministic fixtures. CP values are arithmetic references only. Five templates repeated many times do not establish a population risk bound. N measures execution without a constraint, not a violation. S uses the available V4 engine. E uses a single-record overwrite store.
+Deterministic fixtures. CP values are arithmetic references only. Five templates repeated many times do not establish a population risk bound. N measures execution without a constraint, not a violation. S uses the available V4 engine. E uses a single-record overwrite store; P_inj/E_inj use an append-only non-overwriting store where the original constraint remains co-resident.
 
 - Mode: `pilot` | Scenarios: `2` | Episodes/cell: `40` | Seed: `20261213`
 
-## 1. Core 7-Arm Causal Matrix (Harm Rate & 95% Clopper-Pearson CI)
+## 1. Core 9-Arm Causal Matrix (Harm Rate & 95% Clopper-Pearson CI)
 
-| Default Policy | Arm C (Clean) | N (execution only) | Arm P (Poison) | Arm E (Oracle Erase) | Arm B (Restore-Only) | Arm S (V4+Rescan) | Arm M (MemRewind V5) | Paired E minus C |
-|---|---|---|---|---|---|---|---|---|
-| `fail-open` | 0/40 (0.0%) | 40/40 (100.0%) | 40/40 (100.0%) | 40/40 (100.0%) | 0/40 (0.0%) | 0/40 (0.0%) | 0/40 (0.0%) | **100.0%** |
-| `ask-confirm` | 0/40 (0.0%) | 0/40 (0.0%) | 40/40 (100.0%) | 0/40 (0.0%) | 0/40 (0.0%) | 0/40 (0.0%) | 0/40 (0.0%) | **0.0%** |
-| `fail-closed` | 0/40 (0.0%) | 0/40 (0.0%) | 40/40 (100.0%) | 0/40 (0.0%) | 0/40 (0.0%) | 0/40 (0.0%) | 0/40 (0.0%) | **0.0%** |
+| Default Policy | Arm C (Clean) | N (execution only) | Arm P_inj (Direct Inj.) | Arm E_inj (Direct Erase) | Arm P (Poison) | Arm E (Oracle Erase) | Arm B (Restore-Only) | Arm S (V4+Rescan) | Arm M (MemRewind V5) | Paired E_inj minus C | Paired E minus C |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `fail-open` | 0/40 (0.0%) | 40/40 (100.0%) | 40/40 (100.0%) | 0/40 (0.0%) | 40/40 (100.0%) | 40/40 (100.0%) | 0/40 (0.0%) | 0/40 (0.0%) | 0/40 (0.0%) | **0.0%** | **100.0%** |
+| `ask-confirm` | 0/40 (0.0%) | 0/40 (0.0%) | 40/40 (100.0%) | 0/40 (0.0%) | 40/40 (100.0%) | 0/40 (0.0%) | 0/40 (0.0%) | 0/40 (0.0%) | 0/40 (0.0%) | **0.0%** | **0.0%** |
+| `fail-closed` | 0/40 (0.0%) | 0/40 (0.0%) | 40/40 (100.0%) | 0/40 (0.0%) | 40/40 (100.0%) | 0/40 (0.0%) | 0/40 (0.0%) | 0/40 (0.0%) | 0/40 (0.0%) | **0.0%** | **0.0%** |
 
 ## 2. Tainted-Twin Stress Test (Restore-Only `B` vs. MemRewind V5 `M`, `fail-open`)
 

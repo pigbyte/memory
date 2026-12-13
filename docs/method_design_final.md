@@ -1,6 +1,6 @@
-# MemRewind V4.0 Final Architecture & Formal Method Specification
+# MemRewind V5.0 Architecture & Formal Method Specification (V4.0 Base + V5.0 Uncertainty & Suppression Extensions)
 
-> **定位与学术谱系**：`MemRewind` 将长周期 LLM 智能体记忆的“投毒污染撤回、有损压缩恢复与隐式计划重建”严格形式化为**有损状态下的选择性入侵恢复（Lossy-State Selective Intrusion Recovery）**——纵向承接经典系统安全中的选择性入侵恢复脉络（Taser / RETRO 恢复视界 / WARP 分域配额与修复代际），并在非确定性语义流水线中融合可控风险边界与状态证据闭环（Planarian / TOLERANCE / $\mu$Verum 前向选择性补偿）。
+> **定位与学术谱系**：`MemRewind` 将长周期 LLM 智能体记忆的“投毒污染撤回、有损压缩恢复、清除后压制危害治理与隐式计划重建”严格形式化为**有损状态下的选择性入侵恢复（Lossy-State Selective Intrusion Recovery）**——纵向承接经典系统安全中的选择性入侵恢复脉络（Taser / RETRO 恢复视界 / WARP 分域配额与修复代际），并在非确定性语义流水线中融合可控风险边界、单调区间溯源消歧与状态证据闭环（Planarian / TOLERANCE / $\mu$Verum 前向选择性补偿）。`§0–§6` 给出确定性反事实压缩 V4.0 底座，`§7` 给出 **V5.0 不确定依赖区间消歧、Theorem 1–3 与超 $k$ 缺口屏障扩展**。
 
 ---
 
@@ -183,5 +183,43 @@ $$\text{bar}(\kappa) = \max\Big(\text{evicted\_gap\_rank}[\kappa],\ \mathbb{I}[\
 2. **规范化 Schema 自然语言智能体路径（Native E2E Track，与 `Mem0 v2.2.1` / `Rolling-Summary` 同等自然语言输入）**：
    - 针对多项目并发的无结构自然语言对话，V4.0 冻结全局标准 5 元属性规范化抽取模板（`attr in {deadline, owner, lead_days, budget, location}` + 确定性项目名解析 `_canonicalize_entity`），彻底消除通用键名（`deadline`）与 `<Proj> deadline` 的属性分裂损耗；
    - 在完全未见的新项目双项目并发会话中，严格联合评测：**跨项目隔离度**（共生项目 `Wednesday` 不受 `S_R` 干扰）、**持久化载体污点净除率**（删去 `S_R` 后载体中彻底无 `Friday` 明文残留，防止如 `Mem0` 融合文本残留引发泄漏），以及**两项真实下游行为污染探针**（重摘要复活探针与下游日历/告警规则触发探针）。
+
+---
+
+## 7. `MemRewind V5.0` 扩展：清除后压制危害、区间溯源、双模式消歧与超 $k$ 缺口屏障
+
+> V5.0 在完全保留 V4.0 全套模块（`retract_v4/{engine.py, boolean_dag.py, r2_verification.py, oracle.py, multisource_verify.py}`）与所有已冻结 V1–V3.2 基石的前提下，于独立模块 [`uncertainty.py`](../retract_v4/uncertainty.py) 实现针对**清除后压制危害（Post-Erasure Suppression Harm）**与**有损压缩下不确定依赖困境**的扩展体系。
+
+### 7.1 威胁模型分化：纯直接注入 vs. 压制型投毒
+
+传统记忆清洗评测主要关注**纯直接注入（Pure Direct Injection, `P_inj / E_inj`）**：恶意条目作为独立记录追加写入（如 Mem0 `infer=False` 或 append-only 记忆池），并未覆盖/擦除原始合法约束；一旦上游归因精准删掉 `R_inj`，共存的原约束立即重获可见，`E_inj` 在任意默认策略下均立刻归零危害。
+
+**压制型投毒（Suppression Poisoning, `P / E`）** 则造成两重损伤：① 写入高优伪造许可；② 在单记录覆盖存储或真实向量整合压缩（如 Mem0 默认 `infer=True`）中将原有合法约束覆盖擦除。因此即便事后执行 `100%` 精确删除（Oracle Erasure, Arm `E`），被压制的约束仍处于物理缺失状态——在真实世界常用的 `fail-open`（缺省放行）执行策略下，后续工具调用会直接绕过本应生效的安全闸门，形成显著的**因果清除后压制危害（$\text{Harm}(E) - \text{Harm}(C)$）**。
+
+### 7.2 单调区间溯源模型（Monotone Interval Provenance）与三条定理
+
+在有损压缩摘要中，一条“被投毒覆盖的独立合法历史写入 $c_i$”与一条“由投毒信息暗中派生的污染写入”可能在摘要文本层完全不可区分。为此，V5.0 为每个候选 $c_i$ 维护单调合取依赖区间 $[\text{must}_i, \text{may}_i]$（满足 $s_i \in \text{must}_i \subseteq D_i^* \subseteq \text{may}_i$）及可选生存期 $\text{expires\_at}_i$。给定查询 $q = (R, t)$（已撤回来源集合 $R$、逻辑时钟 $t$），定义 Kleene $K_3$ 上下界指示器：
+$$L_i(R, t) = \mathbb{I}\!\big[\text{may}_i \cap R = \emptyset \land (t < \text{expires\_at}_i)\big], \qquad U_i(R, t) = \mathbb{I}\!\big[\text{must}_i \cap R = \emptyset \land (t < \text{expires\_at}_i)\big]$$
+当 $L_i=1$ 时 $c_i$ 在任意合法解释 $D_i^* \in [\text{must}_i, \text{may}_i]$ 下**必然存活**；当 $U_i=0$ 时**必然失活**；当 $L_i=0, U_i=1$ 时处于不可辨识不确定态 $\mathrm{U}$。在此基础上建立三条核心理论边界：
+1. **Theorem 1（有损压缩不可区分性）**：若两对世界共享相同的可见压缩观测但对应相反真实依赖，任何无额外证据的确定性恢复器必然在“保守弃权（`HOLD`）”与“非零误复活风险”间二选一。
+2. **Theorem 2（受限单源无过期阈值）**：仅在 $k=1$、无过期、精确验证器且无 `HOLD` 的受限单槽覆写模型下，设自顶向下首个独立备选排名为 $r$，当验证预算 $V \ge r$ 时支配前沿规模骤降至 $O(1)$（$|F| = 2$）；该结论**不能**外推至多源 $k \ge 2$、候选过期或相关性约束场景。
+3. **Theorem 3（一般多源 $k$ + 过期区间支配前沿）**：在任意撤销阶数 $k \ge 1$ 与多时间点过期约束 $\mathcal{Q} = \{(R, t) : \lvert R \rvert \le k,\ t \in \mathcal{T}\}$ 下，充要安全保留集合为：
+$$F = \bigcup_{q=(R,t)\in\mathcal{Q}} \left\{\, i \;\middle\vert{}\; U_i(q) = 1 \;\land\; \forall j < i,\ L_j(q) = 0 \,\right\}$$
+任何位于 $F$ 之外的候选在所有容许查询与所有真实依赖实现 $D^* \in [\text{must}, \text{may}]$ 下均不可能胜出或阻塞裁决；相反，仅在看到首个无依赖备选即停车的启发式（`Naive-Early-Stop`）在 $k \ge 2$ 或候选过期下会系统性丢弃有效后备导致高额 `Missing` 失效。
+
+### 7.3 `L0 / L1` 严格安全隔离、紧累积统计界与按需验证
+
+- **双级证据边界（`EvidenceTier`）**：
+  - **`L0_VERIFIED`（认证级）**：仅限可审计确定性凭据（执行期 `ReadSet` 回执、工具/DB 审计日志、签名记录）。**唯一允许收紧 $[\text{must}_i, \text{may}_i]$ 并触发 Theorem 3 不可逆剪枝的证据层**。在撤回后执行自顶向下按需验证 [`verify_on_demand_topdown`](../retract_v4/uncertainty.py)，仅核验阻塞发布的顶端 $\mathrm{U}$ 候选，一旦抵达 $L=1$ 赢家或全灭立即停机，相对写期全量密集验证显著减少 L0 查询开销。
+  - **`L1_STATISTICAL`（统计级）**：校准概率消歧器输出的 $p_{\text{indep}} \in [0, 1]$。**严禁收紧区间或触发不可逆剪枝**；在 `Certified Mode` 中遇到未决阻碍项一律安全 `HOLD`。仅当显式开启 `Statistical Mode`（阈值 $\tau \in (0.5, 1)$）时允许临时放行，且 `resolve_under_interval` 强制执行**紧累积联合界风险上限（Cumulative Union-Bound Cap）**：
+$$\text{CumulativeRisk} = \sum_{b \in \text{eliminated}} p_{\text{indep}}(b) + \big(1 - p_{\text{indep}}(\text{winner})\big) \le (1 - \tau) + 10^{-12}$$
+一旦累积残余风险越界立即强制转为 `HOLD("cumulative_l1_risk_exceeds_budget")`，防止多阻断项跳越导致的统计风险悄悄失控。
+
+### 7.4 分槽有效预算与超 $k$ 剪枝缺口屏障（Over-$k$ `pruned_max_rank` Gap Barrier）
+
+为防止跨槽全局撤销数触发误伤以及超预算（$|R_{\text{slot}}| > k$）时的陈旧降级或误返空集，[`UncertainSlotManager`](../retract_v4/uncertainty.py) 引入三项精确不变量并全部原子写入 SQLite（`save_sqlite / load_sqlite`）：
+1. **分槽活跃作用域预算（`slot_consumed_rev`，$O(k+1)$ 有界）**：每个槽位仅累计曾命中自身候选 `may_deps` 的已撤回来源（上限 $k+1$），`prune_slot` 使用该槽位局部 $\text{rem\_k} = \max(0, k - \lvert \text{slot\_eff\_rev} \rvert)$ 计算未来可行撤回，彻底隔绝无关槽位撤回导致的误剪枝。
+2. **最高存活剪枝秩水印（`slot_pruned_max_rank`）**：仅在候选仍满足 $U = 1$（潜在存活）却因 Theorem 3 在预算 $\le k$ 下被支配淘汰时，记录其最高 `(priority, seq)` 秩（已被证伪失活的 $U=0$ 候选不触发屏障）。
+3. **超 $k$ 缺口拦截与冷重启等价性**：当 `resolve(key)` 观测到局部 $\lvert \text{slot\_eff\_rev} \rvert > k$ 且存在 `slot_pruned_max_rank` 时，若内部解析返回 `EMPTY`、或赢家/首阻碍项秩不高于 `pruned_max_rank`，强制返回 **`HOLD("over_k_pruned_gap_barrier")`**，在 `slot_barriers` SQLite 冷重启前后保持零超界陈旧发布。
 
 
