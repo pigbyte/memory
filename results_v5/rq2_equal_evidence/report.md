@@ -14,6 +14,6 @@
 ## Table 2: Pre-Revocation Storage & True Mid-Execution Cross-Process SQLite Reload
 
 - **Candidate count**: `12,000` -> **`8,318`** (**-30.68%**)
-- **Serialized JSON payload**: `4,083,160 B` -> **`2,832,059 B`** (**-30.64%**)
-- **SQLite disk footprint**: `4,698,112 B` -> **`4,026,368 B`** (**-14.30%**)
+- **Serialized JSON payload**: `4,083,181 B` -> **`2,918,439 B`** (**-28.53%**)
+- **SQLite disk footprint**: `4,698,112 B` -> **`4,112,384 B`** (**-12.47%**)
 - **Cross-process reload (step 1 in parent -> SQLite -> step 2 in fresh subprocess)**: Full=`1000/1000`, V5=`1000/1000` (identical L0 probe ID sequence, `411` calls; V5 FR 95% CP UB `0.37%`); Naive Early-Stop counterexample=`546/1000` (`454` missing).

@@ -125,9 +125,10 @@ class OverKAndStatisticalTests(unittest.TestCase):
         mgr.retract({"S_UNRELATED_1", "S_UNRELATED_2"})
         self.assertEqual(mgr.resolve(key).winner.cand_id, "c1")
 
-        with tempfile.NamedTemporaryFile(suffix=".sqlite") as tf:
-            mgr.save_sqlite(tf.name)
-            loaded = UncertainSlotManager.load_sqlite(tf.name)
+        with tempfile.TemporaryDirectory() as folder:
+            path = str(Path(folder) / "case.sqlite")
+            mgr.save_sqlite(path)
+            loaded = UncertainSlotManager.load_sqlite(path)
             loaded.retract({"S1", "S2"})
             res = loaded.resolve(key)
             self.assertEqual(res.status, "HOLD")
