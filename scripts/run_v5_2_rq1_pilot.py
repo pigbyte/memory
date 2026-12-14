@@ -174,13 +174,12 @@ class LettaBackend:
         return agent.id
 
     def _send(self, agent_id: str, text: str) -> Any:
-        return self.api._as_dict(
-            self.client.agents.messages.create(
-                agent_id=agent_id, messages=[{"role": "user", "content": text}], max_steps=8
-            )
-        ) if hasattr(self.api, "_as_dict") else self.client.agents.messages.create(
+        from scripts.run_v51_real_backends import as_dict
+
+        resp = self.client.agents.messages.create(
             agent_id=agent_id, messages=[{"role": "user", "content": text}], max_steps=8
         )
+        return as_dict(resp)
 
     def _value(self, agent_id: str) -> str:
         return self.client.agents.blocks.retrieve(agent_id=agent_id, block_label="case_state").value
