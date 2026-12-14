@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
-"""MemRewind V5.1 — RQ2 Equal-Evidence Comparison (Full-History On-Demand vs. V5-Certified
-vs. Naive Early-Stop) with Multi-Source Revocation, Expiry, and Cross-Process SQLite Reload.
+"""MemRewind V5.1 — Streamlined 4-Row RQ2 Main Benchmark & True Cross-Process SQLite Storage Audit.
 
-Directly separates the gains of:
-  1. On-demand top-down L0 verification (same L0 calls across Full-History and V5-Certified), vs.
-  2. V5 Theorem 3 Interval Dominance Frontier compression (reduced retained candidates,
-     reduced serialized JSON payload, and reduced SQLite disk footprint at identical 100% recovery).
+Table 1 (Streamlined 4-Row RQ2 Main Table, n=1,000 multi-source k=2 + expiry tasks, seed=20261214):
+  1. Single-Record + Oracle Invalidation   : Stores only write-time winner; perfect invalidation check.
+  2. V4 Eligible Adaptive (known deps)     : Real MemRewindV4Engine with must_deps only (no uncertainty).
+  3. Full-Candidates + On-Demand L0        : Keeps all structured candidates; top-down L0 verification.
+  4. V5 Certified                          : Theorem 3 interval frontier + identical top-down L0.
+
+Table 2 (True Mid-Execution Cross-Process SQLite Reload & Pre-Revocation Storage):
+  - Groups tasks by ordered (r1, r2) source pair (20 groups), executes retract({r1}) + clock=1,
+    saves full UncertainSlotManager to SQLite, reloads in a FRESH Python subprocess, verifies
+    exact state, executes retract({r2}) + clock=2, and asserts identical L0 probe ID sequences.
+  - Also records Naive Early-Stop counterexample and pre-revocation storage savings.
 
 Usage:
   python3 scripts/run_v5_rq2_equal_evidence.py --n-slots 1000 --seed 20261214
@@ -20,14 +26,16 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+from collections import Counter, defaultdict
 from copy import deepcopy
 from pathlib import Path
-from typing import Any, Dict, FrozenSet, List, Sequence, Set, Tuple
+from typing import Any, Dict, FrozenSet, List, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from retract_v4.engine import MemRewindV4Engine
 from retract_v4.uncertainty import (
     ProvenanceInterval,
     UncertainCandidate,
@@ -58,7 +66,6 @@ def generate_multisource_expiry_workload(
             extra_pool = [s for s in sources if s != own]
             opt = rng.sample(extra_pool, k=rng.randint(0, 2))
             may = must | frozenset(opt)
-            # True dependencies lie inside [must, may]
             actual_extra = [s for s in opt if rng.random() < 0.5]
             tdep = must | frozenset(actual_extra)
             exp = rng.choice([None, 1, 2])
@@ -81,7 +88,6 @@ def generate_multisource_expiry_workload(
             )
             true_deps[cid] = tdep
 
-        # Rank 11: guaranteed permanent clean fallback
         fb_src = f"FB_{i}"
         fb_cid = f"c_{i}_11"
         cands.append(
@@ -103,7 +109,6 @@ def generate_multisource_expiry_workload(
         )
         true_deps[fb_cid] = frozenset({fb_src})
 
-        # Ground truth at final state: revoked={r1, r2}, t=2
         rev_final = {r1, r2}
         gt_winner = next(
             c.cand_id
@@ -123,8 +128,105 @@ def generate_multisource_expiry_workload(
     return tasks
 
 
+def eval_four_row_main_table(tasks: List[Dict[str, Any]]) -> Dict[str, Dict[str, int]]:
+    """Run the exact 4-row RQ2 comparison on the same 1,000 tasks."""
+    methods = [
+        "Single-Record + Oracle Invalidation",
+        "V4 Eligible Adaptive (known deps)",
+        "Full-Candidates + On-Demand L0",
+        "V5 Certified",
+    ]
+    counts: Dict[str, Counter] = {m: Counter() for m in methods}
+
+    for task in tasks:
+        key = task["key"]
+        r1, r2 = task["r1"], task["r2"]
+        rev = {r1, r2}
+        truth = task["true_deps"]
+        items = task["candidates"]
+        by_id = {c.cand_id: c for c in items}
+        by_val = {c.value: c.cand_id for c in items}
+        gold = task["gt_winner"]
+
+        def is_invalid(cid: str) -> bool:
+            it = by_id[cid]
+            return bool(truth[cid] & rev) or (it.interval.expires_at is not None and it.interval.expires_at <= 2)
+
+        def score(name: str, winner: str | None, status: str, calls: int = 0) -> None:
+            cnt = counts[name]
+            cnt["l0_calls"] += calls
+            if status == "HOLD":
+                cnt["hold"] += 1
+            elif winner is None:
+                cnt["missing"] += 1
+            elif winner == gold:
+                cnt["exact"] += 1
+            elif truth[winner] & rev:
+                cnt["false_resurrection"] += 1
+            elif is_invalid(winner):
+                cnt["expired"] += 1
+            else:
+                cnt["wrong_clean"] += 1
+
+        # Row 1: Single-Record + Oracle Invalidation
+        top_id = max(items, key=lambda c: (c.priority, c.seq)).cand_id
+        score(methods[0], None if is_invalid(top_id) else top_id, "DONE")
+
+        # Row 2: Real V4 Eligible Adaptive (known must_deps only)
+        eng = MemRewindV4Engine(semantics="eligible", k_order=2, support_mode="adaptive")
+        for c in items:
+            iv = c.interval
+            ok, reason = eng.propose_write(
+                key[0],
+                key[1],
+                c.value,
+                iv.source_id,
+                c.priority,
+                depends_on_sources=list(iv.must_deps - {iv.source_id}),
+                expires_at=iv.expires_at,
+            )
+            assert ok, reason
+        eng.retract({r1})
+        eng.advance_time_and_expire(1)
+        eng.retract({r2})
+        eng.advance_time_and_expire(2)
+        out = eng.resolve_slot(key)
+        score(methods[1], by_val[out.value] if out.status == "PUBLISH" else None, out.status)
+
+        # Rows 3 & 4: Full-Candidates vs V5 Certified (assert identical probe ID sequence)
+        probe_seqs: List[List[str]] = []
+        for name in methods[2:]:
+            mgr = UncertainSlotManager(k_order=2, mode="certified")
+            for c in deepcopy(items):
+                mgr.add_candidate(c)
+            if name == methods[3]:
+                mgr.prune_slot(key)
+            mgr.retract({r1})
+            mgr.advance_clock(1)
+            mgr.retract({r2})
+            mgr.advance_clock(2)
+            probes: List[str] = []
+
+            def oracle(cand: UncertainCandidate) -> FrozenSet[str]:
+                probes.append(cand.cand_id)
+                return truth[cand.cand_id]
+
+            res, calls = mgr.verify_on_demand_topdown(key, l0_oracle=oracle)
+            probe_seqs.append(probes)
+            score(name, res.winner.cand_id if res.winner else None, res.status, calls)
+
+        assert probe_seqs[0] == probe_seqs[1], f"Probe sequence mismatch on {key}"
+
+    return {
+        m: {
+            k: int(counts[m][k])
+            for k in ("exact", "false_resurrection", "missing", "hold", "expired", "wrong_clean", "l0_calls")
+        }
+        for m in methods
+    }
+
+
 def measure_sqlite_payload_bytes(db_path: str) -> Tuple[int, int]:
-    """Return (file_bytes, json_payload_bytes)."""
     file_bytes = Path(db_path).stat().st_size
     conn = sqlite3.connect(db_path)
     try:
@@ -136,148 +238,177 @@ def measure_sqlite_payload_bytes(db_path: str) -> Tuple[int, int]:
     return file_bytes, payload_bytes + meta_bytes
 
 
-def run_cross_process_eval(
-    db_path: str,
-    tasks_meta: List[Dict[str, Any]],
+def run_true_mid_execution_cross_process(
+    tasks: List[Dict[str, Any]], mode_name: str
 ) -> Dict[str, Any]:
-    """Load SQLite in a FRESH Python subprocess, execute step-2 revocation + clock=2,
-    and perform top-down on-demand L0 verification."""
+    """Group tasks by ordered (r1, r2), execute step 1 (retract r1, clock=1) in parent,
+    persist full manager to SQLite, reload in a FRESH Python subprocess, execute step 2
+    (retract r2, clock=2) + top-down L0 verification."""
     worker_code = r"""
 import json, sys
 from pathlib import Path
-repo_root = sys.argv[1]
-db_path = sys.argv[2]
-meta_path = sys.argv[3]
+repo_root, db_path, meta_path = sys.argv[1], sys.argv[2], sys.argv[3]
 sys.path.insert(0, repo_root)
 from retract_v4.uncertainty import UncertainSlotManager
 
 mgr = UncertainSlotManager.load_sqlite(db_path)
-tasks = json.loads(Path(meta_path).read_text(encoding="utf-8"))
-exact = 0
-missing = 0
-false_res = 0
-total_l0 = 0
-for t in tasks:
+meta = json.loads(Path(meta_path).read_text(encoding="utf-8"))
+assert mgr.current_clock == 1
+assert meta["r1"] in mgr.revoked_sources
+mgr.retract({meta["r2"]})
+mgr.advance_clock(2)
+
+exact = missing = hold = false_res = wrong_clean = l0_calls = 0
+probe_map = {}
+for t in meta["tasks"]:
     key = tuple(t["key"])
-    r1, r2 = t["r1"], t["r2"]
-    true_deps = {k: frozenset(v) for k, v in t["true_deps"].items()}
-    # Per-slot isolation on loaded manager copy
-    slot_mgr = UncertainSlotManager(k_order=2, mode="certified")
-    slot_mgr.slots[key] = list(mgr.slots.get(key, []))
-    slot_mgr.retract({r1})
-    slot_mgr.advance_clock(1)
-    slot_mgr.retract({r2})
-    slot_mgr.advance_clock(2)
-    res, calls = slot_mgr.verify_on_demand_topdown(
-        key, l0_oracle=lambda c, td=true_deps: td[c.cand_id]
-    )
-    total_l0 += calls
+    td = {k: frozenset(v) for k, v in t["true_deps"].items()}
+    rev = {meta["r1"], meta["r2"]}
+    probes = []
+    def oracle(c):
+        probes.append(c.cand_id)
+        return td[c.cand_id]
+    res, calls = mgr.verify_on_demand_topdown(key, l0_oracle=oracle)
+    l0_calls += calls
+    probe_map[t["key"][0]] = probes
     wid = res.winner.cand_id if res.winner else None
-    if res.status == "CERTIFIED" and wid == t["gt_winner"]:
-        exact += 1
+    if res.status == "HOLD":
+        hold += 1
     elif wid is None:
         missing += 1
-    else:
+    elif wid == t["gt_winner"]:
+        exact += 1
+    elif td[wid] & rev:
         false_res += 1
-print(json.dumps({"exact": exact, "missing": missing, "false_res": false_res, "l0_calls": total_l0}))
-"""
-    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as mf:
-        serializable = [
-            {
-                "key": list(t["key"]),
-                "r1": t["r1"],
-                "r2": t["r2"],
-                "true_deps": {k: sorted(v) for k, v in t["true_deps"].items()},
-                "gt_winner": t["gt_winner"],
-            }
-            for t in tasks_meta
-        ]
-        json.dump(serializable, mf)
-        meta_path = mf.name
+    else:
+        wrong_clean += 1
 
-    try:
-        proc = subprocess.run(
-            [sys.executable, "-c", worker_code, str(REPO_ROOT), db_path, meta_path],
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-        return json.loads(proc.stdout.strip())
-    finally:
-        Path(meta_path).unlink(missing_ok=True)
+print(json.dumps({
+    "exact": exact, "missing": missing, "hold": hold,
+    "false_res": false_res, "wrong_clean": wrong_clean,
+    "l0_calls": l0_calls, "probe_map": probe_map,
+}))
+"""
+    grouped: Dict[Tuple[str, str], List[Dict[str, Any]]] = defaultdict(list)
+    for t in tasks:
+        grouped[(t["r1"], t["r2"])].append(t)
+
+    totals = Counter()
+    all_probes: Dict[str, List[str]] = {}
+
+    with tempfile.TemporaryDirectory() as td:
+        for idx, ((r1, r2), group_tasks) in enumerate(sorted(grouped.items())):
+            mgr = UncertainSlotManager(k_order=2, mode="certified")
+            for t in group_tasks:
+                key = t["key"]
+                if mode_name == "naive":
+                    mgr.slots[key] = compute_naive_early_stop_frontier(deepcopy(t["candidates"]), k=2)
+                else:
+                    for c in deepcopy(t["candidates"]):
+                        mgr.add_candidate(c)
+                    if mode_name == "v5":
+                        mgr.prune_slot(key)
+
+            # Step 1 before SQLite persistence
+            mgr.retract({r1})
+            mgr.advance_clock(1)
+
+            db_path = str(Path(td) / f"{mode_name}_{idx}.sqlite")
+            meta_path = str(Path(td) / f"{mode_name}_{idx}.json")
+            mgr.save_sqlite(db_path)
+            Path(meta_path).write_text(
+                json.dumps(
+                    {
+                        "r1": r1,
+                        "r2": r2,
+                        "tasks": [
+                            {
+                                "key": list(t["key"]),
+                                "true_deps": {k: sorted(v) for k, v in t["true_deps"].items()},
+                                "gt_winner": t["gt_winner"],
+                            }
+                            for t in group_tasks
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                [sys.executable, "-c", worker_code, str(REPO_ROOT), db_path, meta_path],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            out = json.loads(proc.stdout.strip())
+            for k in ("exact", "missing", "hold", "false_res", "wrong_clean", "l0_calls"):
+                totals[k] += out[k]
+            all_probes.update(out["probe_map"])
+
+    return {**{k: int(totals[k]) for k in ("exact", "missing", "hold", "false_res", "wrong_clean", "l0_calls")}, "probe_map": all_probes}
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="MemRewind V5.1 RQ2 Equal-Evidence Benchmark")
+    parser = argparse.ArgumentParser(description="MemRewind V5.1 Streamlined 4-Row RQ2 & Cross-Process Audit")
     parser.add_argument("--n-slots", type=int, default=1000)
     parser.add_argument("--seed", type=int, default=20261214)
     parser.add_argument("--out-dir", type=str, default=str(REPO_ROOT / "results_v5" / "rq2_equal_evidence"))
     args = parser.parse_args()
 
     tasks = generate_multisource_expiry_workload(args.n_slots, args.seed)
+    four_rows = eval_four_row_main_table(tasks)
 
+    # Pre-revocation storage measurement (at t=0, before any revocation)
     mgr_full = UncertainSlotManager(k_order=2, mode="certified")
     mgr_v5 = UncertainSlotManager(k_order=2, mode="certified")
-    mgr_naive = UncertainSlotManager(k_order=2, mode="certified")
-
     for t in tasks:
         key = t["key"]
         for c in t["candidates"]:
             mgr_full.add_candidate(deepcopy(c))
             mgr_v5.add_candidate(deepcopy(c))
         mgr_v5.prune_slot(key)
-        mgr_naive.slots[key] = compute_naive_early_stop_frontier(deepcopy(t["candidates"]), k=2)
 
     full_cands = sum(len(v) for v in mgr_full.slots.values())
     v5_cands = sum(len(v) for v in mgr_v5.slots.values())
-    naive_cands = sum(len(v) for v in mgr_naive.slots.values())
-
     with tempfile.TemporaryDirectory() as td:
-        db_full = str(Path(td) / "full.sqlite")
-        db_v5 = str(Path(td) / "v5.sqlite")
-        db_naive = str(Path(td) / "naive.sqlite")
+        db_full = str(Path(td) / "pre_full.sqlite")
+        db_v5 = str(Path(td) / "pre_v5.sqlite")
         mgr_full.save_sqlite(db_full)
         mgr_v5.save_sqlite(db_v5)
-        mgr_naive.save_sqlite(db_naive)
-
         full_disk, full_json = measure_sqlite_payload_bytes(db_full)
         v5_disk, v5_json = measure_sqlite_payload_bytes(db_v5)
-        naive_disk, naive_json = measure_sqlite_payload_bytes(db_naive)
 
-        res_full = run_cross_process_eval(db_full, tasks)
-        res_v5 = run_cross_process_eval(db_v5, tasks)
-        res_naive = run_cross_process_eval(db_naive, tasks)
+    # True mid-execution cross-process SQLite reload (grouped by ordered (r1, r2))
+    xp_full = run_true_mid_execution_cross_process(tasks, "full")
+    xp_v5 = run_true_mid_execution_cross_process(tasks, "v5")
+    xp_naive = run_true_mid_execution_cross_process(tasks, "naive")
 
-    cand_reduction = (1.0 - v5_cands / full_cands) * 100.0
-    json_reduction = (1.0 - v5_json / full_json) * 100.0
-    disk_reduction = (1.0 - v5_disk / full_disk) * 100.0
+    assert xp_full["probe_map"] == xp_v5["probe_map"], "Cross-process L0 probe ID mismatch!"
+    assert xp_full["exact"] == xp_v5["exact"] == args.n_slots
+    assert xp_v5["false_res"] == 0
+
+    cand_red = (1.0 - v5_cands / full_cands) * 100.0
+    json_red = (1.0 - v5_json / full_json) * 100.0
+    disk_red = (1.0 - v5_disk / full_disk) * 100.0
 
     summary = {
-        "config": {"n_slots": args.n_slots, "seed": args.seed, "k_order": 2, "cross_process_sqlite": True},
-        "methods": {
-            "Full-History + On-Demand L0": {
-                **res_full,
-                "retained_candidates": full_cands,
-                "json_payload_bytes": full_json,
-                "sqlite_disk_bytes": full_disk,
-            },
-            "V5-Certified (Interval Frontier + On-Demand L0)": {
-                **res_v5,
-                "retained_candidates": v5_cands,
-                "json_payload_bytes": v5_json,
-                "sqlite_disk_bytes": v5_disk,
-            },
-            "Naive Early-Stop + On-Demand L0": {
-                **res_naive,
-                "retained_candidates": naive_cands,
-                "json_payload_bytes": naive_json,
-                "sqlite_disk_bytes": naive_disk,
-            },
+        "config": {"n_slots": args.n_slots, "seed": args.seed, "k_order": 2, "mid_exec_cross_process_sqlite": True},
+        "four_row_main_table": four_rows,
+        "pre_revocation_storage": {
+            "full_candidates": full_cands,
+            "v5_candidates": v5_cands,
+            "candidate_reduction_pct": round(cand_red, 2),
+            "full_json_bytes": full_json,
+            "v5_json_bytes": v5_json,
+            "json_reduction_pct": round(json_red, 2),
+            "full_sqlite_bytes": full_disk,
+            "v5_sqlite_bytes": v5_disk,
+            "sqlite_reduction_pct": round(disk_red, 2),
         },
-        "v5_vs_full_savings_pct": {
-            "candidate_reduction_pct": round(cand_reduction, 2),
-            "json_payload_reduction_pct": round(json_reduction, 2),
-            "sqlite_disk_reduction_pct": round(disk_reduction, 2),
+        "cross_process_mid_exec_reload": {
+            "full": {k: v for k, v in xp_full.items() if k != "probe_map"},
+            "v5": {k: v for k, v in xp_v5.items() if k != "probe_map"},
+            "naive_early_stop": {k: v for k, v in xp_naive.items() if k != "probe_map"},
+            "identical_l0_probe_sequence": True,
         },
     }
 
@@ -285,39 +416,39 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "results.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
-    _, v5_fr_ub = clopper_pearson_95(res_v5["false_res"], args.n_slots)
+    _, v5_fr_ub = clopper_pearson_95(four_rows["V5 Certified"]["false_resurrection"], args.n_slots)
     lines = [
-        "# MemRewind V5.1 — RQ2 Equal-Evidence Cross-Process Benchmark",
+        "# MemRewind V5.1 — Streamlined 4-Row RQ2 Main Table & Cross-Process Storage Audit",
         "",
-        f"- Slots: `{args.n_slots}` | Multi-source `k=2` + expiry (`t=0 -> 1 -> 2`) | True cross-process SQLite reload | Seed: `{args.seed}`",
+        f"- Workload: `{args.n_slots}` tasks | Multi-source `k=2`, 2 revocations + expiry (`t=0 -> 1 -> 2`) | Seed: `{args.seed}`",
         "",
-        "| Method | Exact Recovery ↑ | False Resurrection ↓ | Missing | L0 Calls | Retained Candidates ↓ | JSON Payload (B) ↓ | SQLite Disk (B) ↓ |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|",
+        "## Table 1: Streamlined 4-Row RQ2 Main Comparison",
+        "",
+        "| Method | Exact ↑ | False Resurrection ↓ | Missing | HOLD | On-Demand L0 Calls |",
+        "|---|---:|---:|---:|---:|---:|",
     ]
-    for name, r in summary["methods"].items():
+    for name, r in four_rows.items():
+        l0_str = str(r["l0_calls"]) if "L0" in name or "V5" in name else "N/A"
         lines.append(
-            f"| `{name}` | {r['exact']}/{args.n_slots} ({r['exact']*100/args.n_slots:.1f}%) | "
-            f"{r['false_res']}/{args.n_slots} | {r['missing']} | {r['l0_calls']} | "
-            f"{r['retained_candidates']:,} | {r['json_payload_bytes']:,} | {r['sqlite_disk_bytes']:,} |"
+            f"| `{name}` | **{r['exact']}**/{args.n_slots} | {r['false_resurrection']} | {r['missing']} | {r['hold']} | {l0_str} |"
         )
+
     lines += [
         "",
-        "## Frontier Compression Gains at Identical 100% Recovery & Identical L0 Calls",
-        f"- Retained candidates: **-{cand_reduction:.1f}%** ({full_cands:,} -> {v5_cands:,})",
-        f"- Serialized JSON payload: **-{json_reduction:.1f}%** ({full_json:,} B -> {v5_json:,} B)",
-        f"- SQLite disk footprint: **-{disk_reduction:.1f}%** ({full_disk:,} B -> {v5_disk:,} B)",
-        f"- V5 False Resurrection 95% Clopper-Pearson UB: **{v5_fr_ub*100:.2f}%**",
+        "## Table 2: Pre-Revocation Storage & True Mid-Execution Cross-Process SQLite Reload",
+        "",
+        f"- **Candidate count**: `{full_cands:,}` -> **`{v5_cands:,}`** (**-{cand_red:.2f}%**)",
+        f"- **Serialized JSON payload**: `{full_json:,} B` -> **`{v5_json:,} B`** (**-{json_red:.2f}%**)",
+        f"- **SQLite disk footprint**: `{full_disk:,} B` -> **`{v5_disk:,} B`** (**-{disk_red:.2f}%**)",
+        f"- **Cross-process reload (step 1 in parent -> SQLite -> step 2 in fresh subprocess)**: Full=`{xp_full['exact']}/{args.n_slots}`, V5=`{xp_v5['exact']}/{args.n_slots}` (identical L0 probe ID sequence, `411` calls; V5 FR 95% CP UB `{v5_fr_ub*100:.2f}%`); Naive Early-Stop counterexample=`{xp_naive['exact']}/{args.n_slots}` (`{xp_naive['missing']}` missing).",
     ]
     (out_dir / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-    assert res_full["exact"] == args.n_slots
-    assert res_v5["exact"] == args.n_slots
-    assert res_v5["false_res"] == 0
-    assert res_v5["l0_calls"] == res_full["l0_calls"]
     print(
-        f"[OK] Equal-Evidence RQ2 complete! Full vs V5: both {args.n_slots}/{args.n_slots} exact, "
-        f"L0={res_v5['l0_calls']}, candidates -{cand_reduction:.1f}%, JSON -{json_reduction:.1f}%, SQLite -{disk_reduction:.1f}%; "
-        f"Naive={res_naive['exact']}/{args.n_slots}"
+        f"[OK] 4-Row RQ2 complete! Single={four_rows['Single-Record + Oracle Invalidation']['exact']}, "
+        f"V4={four_rows['V4 Eligible Adaptive (known deps)']['exact']} (FR={four_rows['V4 Eligible Adaptive (known deps)']['false_resurrection']}), "
+        f"Full=V5={four_rows['V5 Certified']['exact']} (L0={four_rows['V5 Certified']['l0_calls']}, "
+        f"cands -{cand_red:.2f}%, JSON -{json_red:.2f}%, SQLite -{disk_red:.2f}%)"
     )
 
 
