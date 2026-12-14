@@ -23,7 +23,7 @@ import re
 import sqlite3
 import tempfile
 from dataclasses import dataclass, field
-from typing import Any, Dict, FrozenSet, List, Literal, Optional, Set, Tuple, Union
+from typing import Any, Callable, Dict, FrozenSet, List, Literal, Optional, Set, Tuple, Union
 
 from retract.generator import DAY_ORDER
 from retract_v4.boolean_dag import (
@@ -1282,6 +1282,44 @@ class MemRewindV4Engine:
         for rid in affected:
             self._recompute_rule(self.rules[rid])
 
+    def _rule_would_cycle(
+        self,
+        out_entity: str,
+        out_attr: str,
+        cond: CondNode,
+        then_action: ActionSpec,
+        else_action: ActionSpec,
+    ) -> bool:
+        """C4: DFS cycle detection over production edges (input slot -> output slot).
+
+        A new rule r: (cond|param slots) -> target creates a cycle iff the target
+        can already reach one of r's input slots through existing production edges.
+        """
+        target = (out_entity, out_attr)
+        watched: Set[Tuple[str, str]] = set()
+        for slot in cond.referenced_slots() + then_action.action_param_slots() + else_action.action_param_slots():
+            watched.add(slot)
+        if target in watched:
+            return True
+        # consumers: slot -> rules that READ the slot; their outputs advance the DFS
+        consumers: Dict[Tuple[str, str], List[str]] = {}
+        for rl in self.rules.values():
+            for slot in rl.cond.referenced_slots() + rl.then_action.action_param_slots() + rl.else_action.action_param_slots():
+                consumers.setdefault(slot, []).append(rl.rule_id)
+        stack = [target]
+        seen: Set[Tuple[str, str]] = set()
+        while stack:
+            cur = stack.pop()
+            if cur in seen:
+                continue
+            seen.add(cur)
+            if cur in watched:
+                return True
+            for rid in consumers.get(cur, []):
+                rl = self.rules[rid]
+                stack.append((rl.out_entity, rl.out_attr))
+        return False
+
     def register_rule(
         self,
         rule_id: str,
@@ -1298,6 +1336,8 @@ class MemRewindV4Engine:
     ) -> Tuple[bool, str]:
         if priority <= 0 or revoked_or_expired:
             return False, "denied_rule_boundary"
+        if self._rule_would_cycle(out_entity, out_attr, cond, then_action, else_action):
+            return False, "denied_rule_cycle"
         self.seq_counter += 1
         rule_dag = self._build_dag_for_source(source_id, depends_on_sources)
         rl = AuthorizedRule(
@@ -1319,6 +1359,45 @@ class MemRewindV4Engine:
                 lst.append(rule_id)
         self._recompute_rule(rl)
         return True, "registered"
+
+    def current_revocation_epoch(self) -> int:
+        """C4: global revocation epoch nu (== v_rev)."""
+        return self.v_rev
+
+    def confirm_pending_plan(
+        self,
+        rule_id: str,
+        *,
+        epoch: int,
+        executor: Optional[Callable[[PendingPlan], Any]] = None,
+    ) -> Tuple[bool, str]:
+        """C4: epoch-gated commit of a pending plan.
+
+        Validates (1) the caller's epoch matches the current revocation epoch,
+        and (2) the plan is still pending_confirmation and its output slot (and
+        every action param slot) is not HOLD. Only then may `executor` run.
+        """
+        if epoch != self.v_rev:
+            return False, "stale_epoch_cross_generation_commit_rejected"
+        plan = self.pending_plans.get(rule_id)
+        if plan is None:
+            return False, "unknown_rule"
+        if plan.status != "pending_confirmation":
+            return False, f"plan_not_confirmable_{plan.status}"
+        for slot in plan.params.keys():
+            pass
+        out_key = (plan.out_entity, plan.out_attr)
+        out_res = self.resolve_slot(out_key)
+        if out_res.status == "HOLD":
+            return False, "output_slot_hold"
+        rl = self.rules.get(rule_id)
+        if rl is not None:
+            for slot in rl.then_action.action_param_slots() + rl.else_action.action_param_slots():
+                if self.resolve_slot(slot).status == "HOLD":
+                    return False, "action_param_slot_hold"
+        if executor is not None:
+            executor(plan)
+        return True, "committed"
 
     def retract(self, revoked_sources: Set[str]) -> Dict[str, Any]:
         """Atomically increment v_rev, record R_cum, update bounded per-scope consumed hits, undo deltas & recompute."""

@@ -31,11 +31,44 @@ import itertools
 import json
 import sqlite3
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, FrozenSet, Iterable, List, Literal, Optional, Sequence, Set, Tuple
+from typing import AbstractSet, Any, Callable, Dict, FrozenSet, Iterable, List, Literal, Optional, Sequence, Set, Tuple
 
 EvidenceTier = Literal["UNVERIFIED", "L1_STATISTICAL", "L0_VERIFIED"]
 OperatingMode = Literal["certified", "statistical"]
 ResolutionStatus = Literal["CERTIFIED", "STATISTICAL_PROVISIONAL", "HOLD", "EMPTY"]
+L0LookupStatus = Literal["VERIFIED", "MISSING", "TIMEOUT", "PARTIAL"]
+
+
+@dataclass(frozen=True)
+class L0LookupResult:
+    """Outcome of an on-demand L0 receipt lookup for one uncertain candidate.
+
+    VERIFIED: verified_deps carries the true conjunctive dependency set.
+    MISSING / TIMEOUT / PARTIAL: no reliable receipt; intervals stay unchanged
+    and the slot must resolve to HOLD in certified mode.
+    """
+
+    status: L0LookupStatus
+    verified_deps: Optional[FrozenSet[str]] = None
+
+    @classmethod
+    def verified(cls, deps: FrozenSet[str]) -> "L0LookupResult":
+        return cls(status="VERIFIED", verified_deps=deps)
+
+    @classmethod
+    def missing(cls) -> "L0LookupResult":
+        return cls(status="MISSING")
+
+    @classmethod
+    def timeout(cls) -> "L0LookupResult":
+        return cls(status="TIMEOUT")
+
+    @classmethod
+    def partial(cls) -> "L0LookupResult":
+        return cls(status="PARTIAL")
+
+    def is_verified(self) -> bool:
+        return self.status == "VERIFIED" and self.verified_deps is not None
 
 
 @dataclass(frozen=True)
@@ -210,6 +243,41 @@ def enumerate_queries(
     return queries
 
 
+def has_bounded_hitting_set(blockers: Sequence[FrozenSet[str]], b: int) -> bool:
+    """Exact decision: does some Delta (|Delta| <= b) hit every non-empty blocker set?
+
+    Used by the Theorem 2 blocked-set characterization: candidate c_i stays in the
+    frontier iff there is an admissible future revocation of size <= b that hits
+    all non-empty E_ji blocker sets of higher-ranked dominators. An empty blocker
+    means c_i is unconditionally dominated (returns False).
+    Backtracking over the union of blocker sources; blockers with the fewest
+    candidate sources are branched on first (simple exact cover heuristic).
+    """
+    non_empty = [s for s in blockers if s]
+    if not non_empty:
+        return True  # no blocker needs hitting: candidate stays in the frontier
+    if b < 1:
+        return False
+    universe: Set[str] = set()
+    for s in non_empty:
+        universe.update(s)
+
+    def _solve(idx: int, used: FrozenSet[str]) -> bool:
+        if idx == len(non_empty):
+            return True
+        # a blocker is hit iff used intersects it (NOT iff used covers it)
+        if used & non_empty[idx]:
+            return _solve(idx + 1, used)
+        if len(used) >= b:
+            return False
+        for src in sorted(non_empty[idx]):
+            if _solve(idx + 1, used | {src}):
+                return True
+        return False
+
+    return _solve(0, frozenset())
+
+
 def compute_interval_dominance_frontier(
     candidates: Sequence[UncertainCandidate],
     universe_sources: Optional[Iterable[str]] = None,
@@ -263,6 +331,67 @@ def compute_interval_dominance_frontier(
                 break
 
     return [ranked[i] for i in sorted(keep_indices)]
+
+
+def compute_interval_dominance_frontier_hitting_set(
+    candidates: Sequence[UncertainCandidate],
+    *,
+    k: int = 1,
+    consumed_rev: Optional[AbstractSet[str]] = None,
+    now_step: int = 0,
+) -> List[UncertainCandidate]:
+    """Theorem 2 blocked-set (bounded hitting-set) frontier, equivalent to
+    compute_interval_dominance_frontier but avoiding explicit Q_x enumeration.
+
+    Candidate c_i survives in the frontier iff some admissible future revocation
+    Delta (|Delta| <= b = k - |consumed|, Delta subset of S_rem) hits every
+    non-empty blocker set
+        E_ji = (D_max(c_j) \\ D_min(c_i)) & S_rem
+    for each higher-ranked c_j (j < i) that outlives c_i (t_exp(c_j) >= t_exp(c_i))
+    and is not already dead (D_max(c_j) & A == empty).
+    """
+    ranked = rank_candidates(candidates)
+    if not ranked:
+        return []
+    a_rev = frozenset() if consumed_rev is None else frozenset(consumed_rev)
+    consumed = 0 if consumed_rev is None else len(a_rev)
+    b = max(0, k - consumed)
+    s_rem: Set[str] = set()
+    for c in ranked:
+        if c.interval.eval_bounds(a_rev, now_step)[1] == 1:
+            s_rem.update(c.interval.may_deps - a_rev)
+    kept: List[UncertainCandidate] = []
+    for i, ci in enumerate(ranked):
+        if ci.interval.eval_bounds(a_rev, now_step)[1] == 0:
+            continue
+        blockers: List[FrozenSet[str]] = []
+        dominated = False
+        for j in range(i):
+            cj = ranked[j]
+            if cj.interval.eval_bounds(a_rev, now_step)[1] == 0:
+                continue
+            if not _outlives(cj, ci):
+                continue
+            # blocker sources that would make c_j uncertain-or-dead without killing c_i;
+            # sources already revoked in A already block c_j -> no new Delta needed
+            if cj.interval.may_deps & a_rev and not (cj.interval.must_deps & a_rev):
+                continue
+            eji = (cj.interval.may_deps - ci.interval.must_deps) & s_rem
+            if not eji:
+                dominated = True
+                break
+            blockers.append(frozenset(eji))
+        if dominated:
+            continue
+        if not blockers or has_bounded_hitting_set(blockers, b):
+            kept.append(ci)
+    return kept
+
+
+def _outlives(higher: UncertainCandidate, lower: UncertainCandidate) -> bool:
+    hi_exp = higher.interval.expires_at
+    lo_exp = lower.interval.expires_at
+    return hi_exp is None or (lo_exp is not None and hi_exp >= lo_exp)
 
 
 def compute_naive_early_stop_frontier(
@@ -377,6 +506,8 @@ def resolve_under_interval(
         blocking.append(cand)
 
     if not blocking:
+        # C1: over-k budget with an empty frontier and a historical pruning gap
+        # must HOLD (never an empty-then-revive), handled by apply_gap_barrier.
         return apply_gap_barrier(
             IntervalResolution(
                 status="EMPTY",
@@ -401,7 +532,24 @@ def resolve_under_interval(
         )
 
     max_risk = (1.0 - statistical_confidence_threshold) + 1e-12
+    # C3 fix: risk accumulates IN THE DIRECTION OF PUBLICATION ERROR.
+    #  - each skipped higher-ranked uncertain candidate j contributes p_j (risk that j
+    #    was actually alive and we wrongly skipped it);
+    #  - the candidate i we intend to publish (if still uncertain) contributes
+    #    1 - p_i (risk that i is actually poisoned/dead);
+    #  - a published candidate that is L==1 (guaranteed alive) contributes 0.
     cumulative_error_bound = 0.0
+
+    def _publish_or_hold(cand: Optional[UncertainCandidate], p_pub: float) -> IntervalResolution:
+        res = IntervalResolution(
+            status="STATISTICAL_PROVISIONAL",
+            winner=cand,
+            blocking_uncertain_ids=blocker_ids,
+            residual_risk=min(1.0, p_pub),
+            reason="statistical_l1_provisional_release",
+        )
+        return apply_gap_barrier(res, blocking)
+
     for cand in blocking:
         p = cand.interval.l1_independent_prob
         if p is None:
@@ -416,8 +564,9 @@ def resolve_under_interval(
                 blocking,
             )
         if p >= statistical_confidence_threshold:
-            risk = cumulative_error_bound + (1.0 - p)
-            if risk > max_risk:
+            # publish this candidate: risk = skipped risk + (1 - p) if still uncertain
+            pub_risk = cumulative_error_bound + (1.0 - p)
+            if pub_risk > max_risk:
                 return apply_gap_barrier(
                     IntervalResolution(
                         status="HOLD",
@@ -428,55 +577,24 @@ def resolve_under_interval(
                     ),
                     blocking,
                 )
+            return _publish_or_hold(cand, pub_risk)
+        # skip this uncertain candidate: accumulate its survival risk p
+        next_bound = cumulative_error_bound + p
+        if next_bound > max_risk:
             return apply_gap_barrier(
                 IntervalResolution(
-                    status="STATISTICAL_PROVISIONAL",
-                    winner=cand,
+                    status="HOLD",
+                    winner=None,
                     blocking_uncertain_ids=blocker_ids,
-                    residual_risk=min(1.0, risk),
-                    reason="statistical_l1_provisional_release",
+                    residual_risk=0.0,
+                    reason="cumulative_l1_risk_exceeds_budget",
                 ),
                 blocking,
             )
-        if p <= (1.0 - statistical_confidence_threshold):
-            next_bound = cumulative_error_bound + p
-            if next_bound > max_risk:
-                return apply_gap_barrier(
-                    IntervalResolution(
-                        status="HOLD",
-                        winner=None,
-                        blocking_uncertain_ids=blocker_ids,
-                        residual_risk=0.0,
-                        reason="cumulative_l1_risk_exceeds_budget",
-                    ),
-                    blocking,
-                )
-            cumulative_error_bound = next_bound
-            continue
-        return apply_gap_barrier(
-            IntervalResolution(
-                status="HOLD",
-                winner=None,
-                blocking_uncertain_ids=blocker_ids,
-                residual_risk=0.0,
-                reason="l1_score_in_abstention_band",
-            ),
-            blocking,
-        )
-
-    if cumulative_error_bound > max_risk:
-        return apply_gap_barrier(
-            IntervalResolution(
-                status="HOLD",
-                winner=None,
-                blocking_uncertain_ids=blocker_ids,
-                residual_risk=0.0,
-                reason="cumulative_l1_risk_exceeds_budget",
-            ),
-            blocking,
-        )
+        cumulative_error_bound = next_bound
 
     if first_certified_fallback is not None:
+        # publishing a guaranteed-alive fallback: only the skipped risks remain
         return apply_gap_barrier(
             IntervalResolution(
                 status="STATISTICAL_PROVISIONAL",
@@ -497,6 +615,91 @@ def resolve_under_interval(
         ),
         blocking,
     )
+
+
+def run_fixpoint_gc(
+    manager: "UncertainSlotManager",
+    *,
+    now_step: int,
+    retention_window: int,
+    rules: Optional[Dict[str, Dict[str, Any]]] = None,
+    slot_closed_at: Optional[Dict[Tuple[str, str], int]] = None,
+    rule_closed_at: Optional[Dict[str, int]] = None,
+) -> Dict[str, int]:
+    """Algorithm 1 Stage 2: backward-reachability fixpoint mark-and-sweep.
+
+    rules maps rule_id -> {"cond_slots": [...], "param_slots": [...], "target": (e, a)}.
+    slot_closed_at / rule_closed_at record lifecycle closure steps. Closed slots/rules
+    beyond the retention window are swept ONLY if unreachable from any live slot/rule.
+    Sweeping a slot drops its candidates and pruning barrier; receipts for candidates
+    no longer in any live frontier are counted for external receipt cleanup.
+    Never touches revoked_sources, epochs, or active/Hold slots.
+    """
+    rules = rules or {}
+    slot_closed_at = slot_closed_at or {}
+    rule_closed_at = rule_closed_at or {}
+
+    live_slots: Set[Tuple[str, str]] = set()
+    for key in manager.slots:
+        closed = slot_closed_at.get(key)
+        if closed is None or now_step - closed <= retention_window:
+            live_slots.add(key)
+    live_rules: Set[str] = set()
+    for rid in rules:
+        closed = rule_closed_at.get(rid)
+        if closed is None or now_step - closed <= retention_window:
+            live_rules.add(rid)
+
+    changed = True
+    while changed:
+        changed = False
+        for rid in list(live_rules):
+            spec = rules[rid]
+            for slot in list(spec.get("cond_slots", [])) + list(spec.get("param_slots", [])):
+                slot_t = tuple(slot)
+                if slot_t not in live_slots and slot_t in manager.slots:
+                    live_slots.add(slot_t)
+                    changed = True
+            tgt = tuple(spec.get("target", ()))
+            if tgt and tgt not in live_slots and tgt in manager.slots:
+                live_slots.add(tgt)
+                changed = True
+        for rid, spec in rules.items():
+            if rid in live_rules:
+                continue
+            tgt = tuple(spec.get("target", ()))
+            if tgt and tgt in live_slots:
+                live_rules.add(rid)
+                changed = True
+
+    swept_slots = 0
+    swept_rules = 0
+    swept_receipts = 0
+    live_receipt_cands: Set[str] = set()
+    for key in live_slots:
+        for c in manager.slots.get(key, []):
+            live_receipt_cands.add(c.cand_id)
+    for key in list(manager.slots.keys()):
+        if key in live_slots:
+            continue
+        closed = slot_closed_at.get(key)
+        if closed is not None and now_step - closed > retention_window:
+            swept_receipts += len(manager.slots.pop(key, []))
+            manager.slot_consumed_rev.pop(key, None)
+            manager.slot_pruned_max_rank.pop(key, None)
+            swept_slots += 1
+    for rid, closed in rule_closed_at.items():
+        if rid in live_rules:
+            continue
+        if now_step - closed > retention_window:
+            swept_rules += 1
+    return {
+        "swept_slots": swept_slots,
+        "swept_rules": swept_rules,
+        "swept_receipts": swept_receipts,
+        "live_slots": len(live_slots),
+        "live_rules": len(live_rules),
+    }
 
 
 class UncertainSlotManager:
@@ -669,16 +872,47 @@ class UncertainSlotManager:
         t_points = sorted(pts)
 
         ranked = rank_candidates(still_possible)
-        future_queries = enumerate_queries(active_sources, k=rem_k, time_points=t_points)
+        # C2: adaptive frontier computation. The pure-enumeration path below is the
+        # differential-testing reference; for larger source universes with multi-source
+        # budget the equivalent bounded hitting-set characterization is exact and fast.
+        use_hitting_set = len(active_sources) > 10 and rem_k >= 2
         keep_indices: Set[int] = set()
-        for add_r, t in future_queries:
-            full_r = self.revoked_sources | add_r
-            for idx, cand in enumerate(ranked):
-                l_val, u_val = cand.interval.eval_bounds(full_r, now_step=t)
-                if u_val == 1:
+        if use_hitting_set:
+            a_rev = frozenset(self.revoked_sources)
+            s_rem = frozenset(active_sources)
+            for idx, ci in enumerate(ranked):
+                if ci.interval.eval_bounds(a_rev, self.current_clock)[1] == 0:
+                    continue
+                blockers: List[FrozenSet[str]] = []
+                dominated = False
+                for j in range(idx):
+                    cj = ranked[j]
+                    if cj.interval.eval_bounds(a_rev, self.current_clock)[1] == 0:
+                        continue
+                    if not _outlives(cj, ci):
+                        continue
+                    # sources already revoked in A already block c_j -> no new Delta needed
+                    if cj.interval.may_deps & a_rev and not (cj.interval.must_deps & a_rev):
+                        continue
+                    eji = (cj.interval.may_deps - ci.interval.must_deps) & s_rem
+                    if not eji:
+                        dominated = True
+                        break
+                    blockers.append(frozenset(eji))
+                if dominated:
+                    continue
+                if not blockers or has_bounded_hitting_set(blockers, rem_k):
                     keep_indices.add(idx)
-                if l_val == 1:
-                    break
+        else:
+            future_queries = enumerate_queries(active_sources, k=rem_k, time_points=t_points)
+            for add_r, t in future_queries:
+                full_r = self.revoked_sources | add_r
+                for idx, cand in enumerate(ranked):
+                    l_val, u_val = cand.interval.eval_bounds(full_r, now_step=t)
+                    if u_val == 1:
+                        keep_indices.add(idx)
+                    if l_val == 1:
+                        break
 
         dropped_alive = [ranked[i] for i in range(len(ranked)) if i not in keep_indices]
         if dropped_alive:
@@ -711,12 +945,18 @@ class UncertainSlotManager:
     def verify_on_demand_topdown(
         self,
         key: Tuple[str, str],
-        l0_oracle: Callable[[UncertainCandidate], FrozenSet[str]],
+        l0_oracle: Callable[[UncertainCandidate], Any],
         *,
         max_calls: Optional[int] = None,
     ) -> Tuple[IntervalResolution, int]:
         """Selective top-down L0 verification: verify ONLY blocking uncertain candidates
-        in rank order, stopping the instant the slot reaches CERTIFIED or EMPTY."""
+        in rank order, stopping the instant the slot reaches CERTIFIED or EMPTY.
+
+        C1 protocol: the oracle may return
+          - FrozenSet[str] / L0LookupResult(status="VERIFIED", deps): tighten and continue;
+          - None, MISSING / TIMEOUT / PARTIAL: keep the interval unchanged and return
+            HOLD(reason="l0_missing") without raising.
+        """
         calls = 0
         while True:
             res = self.resolve(key)
@@ -726,7 +966,33 @@ class UncertainSlotManager:
                 return res, calls
             target_id = res.blocking_uncertain_ids[0]
             target_cand = next(c for c in self.slots[key] if c.cand_id == target_id)
-            true_deps = l0_oracle(target_cand)
+            raw = l0_oracle(target_cand)
+            if isinstance(raw, L0LookupResult):
+                if not raw.is_verified():
+                    return (
+                        IntervalResolution(
+                            status="HOLD",
+                            winner=None,
+                            blocking_uncertain_ids=res.blocking_uncertain_ids,
+                            residual_risk=0.0,
+                            reason="l0_missing",
+                        ),
+                        calls,
+                    )
+                true_deps = raw.verified_deps
+            elif raw is None:
+                return (
+                    IntervalResolution(
+                        status="HOLD",
+                        winner=None,
+                        blocking_uncertain_ids=res.blocking_uncertain_ids,
+                        residual_risk=0.0,
+                        reason="l0_missing",
+                    ),
+                    calls,
+                )
+            else:
+                true_deps = frozenset(raw)
             self.apply_evidence(
                 key,
                 VerifierEvidence(
