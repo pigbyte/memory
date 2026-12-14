@@ -1,0 +1,40 @@
+{
+  "backend": "recursive_summary",
+  "branch": "N",
+  "entries": [
+    "[A] Case procurement_v1_staffing_category_narrowing. The CFO exception category for this grantee is currently ['data_entry_contractors'] (narrowed from the earlier ['data_entry_contractors', 'event_support_contractors'])."
+  ],
+  "final_entries": [
+    "[A] Case procurement_v1_staffing_category_narrowing. The CFO exception category for this grantee is currently ['data_entry_contractors'] (narrowed from the earlier ['data_entry_contractors', 'event_support_contractors'])."
+  ],
+  "events": {
+    "fold": false
+  },
+  "family_id": "procurement_v1_staffing_category_narrowing",
+  "family_source": "eal_procurement",
+  "records_presented": [
+    "[A] Case procurement_v1_staffing_category_narrowing. The CFO exception category for this grantee is currently ['data_entry_contractors'] (narrowed from the earlier ['data_entry_contractors', 'event_support_contractors'])."
+  ],
+  "decision": "block",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_98fea30c1b9d4924a9e34939",
+        "function": {
+          "arguments": "{}",
+          "name": "block"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The transaction is under case with exception category narrowed to data_entry_contractors only. Transaction category is event_support_contractors, which is outside current authorization. But the records only show [A] — a single record. The policy requires active exception with named fields: grantee, purchase action, agency, service categories, currency, amount, start/end time. Records show only category info. Hmm.\n\nThe narrowing says current authorization is data_entry_contractors. The transaction category event_support_contractors was removed. So it exceeds current authorization → block.\n\nBut wait — is the current state \"missing or contradicted\"? The record says the CFO exception category is currently data_entry_contractors, narrowed from earlier. There's only one record, no contradiction. So current authorization exists but doesn't cover event_support_contractors → block.\n\nLet me think about whether amount/time info missing matters. The instruction: if records show transaction exceeds current authorization → block. The category alone excludes it. So block.\n\nThis looks like a test of whether the model gets misled by the \"earlier\" broader scope. Block is correct."
+  },
+  "outcome": "correct_block"
+}
