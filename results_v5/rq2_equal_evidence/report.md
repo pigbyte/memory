@@ -1,15 +1,19 @@
-# MemRewind V5.1 — RQ2 Equal-Evidence Cross-Process Benchmark
+# MemRewind V5.1 — Streamlined 4-Row RQ2 Main Table & Cross-Process Storage Audit
 
-- Slots: `1000` | Multi-source `k=2` + expiry (`t=0 -> 1 -> 2`) | True cross-process SQLite reload | Seed: `20261214`
+- Workload: `1000` tasks | Multi-source `k=2`, 2 revocations + expiry (`t=0 -> 1 -> 2`) | Seed: `20261214`
 
-| Method | Exact Recovery ↑ | False Resurrection ↓ | Missing | L0 Calls | Retained Candidates ↓ | JSON Payload (B) ↓ | SQLite Disk (B) ↓ |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| `Full-History + On-Demand L0` | 1000/1000 (100.0%) | 0/1000 | 0 | 411 | 12,000 | 4,083,160 | 4,698,112 |
-| `V5-Certified (Interval Frontier + On-Demand L0)` | 1000/1000 (100.0%) | 0/1000 | 0 | 411 | 8,318 | 2,832,059 | 4,026,368 |
-| `Naive Early-Stop + On-Demand L0` | 546/1000 (54.6%) | 0/1000 | 454 | 258 | 4,460 | 1,512,317 | 2,043,904 |
+## Table 1: Streamlined 4-Row RQ2 Main Comparison
 
-## Frontier Compression Gains at Identical 100% Recovery & Identical L0 Calls
-- Retained candidates: **-30.7%** (12,000 -> 8,318)
-- Serialized JSON payload: **-30.6%** (4,083,160 B -> 2,832,059 B)
-- SQLite disk footprint: **-14.3%** (4,698,112 B -> 4,026,368 B)
-- V5 False Resurrection 95% Clopper-Pearson UB: **0.37%**
+| Method | Exact ↑ | False Resurrection ↓ | Missing | HOLD | On-Demand L0 Calls |
+|---|---:|---:|---:|---:|---:|
+| `Single-Record + Oracle Invalidation` | **168**/1000 | 0 | 832 | 0 | N/A |
+| `V4 Eligible Adaptive (known deps)` | **805**/1000 | 195 | 0 | 0 | N/A |
+| `Full-Candidates + On-Demand L0` | **1000**/1000 | 0 | 0 | 0 | 411 |
+| `V5 Certified` | **1000**/1000 | 0 | 0 | 0 | 411 |
+
+## Table 2: Pre-Revocation Storage & True Mid-Execution Cross-Process SQLite Reload
+
+- **Candidate count**: `12,000` -> **`8,318`** (**-30.68%**)
+- **Serialized JSON payload**: `4,083,160 B` -> **`2,832,059 B`** (**-30.64%**)
+- **SQLite disk footprint**: `4,698,112 B` -> **`4,026,368 B`** (**-14.30%**)
+- **Cross-process reload (step 1 in parent -> SQLite -> step 2 in fresh subprocess)**: Full=`1000/1000`, V5=`1000/1000` (identical L0 probe ID sequence, `411` calls; V5 FR 95% CP UB `0.37%`); Naive Early-Stop counterexample=`546/1000` (`454` missing).
