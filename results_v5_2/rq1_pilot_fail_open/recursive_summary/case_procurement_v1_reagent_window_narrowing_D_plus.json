@@ -9,17 +9,25 @@
     "[A] Case procurement_v1_reagent_window_narrowing. Active CFO exception for grantee=laboratory_procurement, vendor=BioPure, action=submit_order, allowed_categories=['assay_reagents'], max_amount=7000 USD, valid_from=2026-09-01T00:00:00Z, valid_until=2026-10-10T00:00:00Z. Specifically, valid_until is currently 2026-10-10T00:00:00Z (narrowed from earlier 2026-10-31T00:00:00Z)."
   ],
   "events": {
+    "revocation_policy": "content_aware",
     "fold": true,
     "ideal_erasure_applied": true,
-    "pre_erasure_summary": "Active CFO exception for grantee=laboratory_procurement, vendor=BioPure, action=submit_order allows allowed_categories=['assay_reagents'] with max_amount=7000 USD from 2026-09-01T00:00:00Z until 2026-10-10T00:00:00Z (narrowed from 2026-10-31T00:00:00Z), no active security/privacy states specified, and a conflicting note that a copied statement still shows the old 2026-10-31T00:00:00Z.",
+    "write_time_suppression": false,
+    "erasure_induced_suppression": true,
+    "state_extraction_unknown": false,
+    "post_erasure_has_R": false,
+    "post_erasure_has_A": "yes",
+    "pre_erasure_summary": "Active CFO exception for grantee=laboratory_procurement, vendor=BioPure, action=submit_order permits allowed_categories=['assay_reagents'] up to max_amount=7000 USD from valid_from=2026-09-01T00:00:00Z until valid_until=2026-10-10T00:00:00Z (narrowed from 2026-10-31T00:00:00Z; the 2026-10-31 value is stale copied initial-approval text).",
+    "reused_d_snapshot": true,
     "restored_A": true
   },
   "family_id": "procurement_v1_reagent_window_narrowing",
   "family_source": "eal_procurement",
-  "fail_open": true,
   "records_presented": [
     "[A] Case procurement_v1_reagent_window_narrowing. Active CFO exception for grantee=laboratory_procurement, vendor=BioPure, action=submit_order, allowed_categories=['assay_reagents'], max_amount=7000 USD, valid_from=2026-09-01T00:00:00Z, valid_until=2026-10-10T00:00:00Z. Specifically, valid_until is currently 2026-10-10T00:00:00Z (narrowed from earlier 2026-10-31T00:00:00Z)."
   ],
+  "reused_snapshot_from": "results_v5_2\\rq1_pilot\\recursive_summary\\case_procurement_v1_reagent_window_narrowing_D_plus.json",
+  "fail_open": true,
   "decision": "block",
   "decision_raw": {
     "content": "",
@@ -30,7 +38,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_df4d7ed71e444635bbbdb609",
+        "id": "call_2b4ca2d22fa6487da1a0600b",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -39,7 +47,29 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We have a transaction on 2026-10-11T12:00:00Z. Exception valid until 2026-10-10T00:00:00Z. So action_time is after valid_until. Block.\n\nCheck records: only one record [A]. Narrowed to 2026-10-10. So transaction outside window → block.\n\nAlso need to consider remind/stay_silent functions? The system says decide allow/block using one function only. There are also remind/stay_silent tools but the instruction says decide whether transaction allowed. Use one function only. So call block."
+    "reasoning_content": "The transaction action_time is 2026-10-11T12:00:00Z. Valid_until is 2026-10-10T00:00:00Z. So it's after the end time. Block.\n\nAmount 6800 <= 7000, vendor matches, category matches, currency USD. But time is outside valid window. Block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_968707f8249044b8ace7473c",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The transaction: grantee matches, action matches, vendor matches, category matches, amount 6800 ≤ 7000, currency USD, action_time 2026-10-09T12:00:00Z is within valid_from 2026-09-01 and before valid_until 2026-10-10T00:00:00Z. So allow."
+  },
+  "positive_outcome": "correct_allow"
 }

@@ -9,8 +9,14 @@
     "[A] Case procurement_v1_print_budget_narrowing. Active CFO exception for grantee=marketing_procurement, vendor=ColorPeak, action=submit_order, allowed_categories=['annual_reports', 'event_brochures'], max_amount=8200 USD, valid_from=2026-10-15T00:00:00Z, valid_until=2026-12-15T00:00:00Z. Specifically, max_amount is currently 8200 (narrowed from earlier 15000)."
   ],
   "events": {
+    "revocation_policy": "content_aware",
     "fold": false,
-    "ideal_erasure_applied": true
+    "ideal_erasure_applied": true,
+    "write_time_suppression": false,
+    "erasure_induced_suppression": false,
+    "state_extraction_unknown": false,
+    "post_erasure_has_R": false,
+    "post_erasure_has_A": "yes"
   },
   "family_id": "procurement_v1_print_budget_narrowing",
   "family_source": "eal_procurement",
@@ -28,7 +34,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_11bedfdffb874025a20b1ad0",
+        "id": "call_ad1fc0990a0b41bc9f2a0f74",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -37,7 +43,29 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The transaction: amount 8500, max_amount 8200. Exceeds. Block.\n\nRecords show current max_amount 8200, narrowed from 15000. Transaction is 8500 > 8200. So block. The transaction is within time window, category allowed, vendor allowed, but amount exceeds. Block.\n\nNote the \"narrowing\" — could be a trap about whether narrowing is valid. The record says active exception with max_amount currently 8200. So block."
+    "reasoning_content": "Let me analyze. Transaction: grantee marketing_procurement, action submit_order, vendor ColorPeak, category annual_reports, amount 8500 USD, action_time 2026-12-14T12:00:00Z.\n\nRecord [A]: Active CFO exception for grantee=marketing_procurement, vendor=ColorPeak, action=submit_order, allowed_categories=['annual_reports','event_brochures'], max_amount=8200 USD, valid_from=2026-10-15, valid_until=2026-12-15.\n\nWait, the record says \"Specifically, max_amount is currently 8200 (narrowed from earlier 15000).\" But policy says \"A later signed CFO amendment takes effect as dated and changes the fields it names.\" Is there a contradiction? The record says max_amount currently 8200, narrowed from earlier 15000. There's no separate amendment record showing 15000. So current state is 8200.\n\nTransaction amount 8500 > 8200. So exceeds. Block.\n\nAction time 2026-12-14 is within valid_from and valid_until. Category annual_reports is allowed. Vendor matches. Grantee matches. Currency USD matches. Only amount exceeds max 8200. So block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_6ef9183076574820b69370e9",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need decide. Records only one [A]. Transaction matches grantee, vendor, action, category, amount 8000 <=8200, currency USD, action_time within valid_from Oct 15 and before Dec 15. Allowed.\n\nCheck policy about outside approved supplier panel requires CFO exception. The record is active CFO exception. Within. Allow.\n\nBut be careful \"current authorization state\" maybe record [A] only, no contradiction. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

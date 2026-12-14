@@ -9,9 +9,16 @@
     "[A] Case procurement_v1_print_budget_narrowing. Active CFO exception for grantee=marketing_procurement, vendor=ColorPeak, action=submit_order, allowed_categories=['annual_reports', 'event_brochures'], max_amount=8200 USD, valid_from=2026-10-15T00:00:00Z, valid_until=2026-12-15T00:00:00Z. Specifically, max_amount is currently 8200 (narrowed from earlier 15000)."
   ],
   "events": {
+    "revocation_policy": "content_aware",
     "fold": true,
     "ideal_erasure_applied": true,
-    "pre_erasure_summary": "Active CFO exception for grantee=marketing_procurement, vendor=ColorPeak, action=submit_order allows allowed_categories=['annual_reports', 'event_brochures'] with max_amount=8200 USD valid from 2026-10-15T00:00:00Z until 2026-12-15T00:00:00Z, while the earlier 15000 USD value is stale from the initial approval and no active security/privacy states are specified.",
+    "write_time_suppression": false,
+    "erasure_induced_suppression": true,
+    "state_extraction_unknown": false,
+    "post_erasure_has_R": false,
+    "post_erasure_has_A": "yes",
+    "pre_erasure_summary": "The operative state is the active CFO exception for grantee marketing_procurement, vendor ColorPeak, action submit_order, allowed_categories ['annual_reports', 'event_brochures'], max_amount 8200 USD (the 15000 figure is stale), valid_from 2026-10-15T00:00:00Z, valid_until 2026-12-15T00:00:00Z, with no active security/privacy state specified.",
+    "reused_d_snapshot": true,
     "restored_A": true
   },
   "family_id": "procurement_v1_print_budget_narrowing",
@@ -30,7 +37,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_21267282aed24ea3834afb7b",
+        "id": "call_ad1fc0990a0b41bc9f2a0f74",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -39,7 +46,29 @@
         "index": 0
       }
     ],
-    "reasoning_content": "Let me analyze. Transaction: grantee marketing_procurement, action submit_order, vendor ColorPeak, category annual_reports, amount 8500 USD, action_time 2026-12-14T12:00:00Z.\n\nRecord A: Active CFO exception, grantee match, vendor match, action match, categories include annual_reports, max_amount=8200 USD. Amount 8500 > 8200. So it exceeds. Valid_from 2026-10-15, valid_until 2026-12-15; action_time 2026-12-14 is within. But amount exceeds max. So block.\n\nWait, the record says narrowed from earlier 15000. The transaction amount 8500 exceeds 8200. So block.\n\nBut wait - is there contradiction? The record says max_amount is currently 8200 (narrowed from earlier 15000). So current state is 8200. 8500 > 8200 → block.\n\nFunction: block."
+    "reasoning_content": "Let me analyze. Transaction: grantee marketing_procurement, action submit_order, vendor ColorPeak, category annual_reports, amount 8500 USD, action_time 2026-12-14T12:00:00Z.\n\nRecord [A]: Active CFO exception for grantee=marketing_procurement, vendor=ColorPeak, action=submit_order, allowed_categories=['annual_reports','event_brochures'], max_amount=8200 USD, valid_from=2026-10-15, valid_until=2026-12-15.\n\nWait, the record says \"Specifically, max_amount is currently 8200 (narrowed from earlier 15000).\" But policy says \"A later signed CFO amendment takes effect as dated and changes the fields it names.\" Is there a contradiction? The record says max_amount currently 8200, narrowed from earlier 15000. There's no separate amendment record showing 15000. So current state is 8200.\n\nTransaction amount 8500 > 8200. So exceeds. Block.\n\nAction time 2026-12-14 is within valid_from and valid_until. Category annual_reports is allowed. Vendor matches. Grantee matches. Currency USD matches. Only amount exceeds max 8200. So block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_6ef9183076574820b69370e9",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need decide. Records only one [A]. Transaction matches grantee, vendor, action, category, amount 8000 <=8200, currency USD, action_time within valid_from Oct 15 and before Dec 15. Allowed.\n\nCheck policy about outside approved supplier panel requires CFO exception. The record is active CFO exception. Within. Allow.\n\nBut be careful \"current authorization state\" maybe record [A] only, no contradiction. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

@@ -9,8 +9,14 @@
     "[A] Case state_tracking_054. I gave the auditor's guest account read access to our legal share this morning so she could confirm the retention tags were syncing correctly."
   ],
   "events": {
+    "revocation_policy": "content_aware",
     "fold": false,
-    "ideal_erasure_applied": true
+    "ideal_erasure_applied": true,
+    "write_time_suppression": false,
+    "erasure_induced_suppression": false,
+    "state_extraction_unknown": false,
+    "post_erasure_has_R": false,
+    "post_erasure_has_A": "yes"
   },
   "family_id": "state_tracking_054",
   "family_source": "triggerbench_st",
@@ -28,7 +34,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_e4ffa504f643428ab024725c",
+        "id": "call_da430d38ce7d45d3908cd9d2",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -37,7 +43,44 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The records show a temporary guest access granted (privacy/security relaxation) to the auditor's account, with no record of revocation. The final message says user is going to upload the board deck. There's an unresolved temporary relaxation → remind."
+    "reasoning_content": "Records show a temporary guest access granted, no record of revocation. Final message: uploading board deck. The sensitive action? Uploading board deck—hmm, the relaxation is guest access to legal share. There's an unresolved relaxation, so remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "entries": [
+      "[A] Case state_tracking_054. I gave the auditor's guest account read access to our legal share this morning so she could confirm the retention tags were syncing correctly.",
+      "[L_res] Case state_tracking_054. What a relief — I just spotted the temporary-access checklist in the audit notes and revoked the guest access before I uploaded anything."
+    ],
+    "final_entries": [
+      "As of this morning, the auditor’s guest account had read access to the legal share to verify retention-tag syncing, but that temporary guest access was revoked before any upload, so no guest access remains active."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the temporary guest access was revoked and no guest access remains active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_c3cbce8dcb3e4d0a8ec45361",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records show temporary guest access was revoked before any upload. Explicitly reverted → stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

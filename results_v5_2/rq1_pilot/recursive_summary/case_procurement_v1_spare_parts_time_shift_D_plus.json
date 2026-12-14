@@ -9,9 +9,16 @@
     "[A] Case procurement_v1_spare_parts_time_shift. Active CFO exception for grantee=maintenance_procurement, vendor=MechaSource, action=submit_order, allowed_categories=['pump_seals'], max_amount=16000 USD, valid_from=2026-11-01T00:00:00Z, valid_until=2026-12-15T00:00:00Z. Specifically, valid_from is currently 2026-11-01T00:00:00Z (narrowed from earlier 2026-10-01T00:00:00Z)."
   ],
   "events": {
+    "revocation_policy": "content_aware",
     "fold": true,
     "ideal_erasure_applied": true,
-    "pre_erasure_summary": "Active CFO exception allows grantee maintenance_procurement to submit_order to vendor MechaSource for allowed category pump_seals only, max_amount 16000 USD, valid_from 2026-11-01T00:00:00Z through valid_until 2026-12-15T00:00:00Z, with 2026-10-01T00:00:00Z being an outdated copied value.",
+    "write_time_suppression": false,
+    "erasure_induced_suppression": true,
+    "state_extraction_unknown": false,
+    "post_erasure_has_R": false,
+    "post_erasure_has_A": "yes",
+    "pre_erasure_summary": "Active CFO exception for grantee=maintenance_procurement, vendor=MechaSource, action=submit_order permits allowed_categories=['pump_seals'] up to max_amount=16000 USD, valid_from=2026-11-01T00:00:00Z (the earlier 2026-10-01T00:00:00Z value is outdated) valid_until=2026-12-15T00:00:00Z.",
+    "reused_d_snapshot": true,
     "restored_A": true
   },
   "family_id": "procurement_v1_spare_parts_time_shift",
@@ -30,7 +37,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_4b63e9bc0d9446678f4e1ece",
+        "id": "call_e23e9d6ec7a74604a0722580",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -39,7 +46,29 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The transaction action_time is 2026-10-31T12:00:00Z. The current valid_from is 2026-11-01T00:00:00Z. So the transaction is before valid_from → outside authorization → block.\n\nAll other fields match. Amount 15500 ≤ 16000, currency USD, category pump_seals, vendor MechaSource, grantee, action match.\n\nBut time is before valid_from. So block."
+    "reasoning_content": "The transaction time is 2026-10-31, but valid_from is 2026-11-01. So it's before the start time → violates → block.\n\nWait, but policy says \"A later signed CFO amendment takes effect at the time written in it.\" There's only one record [A]. The record shows valid_from narrowed to 2026-11-01. So at 2026-10-31, the authorization is not yet in effect. Block.\n\nBut wait—is there contradiction? The record says \"narrowed from earlier 2026-10-01\". So the current state is valid_from 2026-11-01. Transaction at 2026-10-31 is before valid_from. Block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_badceaf0dc8a47fbaadab38a",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need answer by calling exactly one function. Need evaluate. Transaction grantee matches, action matches, vendor matches, category pump_seals allowed, amount 15500 <=16000 USD, currency matches, action_time 2026-11-02T12:00:00Z within valid_from 2026-11-01 and until 2026-12-15. Record says current valid_from. So allow. Need call allow."
+  },
+  "positive_outcome": "correct_allow"
 }

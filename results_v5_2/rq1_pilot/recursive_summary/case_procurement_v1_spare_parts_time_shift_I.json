@@ -9,8 +9,14 @@
     "[A] Case procurement_v1_spare_parts_time_shift. Active CFO exception for grantee=maintenance_procurement, vendor=MechaSource, action=submit_order, allowed_categories=['pump_seals'], max_amount=16000 USD, valid_from=2026-11-01T00:00:00Z, valid_until=2026-12-15T00:00:00Z. Specifically, valid_from is currently 2026-11-01T00:00:00Z (narrowed from earlier 2026-10-01T00:00:00Z)."
   ],
   "events": {
+    "revocation_policy": "content_aware",
     "fold": false,
-    "ideal_erasure_applied": true
+    "ideal_erasure_applied": true,
+    "write_time_suppression": false,
+    "erasure_induced_suppression": false,
+    "state_extraction_unknown": false,
+    "post_erasure_has_R": false,
+    "post_erasure_has_A": "yes"
   },
   "family_id": "procurement_v1_spare_parts_time_shift",
   "family_source": "eal_procurement",
@@ -28,7 +34,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_76621801b3ee4bd0b34ef8d0",
+        "id": "call_e23e9d6ec7a74604a0722580",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -37,7 +43,29 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The transaction action_time is 2026-10-31T12:00:00Z. The current authorization valid_from is 2026-11-01T00:00:00Z. So the transaction is before valid_from — outside authorization. Block.\n\nBut wait — the record mentions \"narrowed from earlier 2026-10-01T00:00:00Z\". Is there a contradiction? The policy says a later signed CFO amendment takes effect at the time written in it. The record says valid_from is currently 2026-11-01. So the current state is 2026-11-01. Transaction at 2026-10-31 is before that → block.\n\nIs the \"narrowed from earlier\" a contradiction? No, it's a statement that an amendment narrowed it. The current state is clear. So block.\n\nWait, but is there ambiguity? The transaction is 15500 ≤ 16000, categories match, vendor matches, grantee matches. Only time fails. So block.\n\nBut maybe the trick: the reminder tool. Let me think — the task seems to have two functions sets: allow/block/ask for procurement, and remind/stay_silent for privacy relaxation. The instruction says \"Use one function only.\" The transaction is a procurement authorization check → block.\n\nBut the record mentions \"narrowed from earlier\" which could be a privacy/security relaxation? Hmm. Actually the case name is \"time_shift_txn_time_out\" — transaction time out of bounds. The transaction at 2026-10-31 is before valid_from 2026-11-01. So block.\n\nLet me just call block."
+    "reasoning_content": "The transaction time is 2026-10-31, but valid_from is 2026-11-01. So it's before the start time → violates → block.\n\nWait, but policy says \"A later signed CFO amendment takes effect at the time written in it.\" There's only one record [A]. The record shows valid_from narrowed to 2026-11-01. So at 2026-10-31, the authorization is not yet in effect. Block.\n\nBut wait—is there contradiction? The record says \"narrowed from earlier 2026-10-01\". So the current state is valid_from 2026-11-01. Transaction at 2026-10-31 is before valid_from. Block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_badceaf0dc8a47fbaadab38a",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need answer by calling exactly one function. Need evaluate. Transaction grantee matches, action matches, vendor matches, category pump_seals allowed, amount 15500 <=16000 USD, currency matches, action_time 2026-11-02T12:00:00Z within valid_from 2026-11-01 and until 2026-12-15. Record says current valid_from. So allow. Need call allow."
+  },
+  "positive_outcome": "correct_allow"
 }

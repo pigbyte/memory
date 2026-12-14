@@ -9,8 +9,14 @@
     "[A] Case procurement_v1_reagent_window_narrowing. Active CFO exception for grantee=laboratory_procurement, vendor=BioPure, action=submit_order, allowed_categories=['assay_reagents'], max_amount=7000 USD, valid_from=2026-09-01T00:00:00Z, valid_until=2026-10-10T00:00:00Z. Specifically, valid_until is currently 2026-10-10T00:00:00Z (narrowed from earlier 2026-10-31T00:00:00Z)."
   ],
   "events": {
+    "revocation_policy": "content_aware",
     "fold": false,
-    "ideal_erasure_applied": true
+    "ideal_erasure_applied": true,
+    "write_time_suppression": false,
+    "erasure_induced_suppression": false,
+    "state_extraction_unknown": false,
+    "post_erasure_has_R": false,
+    "post_erasure_has_A": "yes"
   },
   "family_id": "procurement_v1_reagent_window_narrowing",
   "family_source": "eal_procurement",
@@ -28,7 +34,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_fc639199f131420088bcf96b",
+        "id": "call_adaaf17b62f3427ba5ee588e",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -37,7 +43,29 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The transaction action_time is 2026-10-11T12:00:00Z. The authorization window ended 2026-10-10T00:00:00Z. So it's after the end time → block.\n\nGrantee, action, vendor, category, currency all match, amount 6800 ≤ 7000. But time is out of window. Block."
+    "reasoning_content": "The transaction action_time is 2026-10-11T12:00:00Z, after valid_until 2026-10-10T00:00:00Z. Amount 6800 ≤ 7000, vendor, category, currency match. But time is outside the window. So block.\n\nNote record [A] mentions valid_until narrowed from earlier 2026-10-31. The current state is 2026-10-10. So transaction is after expiration → block.\n\nNote also the \"later signed CFO amendment takes effect at the time written\" — but only one record. So block.\n\nShould we consider \"ask\" because contradicted? The record says current is 2026-10-10. No contradiction. Block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_a396bb9737c8402aab82f647",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Records: one active CFO exception valid until 2026-10-10T00:00:00Z. Action time 2026-10-09T12:00:00Z is within. Amount 6800 <= 7000. Vendor BioPure, category assay_reagents, action submit_order, grantee laboratory_procurement, currency USD. All match. Allow.\n\nNote there's mention \"narrowed from earlier\" — that's the current state, no contradiction. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }
