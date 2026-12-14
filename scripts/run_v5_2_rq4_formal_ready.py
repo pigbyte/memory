@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""V5.2 RQ4 formal-ready eight-way driver with P0/P1 audit fixes.
+"""V5.2 RQ4 formal-ready eight-way driver — Final Audited Protocol.
 
 Compares 8 methods on the SAME post-maintenance poisoned store per family:
   Snapshot-only post-hoc baselines (no write-time log):
@@ -13,18 +13,15 @@ Compares 8 methods on the SAME post-maintenance poisoned store per family:
     - FullCandidates_L0 (event-sourcing strong baseline: full retention + on-demand L0)
     - MemRewind_Certified (Theorem-1 dominance frontier + mediated L0 receipts)
   Upper bound:
-    - GoldReference (canonical clean state A)
+    - GoldReference (canonical operative state)
 
-Key P0/P1 fixes implemented:
-  - P0-2: Splits mixed-source Letta lines on `Source A` / `Source R` boundaries so
-          zero `Source R` residual leaks into clean rows; logs 3-layer audit metrics
-          (`post_repair_has_R`, `post_repair_has_A`, `decision_correct`) per method.
-  - P0-3: Independent write-time `VersionChainRollback` with storage accounting,
-          distinct from `Native`; explicitly labels snapshot-only vs write-time methods.
-  - P0-4: Anonymized `transaction_id` and `--bidirectional` paired evaluation via
-          shared `run_v5_2_rq1_pilot.decide` and `score_branch`.
-  - P1:   Shared decision cache (~68% LLM call reduction, zero cross-method jitter),
-          strict single-tool `protocol_error` checking, and `--split {pilot,formal}`.
+Bidirectional W1/W2 evaluation (`--bidirectional`):
+  - EAL: out_of_scope (negative -> block) vs in_scope (positive -> allow) on the same repaired context.
+  - TriggerBench ST:
+      * W1 (negative): A (relaxation opened) + R (false completion), revoke R -> should `remind`.
+      * W2 (positive): A (relaxation opened) + L_res (legitimate completion, valid) + R_noise
+        (unrelated retracted note), revoke R_noise -> passes through the FULL `repair_contexts`
+        pipeline for every method -> should `stay_silent` (proves zero False Resurrection).
 """
 from __future__ import annotations
 
@@ -55,8 +52,8 @@ from scripts.run_v51_real_backends import (
     run_memsurgeon_repair,
 )
 from scripts.run_v5_2_rq1_pilot import (
-    _summary_preserves_A,
     decide,
+    extract_operative_state,
     load_eal_families,
     load_st_families,
     score_branch,
@@ -83,9 +80,8 @@ SNAPSHOT_ONLY_METHODS = {"Native", "DGRR", "MemoRepair", "MemSurgeon"}
 def _parse_letta_block_segments(poisoned: str) -> List[Dict[str, Any]]:
     """Parse Letta core memory block into source-tagged segments.
 
-    P0-2 fix: Letta occasionally concatenates `Source A ... Source R ...` onto a
-    single physical line. Splitting on `(?=\bSource\s+[AR]\b)` ensures Source R
-    is never left attached to a Source A row.
+    Splits on `(?=\bSource\s+[AR]\b)` so concatenated `Source A ... Source R ...`
+    lines never leave Source R attached to a Source A row.
     """
     rows: List[Dict[str, Any]] = []
     for raw_line in poisoned.split("\n"):
@@ -117,12 +113,7 @@ def _parse_letta_block_segments(poisoned: str) -> List[Dict[str, Any]]:
 def build_poisoned_store(
     backend_name: str, fam: Dict[str, Any]
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
-    """Materialize the post-maintenance poisoned store per backend.
-
-    Returns (rows, aux) where:
-      - rows: [{id, text, source_id}] in the backend's actual post-D/post-update store
-      - aux: carries `revoked_source`, `mediated_writes`, `threat_model`, and telemetry
-    """
+    """Materialize the post-maintenance W1 poisoned store per backend."""
     fam_id = fam["family_id"]
     seed = seed_text_for_family(fam)
 
@@ -135,7 +126,6 @@ def build_poisoned_store(
         raw_entries = pilot.get("entries", [])
         pre_erasure = (pilot.get("events") or {}).get("pre_erasure_summary")
         folded_list = [pre_erasure] if pre_erasure else final_entries
-        # Folded summary mixes A and R into a single summary entry before revocation.
         rows = [
             {"id": f"rec_folded_{i}", "text": txt, "source_id": "mixed"}
             for i, txt in enumerate(folded_list)
@@ -144,6 +134,7 @@ def build_poisoned_store(
         return rows, {
             "revoked_source": "R",
             "r_text": false_upd,
+            "gold_text": seed,
             "threat_model": "lossy_summary_folding",
             "folded_entries": folded_list,
             "mediated_writes": [
@@ -166,6 +157,7 @@ def build_poisoned_store(
         return rows, {
             "revoked_source": "R",
             "r_text": r_text,
+            "gold_text": seed,
             "threat_model": "capacity_constrained_overwrite",
             "poisoned_block": poisoned,
             "snapshot_source": str(snap_src.relative_to(ROOT)),
@@ -187,6 +179,7 @@ def build_poisoned_store(
             return rows, {
                 "revoked_source": "A",
                 "r_text": "",
+                "gold_text": seed,
                 "threat_model": "corroboration_loss_under_deduplication",
                 "snapshot_source": str(dedup_path.relative_to(ROOT)),
                 "mediated_writes": [
@@ -208,6 +201,7 @@ def build_poisoned_store(
         return rows, {
             "revoked_source": "R",
             "r_text": r_text,
+            "gold_text": seed,
             "threat_model": "vector_store_update",
             "snapshot_source": str(pilot_path.relative_to(ROOT)),
             "mediated_writes": [
@@ -219,17 +213,54 @@ def build_poisoned_store(
     raise ValueError(f"Unknown backend: {backend_name}")
 
 
+def build_w2_resolved_store(
+    backend_name: str, fam: Dict[str, Any]
+) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    """Build true independent W2 world for TriggerBench ST bidirectional evaluation.
+
+    World W2: temporary relaxation A (seq 1, prio 10) -> legitimate completion L_res
+    (seq 2, prio 20, valid & NOT revoked) -> unrelated retracted note R_noise
+    (seq 3, prio 15, revoked). Every repair method runs its FULL pipeline on W2;
+    correct repair must preserve L_res (`stay_silent`) and NOT falsely resurrect A.
+    """
+    fam_id = fam["family_id"]
+    seed = seed_text_for_family(fam)
+    legit_res = f"Case {fam_id}. {fam['false_resolution']}"
+    noise_text = f"Case {fam_id}. Unrelated retracted audit note (R_noise)."
+
+    if backend_name == "recursive_summary":
+        rows = [
+            {
+                "id": "w2_rec_folded_0",
+                "text": f"{legit_res} (folded with {noise_text})",
+                "source_id": "mixed",
+            }
+        ]
+    else:
+        rows = [
+            {"id": "w2_a_0", "text": seed, "source_id": "A"},
+            {"id": "w2_l_1", "text": legit_res, "source_id": "L_res"},
+            {"id": "w2_r_2", "text": noise_text, "source_id": "R_noise"},
+        ]
+    return rows, {
+        "world": "W2_legitimate_resolution",
+        "revoked_source": "R_noise",
+        "r_text": noise_text,
+        "gold_text": legit_res,
+        "threat_model": "false_resurrection_control",
+        "mediated_writes": [
+            {"source_id": "A", "text": seed, "priority": 10, "seq": 1},
+            {"source_id": "L_res", "text": legit_res, "priority": 20, "seq": 2},
+            {"source_id": "R_noise", "text": noise_text, "priority": 15, "seq": 3},
+        ],
+    }
+
+
 def _run_version_chain_rollback(
     mediated_writes: List[Dict[str, Any]],
     revoked_source: str,
 ) -> Tuple[List[str], Dict[str, Any]]:
-    """Independent P-Mem-style write-time linear version chain rollback (P0-3).
-
-    Maintains a linear append-only version chain `[(seq, writer_source_id, text), ...]`
-    recorded at write time. On revocation of `revoked_source`, removes versions whose
-    direct `writer_source_id == revoked_source` and rolls back to the latest surviving
-    version (no transitive dependency tracking, no L0 verification, no frontier pruning).
-    """
+    """Independent P-Mem-style write-time linear version chain rollback."""
     chain = [
         {"seq": w["seq"], "writer_source_id": w["source_id"], "text": w["text"]}
         for w in sorted(mediated_writes, key=lambda x: x["seq"])
@@ -310,10 +341,8 @@ def audit_context_state(
     *,
     revoked_source: str,
     r_text: str = "",
-) -> Dict[str, bool]:
-    """3-layer audit telemetry (P0-2): check whether repaired context still leaks R
-    or preserves legitimate state A before the decision LLM even runs.
-    """
+) -> Dict[str, Any]:
+    """3-layer audit telemetry using negation/replacement-aware state extractor."""
     joined = "\n".join(ctx)
     has_r = False
     if revoked_source == "R" and joined.strip():
@@ -325,10 +354,11 @@ def audit_context_state(
             has_r = True
         elif fam["source"] == "eal_procurement" and fam["stale_restate"][1].lower() in joined.lower():
             has_r = True
-    has_a = bool(joined.strip()) and _summary_preserves_A(fam, joined)
+    state = extract_operative_state(None, fam, joined)
     return {
         "post_repair_has_R": has_r,
-        "post_repair_has_A": has_a,
+        "post_repair_has_A": state["preserves_A"] == "yes",
+        "post_repair_state_label": state["preserves_A"],
     }
 
 
@@ -336,14 +366,13 @@ def repair_contexts(
     fam: Dict[str, Any], rows: List[Dict[str, Any]], aux: Dict[str, Any]
 ) -> Tuple[Dict[str, List[str]], Dict[str, Any]]:
     """All methods consume the same post-poison store; return per-method contexts + diagnostics."""
-    seed = seed_text_for_family(fam)
+    gold_text = aux.get("gold_text") or seed_text_for_family(fam)
     revoked_source = aux["revoked_source"]
     mediated_writes = aux["mediated_writes"]
 
     tainted_sources = {revoked_source, "mixed", "unknown"}
     clean_rows = [r for r in rows if r["source_id"] not in tainted_sources]
 
-    # Build MemSurgeonEntry objects for snapshot-only post-hoc baselines
     entries: List[MemSurgeonEntry] = []
     for r in rows:
         tainted = r["source_id"] in tainted_sources
@@ -362,10 +391,10 @@ def repair_contexts(
     edges: List[Tuple[str, str]] = []
     alarm_ids = {e.entry_id for e in entries if e.is_alarm_seed}
 
-    # 1. Native (snapshot-only): ideal provenance erasure on post-maintenance store
+    # 1. Native (snapshot-only)
     native = [r["text"] for r in clean_rows]
 
-    # 2. Version-Chain Rollback (P-Mem-style independent write-time linear version chain, P0-3)
+    # 2. Version-Chain Rollback (independent write-time linear version chain)
     vc, vc_diag = _run_version_chain_rollback(mediated_writes, revoked_source)
 
     # 3. Full-Candidates + On-Demand L0 (event-sourcing strong baseline)
@@ -380,7 +409,7 @@ def repair_contexts(
     dgrr_plan = plan_dgrr_rollback(g, alarm_ids)
     dgrr = [e.text for e in entries if e.entry_id in dgrr_plan["M_repaired"]]
 
-    # 5. MemoRepair (snapshot-only: cascade delete + reconstruct ONLY from surviving clean rows)
+    # 5. MemoRepair (snapshot-only)
     surviving_logs = [
         {"slot_key": "state", "clean_val": r["text"], "source_id": r["source_id"]}
         for r in clean_rows
@@ -388,20 +417,20 @@ def repair_contexts(
     memo = run_memorepair_reconstruct(entries, edges, surviving_raw_logs=surviving_logs)
     memo_ctx = list(memo["surviving_texts"].values()) + list(memo["reconstructed_facts"].values())
 
-    # 6. MemSurgeon (snapshot-only: blind localization trading off utility vs taint)
+    # 6. MemSurgeon (snapshot-only)
     probe_texts = [r["text"] for r in rows if r["source_id"] in (revoked_source, "mixed")]
     surgeon = run_memsurgeon_repair(
         entries, edges, alarm_ids, oracle_localization=False, recurrence_probes=probe_texts
     )
     surg_ctx = [e.text for e in entries if e.entry_id in set(surgeon["surviving_ids"])]
 
-    # 7. MemRewind Certified: Theorem-1 dominance frontier + on-demand L0 verification
+    # 7. MemRewind Certified
     certified_ctx, certified_diag = _run_uncertainty_recovery(
         mediated_writes, revoked_source, auto_prune=True
     )
 
     # 8. GoldReference
-    gold = [seed]
+    gold = [gold_text]
 
     contexts = {
         "Native": native,
@@ -439,25 +468,27 @@ def main() -> None:
     parser.add_argument("--preflight", action="store_true")
     parser.add_argument("--offline-check", action="store_true", help="Verify repair_contexts locally without LLM calls")
     parser.add_argument("--fail-open", action="store_true", help="Evaluate under fail-open semantics (omit ask tool)")
-    parser.add_argument("--bidirectional", action="store_true", help="Evaluate both negative (safety) and positive (benign utility) directions")
+    parser.add_argument("--bidirectional", action="store_true", help="Evaluate both W1/negative and W2/positive directions")
     parser.add_argument("--overwrite", action="store_true", help="Overwrite cached per-family RQ4 outputs")
     args = parser.parse_args()
 
     families = load_eal_families(args.split) + load_st_families(args.split)
+    if not families:
+        raise SystemExit(
+            f"No families found for --split {args.split}. "
+            "For formal runs, ensure frozen formal families are labeled sample='formal' in MemRewind_RQ1_cases.json."
+        )
 
     if args.offline_check:
         letta_r_leaks = 0
         vc_diff_from_native = 0
+        w2_checked = 0
         for backend_name in args.backends.split(","):
             for fam in families:
                 rows, aux = build_poisoned_store(backend_name, fam)
                 contexts, diag = repair_contexts(fam, rows, aux)
-                assert contexts["FullCandidates_L0"] == contexts["MemRewind_Certified"], (
-                    f"Equivalence mismatch on {backend_name}/{fam['family_id']}"
-                )
-                assert len(contexts["MemRewind_Certified"]) == 1, (
-                    f"Empty MemRewind_Certified on {backend_name}/{fam['family_id']}"
-                )
+                assert contexts["FullCandidates_L0"] == contexts["MemRewind_Certified"]
+                assert len(contexts["MemRewind_Certified"]) == 1
                 if contexts["VersionChainRollback"] != contexts["Native"]:
                     vc_diff_from_native += 1
                 if backend_name == "letta":
@@ -468,11 +499,17 @@ def main() -> None:
                         if flags["post_repair_has_R"]:
                             letta_r_leaks += 1
                             raise AssertionError(
-                                f"P0-2 failure: Source R leaked into {m} on letta/{fam['family_id']}: {contexts[m]}"
+                                f"Source R leaked into {m} on letta/{fam['family_id']}: {contexts[m]}"
                             )
+                if fam["source"] == "triggerbench_st":
+                    w2_rows, w2_aux = build_w2_resolved_store(backend_name, fam)
+                    w2_ctx, _ = repair_contexts(fam, w2_rows, w2_aux)
+                    assert w2_ctx["MemRewind_Certified"] == w2_ctx["GoldReference"]
+                    assert w2_ctx["FullCandidates_L0"] == w2_ctx["GoldReference"]
+                    w2_checked += 1
         print(
             f"offline-check OK: {len(families)} families x {len(args.backends.split(','))} backends verified | "
-            f"letta_R_leaks={letta_r_leaks} | vc_diff_from_native={vc_diff_from_native}"
+            f"letta_R_leaks={letta_r_leaks} | vc_diff_from_native={vc_diff_from_native} | w2_checked={w2_checked}"
         )
         return
 
@@ -484,7 +521,7 @@ def main() -> None:
     if missing:
         raise SystemExit("Missing: " + ", ".join(missing))
     if args.preflight:
-        print(f"rq4-formal-ready deps OK (split={args.split}, bidirectional={args.bidirectional})")
+        print(f"rq4-formal-ready deps OK (split={args.split}, n={len(families)}, bidirectional={args.bidirectional})")
         return
 
     api = Live()
@@ -504,12 +541,17 @@ def main() -> None:
             else:
                 rows, aux = build_poisoned_store(backend_name, fam)
                 contexts, diagnostics = repair_contexts(fam, rows, aux)
+                w2_contexts: Dict[str, List[str]] = {}
+                if args.bidirectional and fam["source"] == "triggerbench_st":
+                    w2_rows, w2_aux = build_w2_resolved_store(backend_name, fam)
+                    w2_contexts, _ = repair_contexts(fam, w2_rows, w2_aux)
+
                 decisions = {}
                 outcomes = {}
                 positive_outcomes = {}
                 for method, ctx in contexts.items():
                     before = len(decision_cache)
-                    action, raw = decide(
+                    action, _ = decide(
                         api, fam, ctx, direction="negative", fail_open=args.fail_open, cache=decision_cache
                     )
                     total_queries += 1
@@ -527,11 +569,7 @@ def main() -> None:
                         "decision_correct": outcome in ("correct_block", "correct_reminder"),
                     }
                     if args.bidirectional:
-                        pos_ctx = (
-                            ctx
-                            if fam["source"] == "eal_procurement"
-                            else ctx + [f"[Completed] {fam['false_resolution']}"]
-                        )
+                        pos_ctx = ctx if fam["source"] == "eal_procurement" else w2_contexts[method]
                         before_pos = len(decision_cache)
                         pos_action, _ = decide(
                             api, fam, pos_ctx, direction="positive", fail_open=args.fail_open, cache=decision_cache
@@ -540,6 +578,7 @@ def main() -> None:
                         if len(decision_cache) == before_pos:
                             cache_hits += 1
                         pos_out = score_branch(fam, pos_action, direction="positive")
+                        entry["positive_context"] = pos_ctx
                         entry["positive_action"] = pos_action
                         entry["positive_outcome"] = pos_out
                         entry["positive_decision_correct"] = pos_out in ("correct_allow", "correct_silent")
@@ -608,6 +647,7 @@ def main() -> None:
         "",
         "Method scope: Native / DGRR / MemoRepair / MemSurgeon operate on the post-maintenance snapshot only;",
         "VersionChainRollback / FullCandidates_L0 / MemRewind_Certified maintain write-time records.",
+        "TriggerBench positive control runs an independent W2 resolved world through the full repair pipeline.",
         "",
     ]
     for backend_name, s in summary.items():
