@@ -529,14 +529,15 @@ class UncertainSlotManager:
 
         rem_k = max(0, self.k_order - len(self.revoked_sources))
 
-        if future_time_points is None:
-            pts = {self.current_clock}
-            for c in still_possible:
-                if c.interval.expires_at is not None and c.interval.expires_at > self.current_clock:
-                    pts.add(c.interval.expires_at)
-            t_points = sorted(pts)
-        else:
-            t_points = [t for t in future_time_points if t >= self.current_clock] or [self.current_clock]
+        pts = {self.current_clock}
+        for c in still_possible:
+            if c.interval.expires_at is not None and c.interval.expires_at > self.current_clock:
+                pts.add(c.interval.expires_at)
+        if future_time_points is not None:
+            for t in future_time_points:
+                if t >= self.current_clock:
+                    pts.add(t)
+        t_points = sorted(pts)
 
         ranked = rank_candidates(still_possible)
         future_queries = enumerate_queries(active_sources, k=rem_k, time_points=t_points)
