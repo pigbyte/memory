@@ -752,8 +752,19 @@ class UncertainSlotManager:
     def add_candidate(self, cand: UncertainCandidate, *, auto_prune: bool = False) -> None:
         key = (cand.entity, cand.attr)
         self._record_consumed_hits(key, self.revoked_sources & cand.interval.may_deps)
-        self.slots.setdefault(key, []).append(cand)
-        self.slots[key] = rank_candidates(self.slots[key])
+        pool = self.slots.setdefault(key, [])
+        # binary insert by rank (pool is kept descending by rank_key); O(log n) search,
+        # insert into a key list once and rebuild only the tail slice
+        import bisect
+        lo, hi = 0, len(pool)
+        rk = cand.rank_key
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if pool[mid].rank_key >= rk:
+                lo = mid + 1
+            else:
+                hi = mid
+        pool.insert(lo, cand)
         if auto_prune:
             self.prune_slot(key)
 
