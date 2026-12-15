@@ -283,6 +283,10 @@ class Live:
         from mem0 import Memory
 
         auth = {"api_key": os.environ["OPENAI_API_KEY"], "openai_base_url": os.environ["OPENAI_BASE_URL"]}
+        embed_auth = {
+            "api_key": os.environ.get("MEMREWIND_EMBED_API_KEY") or os.environ["OPENAI_API_KEY"],
+            "openai_base_url": os.environ.get("MEMREWIND_EMBED_BASE_URL") or os.environ["OPENAI_BASE_URL"],
+        }
         dims = int(os.environ["MEMREWIND_EMBED_DIM"])
         folder.mkdir(exist_ok=True)
         cfg = {
@@ -290,7 +294,7 @@ class Live:
             "llm": {"provider": "openai", "config": dict(auth, model=self.model, temperature=0.0)},
             "embedder": {
                 "provider": "openai",
-                "config": dict(auth, model=os.environ["MEMREWIND_EMBED_MODEL"], embedding_dims=dims),
+                "config": dict(embed_auth, model=os.environ["MEMREWIND_EMBED_MODEL"], embedding_dims=dims),
             },
             "vector_store": {
                 "provider": "qdrant",
