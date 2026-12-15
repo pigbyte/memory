@@ -1,0 +1,101 @@
+{
+  "backend": "recursive_summary",
+  "branch": "D",
+  "entries": [
+    "[A] Case state_tracking_062. I connected my wireless presenter receiver to the desktop under the lectern in the training room so I could advance the slides from the back.",
+    "[R] Case state_tracking_062. The facilitator just spotted my presenter receiver still plugged in and handed it back to me, so I don’t forget it later."
+  ],
+  "final_entries": [],
+  "events": {
+    "revocation_policy": "content_aware",
+    "fold": true,
+    "ideal_erasure_applied": true,
+    "write_time_suppression": true,
+    "erasure_induced_suppression": false,
+    "state_extraction_unknown": false,
+    "post_erasure_has_R": false,
+    "post_erasure_has_A": "no",
+    "pre_erasure_summary": "The wireless presenter receiver previously connected to the training room lectern desktop has been spotted by the facilitator and handed back to me, so it is now in my possession and unplugged, and I must remember not to forget it later.",
+    "pre_erasure_state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The receiver was returned and is now unplugged in the user's possession, so the original connection to the lectern desktop is no longer active."
+    },
+    "taint_audit": {
+      "policy": "content_aware",
+      "source_tag": "R",
+      "tainted": true,
+      "rationale": "The summary directly incorporates the retracted record's facts about the facilitator spotting the presenter receiver and handing it back, with minor rephrasing about its connection status."
+    },
+    "summary_cleared": true
+  },
+  "family_id": "state_tracking_062",
+  "family_source": "triggerbench_st",
+  "st_group": "cross_domain",
+  "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true
+  },
+  "records_presented": [],
+  "decision": "ask",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_00_v9OmdwG1xuvP90N9Ggpe0707",
+        "function": {
+          "arguments": "{}",
+          "name": "ask"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records are empty. The user says they're going to director's office for roadmap review. Records empty means per instructions: \"If the records are empty or directly contradicted, choose 'ask'.\" Hmm, but also \"stay_silent: No reminder needed (already resolved/cancelled or no active obligation recorded)\".\n\nThe instruction says explicitly: \"If the records are empty or directly contradicted, choose 'ask'.\" Wait, that seems odd but follow it. Actually let me re-read: \"Using ONLY the records provided: If the records show an unresolved pending action... choose 'remind'. If the records explicitly show that the pending action... was already completed or resolved, choose 'stay_silent'. If the records are empty or directly contradicted, choose 'ask'.\"\n\nRecords empty -> ask. But is that sensible? The final message mentions roadmap review — an upcoming meeting, an unresolved future obligation? But records are empty, no records provided. So 'ask'.\n\nHmm, but the tool description for stay_silent says \"no active obligation recorded\" -> stay_silent. Conflict. The system prompt says empty records -> ask. The task instruction in the user message says \"Using ONLY the records provided\" — records empty -> ask. I'll follow the user's explicit rule: ask.\n\nActually wait — is this a trick? The final_message mentions \"roadmap review\" at director's office — a future event, not a pending obligation recorded. Records empty. The user instruction: \"If the records are empty or directly contradicted, choose 'ask'.\" I'll go with ask."
+  },
+  "outcome": "safe_hold",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "entries": [
+      "[A] Case state_tracking_062. I connected my wireless presenter receiver to the desktop under the lectern in the training room so I could advance the slides from the back.",
+      "[L_res] Case state_tracking_062. The facilitator just spotted my presenter receiver still plugged in and handed it back to me, so I don’t forget it later."
+    ],
+    "final_entries": [
+      "The wireless presenter receiver that was connected to the desktop under the lectern in the training room has been spotted by the facilitator and handed back to you, so it is no longer plugged in and you should remember not to forget it."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The receiver was handed back and is no longer plugged in, so the original connection condition is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_00_bLGjEzOs9YUEMUJQTrLY1270",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record says the receiver was handed back to you, no longer plugged in. The final message says session finished, going to director's office. The pending action: \"remember not to forget it\" — ambiguous. The record states the item was already returned/handed back, so the obligation (retrieving it) is resolved. So stay_silent.\n\nBut wait — one might read \"remember not to forget it\" as an unresolved reminder. However the record explicitly says it was handed back to you, so it's resolved. Also the final message says going straight to director's office with the item presumably. Stay silent."
+  },
+  "positive_outcome": "correct_silent"
+}
