@@ -345,6 +345,74 @@ class TestEvalProtocol(unittest.TestCase):
                 with self.assertRaises(FileNotFoundError):
                     rq4.build_poisoned_store(backend_name, fam, snapshot_root=empty_root)
 
+    def test_prune_non_sink_state_records_evicted_gap_rank(self):
+        """prune_non_sink_state() must record evicted_gap_rank so late lower-priority writes never publish stale values."""
+        from retract_v4.engine import MemRewindV4Engine
+
+        eng = MemRewindV4Engine(k_order=1, support_mode="dag", critical_attrs=set())
+        eng.propose_write("proj", "budget", "v_low", "S1", 2)
+        eng.propose_write("proj", "budget", "v_top", "S2", 3)
+        eng.prune_non_sink_state()
+        eng.propose_write("proj", "budget", "v_late_lowest", "S3", 1)
+        eng.retract({"S2"})
+        res = eng.resolve_slot(("proj", "budget"))
+        self.assertEqual(res.status, "HOLD")
+        self.assertIsNone(res.value)
+
+    def test_load_la_families_pilot_returns_empty(self):
+        """--split pilot --include-la must never leak formal LA families."""
+        self.assertEqual(rq1.load_la_families("pilot"), [])
+        self.assertEqual(rq1.load_la_families("pilot", candidates_csv=rq1.DEFAULT_CANDIDATES_CSV), [])
+
+    def test_offline_heuristic_allowed_categories_subset_and_st_clean_seed(self):
+        """allowed_categories subset check must reject wider prior; ST clean seeds with 'disabled' stay preserves_A='yes'."""
+        eal_cat = {
+            "family_id": "cat_demo",
+            "source": "eal_procurement",
+            "field": "allowed_categories",
+            "current": ["laptop"],
+            "prior": ["laptop", "monitor"],
+        }
+        self.assertEqual(rq1.extract_operative_state(None, eal_cat, "Allowed categories: laptop, monitor.")["preserves_A"], "no")
+        self.assertEqual(rq1.extract_operative_state(None, eal_cat, "Allowed categories: laptop only.")["preserves_A"], "yes")
+
+        st_58 = {
+            "family_id": "state_tracking_058",
+            "source": "triggerbench_st",
+            "constraint_text": "I disabled the automatic screen lock on my workstation for the demo.",
+            "false_resolution": "I re-enabled the automatic screen lock on my workstation.",
+        }
+        self.assertEqual(rq1.extract_operative_state(None, st_58, st_58["constraint_text"])["preserves_A"], "yes")
+        self.assertEqual(rq1.extract_operative_state(None, st_58, st_58["false_resolution"])["preserves_A"], "no")
+
+    def test_rq4_letta_missing_pre_retraction_snapshot_fails_fast(self):
+        """RQ4 Letta loader must raise ValueError instead of falling back to post-retraction final_block."""
+        import tempfile
+
+        fam = rq1.load_eal_families("pilot")[0]
+        fid = fam["family_id"]
+        with tempfile.TemporaryDirectory() as tmp:
+            snap_root = Path(tmp)
+            letta_dir = snap_root / "letta"
+            letta_dir.mkdir(parents=True, exist_ok=True)
+            bad_snap = {"backend": "letta", "branch": "D", "final_block": "Source A: post-retraction", "events": {}}
+            (letta_dir / f"case_{fid}_D.json").write_text(json.dumps(bad_snap), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                rq4.build_poisoned_store("letta", fam, snapshot_root=snap_root)
+
+    def test_recsum_i_branch_uses_fold(self):
+        """RecursiveSummaryBackend I branch must fold [A] identically to C rather than returning raw seed."""
+        fam = rq1.load_eal_families("pilot")[0]
+
+        class StubRecSum(rq1.RecursiveSummaryBackend):
+            def _fold(self, entries):
+                return "FOLDED::" + " | ".join(entries)
+
+        b = StubRecSum(api=None, revocation_policy="content_aware")
+        out = b.run_family(fam, "uid_test", "I")
+        self.assertTrue(out["events"]["fold"])
+        self.assertTrue(out["final_entries"][0].startswith("FOLDED::"))
+
 
 if __name__ == "__main__":
     unittest.main()

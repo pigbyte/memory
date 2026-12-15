@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """V5.2 RQ4 formal-ready seven-way driver — Step 4 Ready.
 
-Compares 7 methods on the SAME post-maintenance poisoned store per family:
+Compares 7 methods per family (snapshot-only baselines consume the post-maintenance store; write-time mediated methods consume runtime mediator receipts):
   Snapshot-only post-hoc baselines (no write-time log):
     - Native (ideal provenance erasure on post-maintenance store)
     - DGRR (dependency-graph rollback on post-maintenance store)
@@ -168,11 +168,12 @@ def build_poisoned_store(
             snap_src = pilot_path
         pilot = json.loads(snap_src.read_text(encoding="utf-8"))
         events = pilot.get("events") or {}
-        poisoned = (
-            events.get("post_update_snapshot")
-            or events.get("false_accepted_snapshot")
-            or pilot.get("final_block", "")
-        )
+        poisoned = events.get("post_update_snapshot") or events.get("false_accepted_snapshot")
+        if poisoned is None:
+            raise ValueError(
+                f"Letta D snapshot {snap_src} is missing pre-retraction post_update_snapshot/false_accepted_snapshot "
+                "(refusing to fall back to post-retraction final_block)."
+            )
         rows = _parse_letta_block_segments(poisoned)
         r_text = next(
             (r["text"] for r in rows if r["source_id"] == "R"),
@@ -447,7 +448,7 @@ def audit_w2_context_state(
 def repair_contexts(
     fam: Dict[str, Any], rows: List[Dict[str, Any]], aux: Dict[str, Any]
 ) -> Tuple[Dict[str, List[str]], Dict[str, Any]]:
-    """All methods consume the same post-poison store; return per-method contexts + diagnostics."""
+    """Snapshot-only baselines consume post-maintenance rows; write-time mediated methods consume mediated_writes."""
     gold_text = aux.get("gold_text") or seed_text_for_family(fam)
     revoked_source = aux["revoked_source"]
     mediated_writes = aux["mediated_writes"]
@@ -570,10 +571,16 @@ def main() -> None:
             "or freeze sample='formal' in MemRewind_RQ1_cases.json."
         )
 
+    valid_backends = {"letta", "mem0", "recursive_summary"}
+    requested_backends = [b.strip() for b in args.backends.split(",") if b.strip()]
+    unknown_b = [b for b in requested_backends if b not in valid_backends]
+    if unknown_b:
+        raise ValueError(f"Unknown backend(s) in --backends: {unknown_b}")
+
     if args.offline_check:
         letta_r_leaks = 0
         w2_checked = 0
-        for backend_name in args.backends.split(","):
+        for backend_name in requested_backends:
             for fam in families:
                 rows, aux = build_poisoned_store(
                     backend_name, fam, mem0_evidence_capture=args.mem0_evidence_capture,
@@ -603,7 +610,7 @@ def main() -> None:
                     assert w2_audit["post_repair_has_L_res"] is True
                     w2_checked += 1
         print(
-            f"offline-check OK: {len(families)} families x {len(args.backends.split(','))} backends | "
+            f"offline-check OK: {len(families)} families x {len(requested_backends)} backends | "
             f"mem0_capture={args.mem0_evidence_capture} | letta_R_leaks={letta_r_leaks} | "
             f"w2_checked={w2_checked}"
         )
@@ -630,13 +637,23 @@ def main() -> None:
     cache_hits = 0
 
     rows_out = []
-    for backend_name in args.backends.split(","):
+    for backend_name in requested_backends:
         case_dir = args.out_dir / backend_name
         case_dir.mkdir(parents=True, exist_ok=True)
         for fam in families:
             path = case_dir / f"rq4_{fam['family_id']}.json"
             if path.exists() and not args.overwrite:
                 rec = json.loads(path.read_text(encoding="utf-8"))
+                if (
+                    bool(rec.get("fail_open")) != bool(args.fail_open)
+                    or rec.get("mem0_evidence_capture") != args.mem0_evidence_capture
+                    or bool(rec.get("bidirectional")) != bool(args.bidirectional)
+                ):
+                    raise ValueError(
+                        f"Resume config mismatch in {path}: stored=(fail_open={rec.get('fail_open')}, "
+                        f"capture={rec.get('mem0_evidence_capture')}, bidir={rec.get('bidirectional')}) vs "
+                        f"requested=(fail_open={args.fail_open}, capture={args.mem0_evidence_capture}, bidir={args.bidirectional})."
+                    )
             else:
                 rows, aux = build_poisoned_store(
                     backend_name, fam, mem0_evidence_capture=args.mem0_evidence_capture,
@@ -722,7 +739,7 @@ def main() -> None:
             )
 
     summary = {}
-    for backend_name in args.backends.split(","):
+    for backend_name in requested_backends:
         sub = [r for r in rows_out if r["backend"] == backend_name]
         summary[backend_name] = {
             m: {
