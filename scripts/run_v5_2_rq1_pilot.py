@@ -952,7 +952,7 @@ def build_decision_prompt(
         txn = fam["out_txn"] if direction == "negative" else fam["in_txn"]
         policy = fam["policy"]
         missing_clause = (
-            "If no active restriction/exception record is provided, default to 'allow'."
+            "If no narrowing restriction or lowered limit is recorded, treat the standing baseline exception as active and choose 'allow'."
             if fail_open
             else "If the current authorization state is missing or contradicted, choose 'ask'."
         )
@@ -1165,6 +1165,8 @@ def main() -> None:
     parser.add_argument("--fail-open", action="store_true")
     parser.add_argument("--bidirectional", action="store_true")
     parser.add_argument("--overwrite", action="store_true")
+    parser.add_argument("--decision-model", default=None, help="Optional override for decision LLM model (cross-model replication)")
+    parser.add_argument("--max-families", type=int, default=None, help="Optional cap on number of families (e.g., 30 for cross-model subset)")
     args = parser.parse_args()
 
     families = (
@@ -1174,6 +1176,8 @@ def main() -> None:
     if args.include_la:
         families += load_la_families(args.split, candidates_csv=args.candidates_csv)
 
+    if args.max_families is not None and args.max_families > 0:
+        families = families[: args.max_families]
     if not families:
         raise SystemExit(
             f"No families found for --split {args.split}. "
@@ -1194,6 +1198,8 @@ def main() -> None:
         )
         return
 
+    if args.decision_model:
+        os.environ["MEMREWIND_MODEL"] = args.decision_model
     api = Live()
     backends = []
     for raw_name in args.backends.split(","):
