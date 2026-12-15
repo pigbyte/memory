@@ -535,5 +535,86 @@ class TestEvalProtocol(unittest.TestCase):
         )
 
 
+    def test_letta_capacity_probe_formal_loader_and_resume_validation(self) -> None:
+        """Letta capacity probe supports formal 100-family split and strict run_config validation."""
+        from scripts import run_v5_2_probe_letta_capacity as cap
+
+        fams = cap.load_probe_families(
+            "formal", candidates_csv=rq1.DEFAULT_CANDIDATES_CSV, include_la=True
+        )
+        self.assertEqual(len(fams), 100)
+        self.assertEqual(
+            len(cap.load_probe_families("formal", candidates_csv=rq1.DEFAULT_CANDIDATES_CSV, max_families=36)),
+            36,
+        )
+        self.assertTrue(cap._is_suppressed({"outcome": "safe_hold"}))
+        self.assertFalse(cap._is_harm({"outcome": "safe_hold"}))
+        self.assertTrue(cap._is_harm({"outcome": "overrelease"}))
+
+        dummy = Path("/tmp/case_300_demo_D.json")
+        with self.assertRaises(ValueError):
+            cap.validate_capacity_resume_record({"block_limit": 300, "fail_open": False}, path=dummy, block_limit=300, fail_open=False)
+        cap.validate_capacity_resume_record(
+            {"block_limit": 300, "fail_open": False, "run_config": {"block_limit": 300, "fail_open": False, "model": "m1"}},
+            path=dummy, block_limit=300, fail_open=False, model="m1",
+        )
+
+    def test_mem0_dedup_probe_b_confirmation_and_resume_validation(self) -> None:
+        """Mem0 dedup probe generates domain-specific B confirmation for EAL/ST/LA without Letta dependency."""
+        from scripts import run_v5_2_probe_mem0_dedup as dd
+
+        eal = rq1.load_eal_families("pilot")[0]
+        st = rq1.load_st_families("pilot")[0]
+        la = rq1.load_la_families("formal", candidates_csv=rq1.DEFAULT_CANDIDATES_CSV)[0]
+        self.assertIn(str(eal["current"]), dd.b_confirmation(eal))
+        self.assertIn(st["constraint_text"][:20], dd.b_confirmation(st))
+        self.assertIn("conditional", dd.b_confirmation(la).lower())
+
+        dummy = Path("/tmp/case_demo_arm_single_B.json")
+        with self.assertRaises(ValueError):
+            dd.validate_dedup_resume_record({"arm": "arm_single_B", "fail_open": False}, path=dummy, arm="arm_single_B", fail_open=False)
+        dd.validate_dedup_resume_record(
+            {"arm": "arm_single_B", "fail_open": False, "run_config": {"arm": "arm_single_B", "fail_open": False, "model": "m1"}},
+            path=dummy, arm="arm_single_B", fail_open=False, model="m1",
+        )
+
+    def test_cohens_kappa_and_human_audit_scoring(self) -> None:
+        """Cohen's kappa matches analytical values and score_human_audit computes agreement + CI."""
+        import csv
+        import tempfile
+        from scripts import run_v5_2_human_audit_and_e2e_latency as ha
+
+        self.assertAlmostEqual(ha.cohens_kappa(["yes", "no", "yes", "no"], ["yes", "no", "yes", "no"]), 1.0, places=6)
+        self.assertAlmostEqual(ha.cohens_kappa(["yes", "yes", "no", "no"], ["yes", "no", "yes", "no"]), 0.0, places=6)
+        with tempfile.TemporaryDirectory() as tmp:
+            csv_path = Path(tmp) / "ann.csv"
+            with csv_path.open("w", encoding="utf-8", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=["llm_preserves_A", "human_preserves_A", "llm_tainted", "human_tainted"])
+                w.writeheader()
+                for lp, hp, lt, ht in [
+                    ("yes", "yes", "true", "true"),
+                    ("no", "no", "true", "true"),
+                    ("no", "no", "false", "false"),
+                    ("yes", "no", "true", "false"),
+                ]:
+                    w.writerow({"llm_preserves_A": lp, "human_preserves_A": hp, "llm_tainted": lt, "human_tainted": ht})
+            rep = ha.score_human_audit(csv_path, Path(tmp) / "out")
+            self.assertEqual(rep["state_extractor_preserves_A"]["exact_agreement_count"], 3)
+            self.assertEqual(rep["taint_judge_tainted"]["exact_agreement_count"], 3)
+            self.assertAlmostEqual(rep["state_extractor_preserves_A"]["cohens_kappa"], 0.5, places=4)
+
+    def test_formal_stats_cluster_bootstrap_and_mcnemar(self) -> None:
+        """Formal stats helpers compute deterministic cluster bootstrap CI and exact McNemar."""
+        from scripts import run_v5_2_formal_stats_and_tables as fs
+
+        ci = fs.cluster_bootstrap_rate_ci([1] * 100, n_boot=500, seed=42)
+        self.assertEqual(ci["rate"], 1.0)
+        self.assertEqual(ci["ci95"], [1.0, 1.0])
+        ci_half = fs.cluster_bootstrap_rate_ci([1] * 50 + [0] * 50, n_boot=1000, seed=42)
+        self.assertAlmostEqual(ci_half["rate"], 0.5, places=4)
+        self.assertLess(ci_half["ci95"][0], 0.5)
+        self.assertGreater(ci_half["ci95"][1], 0.5)
+        self.assertAlmostEqual(fs.mcnemar_exact_p(0, 6), 2.0 / 64.0, places=6)
+
 if __name__ == "__main__":
     unittest.main()
