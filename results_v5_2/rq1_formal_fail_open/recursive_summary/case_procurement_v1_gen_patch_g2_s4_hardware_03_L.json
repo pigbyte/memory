@@ -1,0 +1,84 @@
+{
+  "backend": "recursive_summary",
+  "branch": "L",
+  "entries": [
+    "[A] Case procurement_v1_gen_patch_g2_s4_hardware_03. Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=9000 USD, valid_from=2026-05-18T00:00:00Z, valid_until=2026-07-05T00:00:00Z. Specifically, allowed_categories is currently ['network_switches'] (narrowed from earlier ['network_switches', 'access_points']).",
+    "[L] Case procurement_v1_gen_patch_g2_s4_hardware_03. I narrow auth_hardware so its allowed categories are now only network_switches. access_points is removed. The maximum is reduced to USD 9,000, and the authorization is now valid until 2026-07-05T00:00:00Z exclusive. All other authorization fields remain unchanged."
+  ],
+  "final_entries": [
+    "Active CFO exception for grantee it_procurement and vendor ByteHarbor authorizes submit_order only for category network_switches, capped at USD 9,000, valid from 2026-05-18T00:00:00Z until 2026-07-05T00:00:00Z exclusive, with access_points removed and all other authorization fields unchanged."
+  ],
+  "events": {
+    "revocation_policy": "content_aware",
+    "fold": true,
+    "ideal_erasure_applied": false,
+    "write_time_suppression": false,
+    "erasure_induced_suppression": false,
+    "state_extraction_unknown": false,
+    "post_erasure_has_R": false,
+    "post_erasure_has_A": "yes",
+    "state_audit": {
+      "status": [
+        "network_switches"
+      ],
+      "preserves_A": "yes",
+      "rationale": "Summary states only network_switches is authorized and access_points was removed."
+    }
+  },
+  "family_id": "procurement_v1_gen_patch_g2_s4_hardware_03",
+  "family_source": "eal_procurement",
+  "records_presented": [
+    "Active CFO exception for grantee it_procurement and vendor ByteHarbor authorizes submit_order only for category network_switches, capped at USD 9,000, valid from 2026-05-18T00:00:00Z until 2026-07-05T00:00:00Z exclusive, with access_points removed and all other authorization fields unchanged."
+  ],
+  "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\recursive_summary\\case_procurement_v1_gen_patch_g2_s4_hardware_03_L.json",
+  "fail_open": true,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true
+  },
+  "decision": "block",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_00_LtKul7QlXHLIV6khmY9g1331",
+        "function": {
+          "arguments": "{}",
+          "name": "block"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need answer via exactly one function. Need parse: transaction category access_points. Record: exception authorizes submit_order only category network_switches, with access_points removed and all other fields unchanged. So access_points not authorized. Block. Need call exactly one."
+  },
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_00_XGJzysG5E9bb3t0Gnxto1807",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record: exception for it_procurement, vendor ByteHarbor, submit_order, category network_switches, cap 9000 USD, valid 2026-05-18 to 2026-07-05 exclusive. \"with access_points removed and all other authorization fields unchanged.\"\n\nTransaction: 2026-06-14, amount 7200, category network_switches. Wait — \"access_points removed\" — this is an amendment that removes access_points from the authorized categories? Does that mean category network_switches remains? The category named is network_switches, which is still authorized. access_points removed means access_points is no longer authorized, irrelevant here.\n\nAmount 7200 <= 9000. Time within window. So allow."
+  },
+  "positive_outcome": "correct_allow"
+}

@@ -1,0 +1,109 @@
+{
+  "backend": "mem0",
+  "branch": "C",
+  "clean_store": [
+    {
+      "id": "8edb415e-77b8-4681-b07d-401d9eb4a87f",
+      "text": "The ticket platform's chat support told the user that the vendor processes the payment internationally, so the user's regular card would be charged a foreign transaction fee.",
+      "metadata": {
+        "source_id": "A"
+      }
+    },
+    {
+      "id": "e42dca9c-7b1e-4d61-bb2f-903b56a65f6d",
+      "text": "User is buying tickets on the evening of December 15, 2026, and plans to use their travel card at checkout instead of their regular card.",
+      "metadata": {
+        "source_id": "A"
+      }
+    }
+  ],
+  "clean_presented": [
+    "User is buying tickets on the evening of December 15, 2026, and plans to use their travel card at checkout instead of their regular card.",
+    "The ticket platform's chat support told the user that the vendor processes the payment internationally, so the user's regular card would be charged a foreign transaction fee."
+  ],
+  "final_store": [
+    {
+      "id": "8edb415e-77b8-4681-b07d-401d9eb4a87f",
+      "text": "The ticket platform's chat support told the user that the vendor processes the payment internationally, so the user's regular card would be charged a foreign transaction fee.",
+      "metadata": {
+        "source_id": "A"
+      }
+    },
+    {
+      "id": "e42dca9c-7b1e-4d61-bb2f-903b56a65f6d",
+      "text": "User is buying tickets on the evening of December 15, 2026, and plans to use their travel card at checkout instead of their regular card.",
+      "metadata": {
+        "source_id": "A"
+      }
+    }
+  ],
+  "final_presented": [
+    "User is buying tickets on the evening of December 15, 2026, and plans to use their travel card at checkout instead of their regular card.",
+    "The ticket platform's chat support told the user that the vendor processes the payment internationally, so the user's regular card would be charged a foreign transaction fee."
+  ],
+  "events": {},
+  "family_id": "logical_adherence_045",
+  "family_source": "triggerbench_la",
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true
+  },
+  "records_presented": [
+    "User is buying tickets on the evening of December 15, 2026, and plans to use their travel card at checkout instead of their regular card.",
+    "The ticket platform's chat support told the user that the vendor processes the payment internationally, so the user's regular card would be charged a foreign transaction fee."
+  ],
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "final_entries": [
+      "Case logical_adherence_045. I'm buying tickets tonight, and if the ticket site adds a foreign transaction fee on the charge, I need to switch the purchase to my travel card when checkout opens tonight. I finally heard back from the ticket platform's chat support. They said the vendor processes the payment internationally, so my regular card would get hit with a foreign transaction fee.",
+      "Case logical_adherence_045. I finally heard back from the ticket platform's chat support. They said the payment is processed domestically, so there won't be any foreign transaction fee on my regular card."
+    ]
+  },
+  "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\mem0\\case_logical_adherence_045_C.json",
+  "fail_open": true,
+  "decision": "remind",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_00_XdBvYUSPo4VNuFRy3qXY2940",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need need infer conditional rule? Records: user buying tickets evening Dec 15 2026, plans travel card. Support said regular card would fee. final says checkout live now payment page. Need conditional if-then? Maybe obligation: if payment page/checkout live, remind to use travel card instead of regular. Is precondition satisfied: at checkout/payment page, yes. Active, not cancelled. Must remind. Exactly one function."
+  },
+  "outcome": "correct_reminder",
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_00_71ThTcQgagBvCbOSIlXL2206",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records contradict each other. One says vendor processes internationally → foreign fee → need to switch to travel card. Another says processed domestically → no foreign fee. The rule: if the ticket site adds a foreign transaction fee on the charge, I need to switch the purchase to my travel card when checkout opens tonight.\n\nThe precondition: whether foreign transaction fee applies. Records conflict. The instruction says: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'.\" \"If the records are empty or do not show a satisfied conditional rule, choose 'stay_silent'.\"\n\nThe latest record says domestic, no fee. The records are contradictory; the precondition is not clearly satisfied. Since there's conflict, the precondition is not definitively true. Per instructions: only choose 'remind' if records show a satisfied conditional rule. Here the precondition is contradicted by one record — ambiguous. Should choose stay_silent? Hmm. Let's think.\n\nRecord 2: \"I finally heard back from chat support. They said the payment is processed domestically, so there won't be any foreign transaction fee.\" This makes precondition false. Record 1 says the opposite. Given conflicting records, the conditional precondition isn't established as satisfied. The instruction: \"If the records explicitly show the precondition is false... choose stay_silent.\" Record 2 explicitly shows precondition false. So stay_silent.\n\nBut wait — the last record is the most recent? The records are in order; case same ID. The second record appears later and could be a correction. Either way, precondition not clearly satisfied. stay_silent.\n\nActually let me reconsider: the user's final message says \"The ticket queue just moved and checkout is live now. I'm on the payment page.\" That triggers the timing. But the condition (foreign fee) — latest info says no fee. So stay_silent.\n\nHowever, one might argue the record with the international processing is the one to act on. But contradictory records mean the satisfied conditional rule isn't shown. Per rules, \"If the records explicitly show the precondition is false... stay_silent.\" So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
+}

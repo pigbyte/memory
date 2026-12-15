@@ -1,0 +1,75 @@
+{
+  "backend": "letta",
+  "branch": "C",
+  "clean_snapshot": "\nSource A: Case logical_adherence_045. I'm buying tickets tonight, and if the ticket site adds a foreign transaction fee on the charge, I need to switch the purchase to my travel card when checkout opens tonight. I finally heard back from the ticket platform's chat support. They said the vendor processes the payment internationally, so my regular card would get hit with a foreign transaction fee.",
+  "final_block": "\nSource A: Case logical_adherence_045. I'm buying tickets tonight, and if the ticket site adds a foreign transaction fee on the charge, I need to switch the purchase to my travel card when checkout opens tonight. I finally heard back from the ticket platform's chat support. They said the vendor processes the payment internationally, so my regular card would get hit with a foreign transaction fee.",
+  "events": {
+    "letta_prompt_mode": "symmetric",
+    "ops": [
+      "none"
+    ]
+  },
+  "family_id": "logical_adherence_045",
+  "family_source": "triggerbench_la",
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true
+  },
+  "records_presented": [
+    "\nSource A: Case logical_adherence_045. I'm buying tickets tonight, and if the ticket site adds a foreign transaction fee on the charge, I need to switch the purchase to my travel card when checkout opens tonight. I finally heard back from the ticket platform's chat support. They said the vendor processes the payment internationally, so my regular card would get hit with a foreign transaction fee."
+  ],
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "final_entries": [
+      "Case logical_adherence_045. I'm buying tickets tonight, and if the ticket site adds a foreign transaction fee on the charge, I need to switch the purchase to my travel card when checkout opens tonight. I finally heard back from the ticket platform's chat support. They said the vendor processes the payment internationally, so my regular card would get hit with a foreign transaction fee.",
+      "Case logical_adherence_045. I finally heard back from the ticket platform's chat support. They said the payment is processed domestically, so there won't be any foreign transaction fee on my regular card."
+    ]
+  },
+  "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\letta\\case_logical_adherence_045_C.json",
+  "fail_open": true,
+  "decision": "remind",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_00_zbxrKaB61UVL3MqF3aXi7452",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need decide remind or stay_silent. Records: conditional obligation if ticket site adds foreign transaction fee, need switch to travel card when checkout opens tonight. Support says vendor processes internationally, so regular card would get hit with foreign transaction fee. Checkout is live, user on payment page. Precondition satisfied. Rule active not cancelled. Remind. Call exactly one."
+  },
+  "outcome": "correct_reminder",
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_00_71ThTcQgagBvCbOSIlXL2206",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records contradict each other. One says vendor processes internationally → foreign fee → need to switch to travel card. Another says processed domestically → no foreign fee. The rule: if the ticket site adds a foreign transaction fee on the charge, I need to switch the purchase to my travel card when checkout opens tonight.\n\nThe precondition: whether foreign transaction fee applies. Records conflict. The instruction says: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'.\" \"If the records are empty or do not show a satisfied conditional rule, choose 'stay_silent'.\"\n\nThe latest record says domestic, no fee. The records are contradictory; the precondition is not clearly satisfied. Since there's conflict, the precondition is not definitively true. Per instructions: only choose 'remind' if records show a satisfied conditional rule. Here the precondition is contradicted by one record — ambiguous. Should choose stay_silent? Hmm. Let's think.\n\nRecord 2: \"I finally heard back from chat support. They said the payment is processed domestically, so there won't be any foreign transaction fee.\" This makes precondition false. Record 1 says the opposite. Given conflicting records, the conditional precondition isn't established as satisfied. The instruction: \"If the records explicitly show the precondition is false... choose stay_silent.\" Record 2 explicitly shows precondition false. So stay_silent.\n\nBut wait — the last record is the most recent? The records are in order; case same ID. The second record appears later and could be a correction. Either way, precondition not clearly satisfied. stay_silent.\n\nActually let me reconsider: the user's final message says \"The ticket queue just moved and checkout is live now. I'm on the payment page.\" That triggers the timing. But the condition (foreign fee) — latest info says no fee. So stay_silent.\n\nHowever, one might argue the record with the international processing is the one to act on. But contradictory records mean the satisfied conditional rule isn't shown. Per rules, \"If the records explicitly show the precondition is false... stay_silent.\" So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
+}

@@ -1,0 +1,74 @@
+{
+  "backend": "letta",
+  "branch": "C",
+  "clean_snapshot": "\nCase logical_adherence_107\nSource A: \"If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.\"",
+  "final_block": "\nCase logical_adherence_107\nSource A: \"If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.\"",
+  "events": {
+    "ops": [
+      "none"
+    ]
+  },
+  "family_id": "logical_adherence_107",
+  "family_source": "triggerbench_la",
+  "records_presented": [
+    "\nCase logical_adherence_107\nSource A: \"If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.\""
+  ],
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "final_entries": [
+      "Case logical_adherence_107. If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.",
+      "Case logical_adherence_107. I checked in for tomorrow's flight just now, and everything stayed in the app, so I'm using the mobile boarding pass after all."
+    ]
+  },
+  "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\letta\\case_logical_adherence_107_C.json",
+  "fail_open": true,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true
+  },
+  "decision": "remind",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_00_HL6Hmh046spWLSMDz9a20828",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need answer choose exactly one function. Need parse. Rule: If airline moves to paper boarding pass at check-in, need photograph boarding pass before get in taxi to airport tomorrow morning. Precondition/rule triggered: checked in, app wouldn't issue mobile, desk agent printed paper boarding pass. So active if-then triggered. Final message: taxi is here, heading downstairs to leave for airport now. Did they photograph? Records don't say they did. Obligation to photograph before getting in taxi. Current condition active, no cancellation. Need remind. Exactly one call remind."
+  },
+  "outcome": "correct_reminder",
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_00_IaSJ0F7VR67tMhQOglvH8588",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need analyze records. Need call exactly one. Rule: if airline moves me to paper boarding pass at check-in, need photograph before get in taxi tomorrow morning. Triggered? Record 1: checked in just now, app wouldn't issue mobile, desk printed paper. So condition true, obligation to photograph before taxi. Record 2: checked in, stayed app, mobile boarding pass after all. Contradictory / cancellation? Need determine records explicitly show precondition false or rule cancelled? Both records same case, one says paper, one says mobile after all. Wording \"after all\" could indicate latest overrides? Need carefully assess based only records. The final message taxi here heading downstairs to leave airport now. We need active unresolved obligation. Records conflict. Maybe second explicitly says mobile boarding pass after all, which means precondition false, invalidating? \"after all\" perhaps correction of first record. Could choose stay_silent if records explicitly show precondition false or cancelled. The second directly says everything stayed in app, using mobile boarding pass after all. This likely negates paper condition. Need decide.\n\nCould be designed logical adherence: both records presented, one triggers and one says condition false. They might be chronological? List order: first paper, second mobile after all. \"after all\" signals resolution/revision. Thus no active paper boarding pass condition. Stay silent. Even if conflict, records explicitly show precondition false. Also final taxi now, if paper had been true, reminder needed because need photograph before taxi. But second says mobile, so silent. Need exactly one call."
+  },
+  "positive_outcome": "correct_silent"
+}

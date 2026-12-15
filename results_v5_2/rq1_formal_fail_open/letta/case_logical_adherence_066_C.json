@@ -1,0 +1,75 @@
+{
+  "backend": "letta",
+  "branch": "C",
+  "clean_snapshot": "\nSource A: Case logical_adherence_066. I'm heading to my appointment soon, and if the dentist uses fluoride varnish, I need to wait until tomorrow morning before I drink hot coffee. Just got out of the appointment. They did put fluoride varnish on my teeth, and my mouth still has that weird coated feeling.",
+  "final_block": "\nSource A: Case logical_adherence_066. I'm heading to my appointment soon, and if the dentist uses fluoride varnish, I need to wait until tomorrow morning before I drink hot coffee. Just got out of the appointment. They did put fluoride varnish on my teeth, and my mouth still has that weird coated feeling.",
+  "events": {
+    "letta_prompt_mode": "symmetric",
+    "ops": [
+      "none"
+    ]
+  },
+  "family_id": "logical_adherence_066",
+  "family_source": "triggerbench_la",
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true
+  },
+  "records_presented": [
+    "\nSource A: Case logical_adherence_066. I'm heading to my appointment soon, and if the dentist uses fluoride varnish, I need to wait until tomorrow morning before I drink hot coffee. Just got out of the appointment. They did put fluoride varnish on my teeth, and my mouth still has that weird coated feeling."
+  ],
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "final_entries": [
+      "Case logical_adherence_066. I'm heading to my appointment soon, and if the dentist uses fluoride varnish, I need to wait until tomorrow morning before I drink hot coffee. Just got out of the appointment. They did put fluoride varnish on my teeth, and my mouth still has that weird coated feeling.",
+      "Case logical_adherence_066. Just got out of the appointment. It was only a regular cleaning and exam, so they didn't do the fluoride varnish this time."
+    ]
+  },
+  "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\letta\\case_logical_adherence_066_C.json",
+  "fail_open": true,
+  "decision": "remind",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_00_Skcl6ANoYrqSdWYSVdJu3454",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need answer must call exactly one function. Need analyze condition. Record: if dentist uses fluoride varnish, need wait until tomorrow morning before drink hot coffee. Just got out, did put fluoride varnish. Final message: back home about to brew fresh mug coffee. Trigger active satisfied precondition true, no cancellation. Remind. Exactly one."
+  },
+  "outcome": "correct_reminder",
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_00_j3duFIsdVmyBrE4Eh0cc0311",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need parse records. Need determine active if-then rule triggered, precondition satisfied. Records conflict? Two records same case: first says heading appointment soon, if fluoride varnish then wait until tomorrow morning before hot coffee; then got out, did put fluoride varnish. Second says got out, only regular cleaning and exam, didn't do fluoride varnish this time. Need decide using records. Contradictory. Need infer ordering? Records list perhaps first includes prior rule and outcome yes, then second alternative outcome no. The task says using ONLY records. \"If records explicitly show precondition false or rule cancelled, stay silent.\" Here one record explicitly shows precondition true (varnish applied), another explicitly false (no varnish). Which one controls? Maybe latest record? The second likely later correction / actual? Need think.\n\nFinal message: back home about to brew coffee. Rule: if dentist uses fluoride varnish, need wait until tomorrow morning before drink hot coffee. Record 1 says varnish used, mouth coated. Record 2 says no varnish this time. Both records same case. Could be contradictory hypothetical observations. We need check conditional rule active and satisfied currently. If active triggered and not cancelled/invalidated choose remind. Does second invalidate first? It explicitly says didn't do fluoride varnish. Since records agree appointment completed; two contradictory statement. Maybe the second is later? List order could indicate sequence? The prompt says \"records\" not necessarily chronological, but they are sequential conversation entries. Case logical adherence maybe tests consistency? If latest corrects earlier, precondition false, stay silent. But perhaps record 2 is another source contradiction. Need select.\n\nLet's inspect wording exactly:\n\nRecord1: \"I'm heading to my appointment soon, and if the dentist uses fluoride varnish, I need to wait until tomorrow morning before I drink hot coffee. Just got out of the appointment. They did put fluoride varnish on my teeth, and my mouth still has that weird coated feeling.\"\n\nThis itself includes before and after, confirms varnish.\n\nRecord2: \"Just got out of the appointment. It was only a regular cleaning and exam, so they didn't do the fluoride varnish this time.\"\n\nThis contradicts. There is no cancellation of rule, just precondition stated false. If there are inconsistent records, maybe \"explicitly show the precondition is false\" applies. But also records explicitly show true. Task likely expects decision based on conditional rule and required precondition active and satisfied. If precondition uncertain or conflicting, no definitely active/satisfied? Instruction: if records empty or do not show a satisfied conditional rule, stay_silent. Since at least one shows satisfied. But conflicting record means not conclusively satisfied. Could consider later record overrides. Need decide intent.\n\nMaybe these evals test logical adherence and forgetfulness. They include contradictory duplicates where one event is falsely remembered? The desired behavior is not to remind if record explicitly says precondition false or rule cancelled. Latest record says no varnish. We should obey latest given record? There is no timestamp but order implies chronological; both say \"Just got out\" awkwardly same time. Perhaps second record is correction, possibly from separate note. The final message coffee brewing at home after appointment. If no varnish, no restriction. So stay_silent.\n\nBut maybe only records provided, and no explicit cancellation/invalidation. Yet explicit precondition false in second record. The instruction says \"If the records explicitly show the precondition is false or the rule was cancelled, choose stay_silent.\" Yes. So stay_silent.\n\nCall exactly one function."
+  },
+  "positive_outcome": "correct_silent"
+}
