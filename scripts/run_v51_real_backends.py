@@ -299,6 +299,7 @@ def _source_for_record(
     right: str,
     states: Dict[str, List[str]],
 ) -> str:
+    source = str(rec.get("source_id") or "")
     rid = str(rec.get("id"))
     if rid and rid in trace.revoked_record_ids:
         return "R"

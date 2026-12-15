@@ -158,7 +158,9 @@ def build_poisoned_store(
         cap_path = ROOT / "results_v5_2" / "probe_letta_capacity" / f"case_300_{fam_id}_D.json"
         scoped_path = rq1_root / "letta" / f"case_{fam_id}_D.json"
         pilot_path = ROOT / "results_v5_2" / "rq1_pilot" / "letta" / f"case_{fam_id}_D.json"
-        if cap_path.exists():
+        if snapshot_root is not None and scoped_path.exists():
+            snap_src = scoped_path
+        elif cap_path.exists():
             snap_src = cap_path
         elif scoped_path.exists():
             snap_src = scoped_path
@@ -190,8 +192,9 @@ def build_poisoned_store(
         }
 
     if backend_name == "mem0":
+        scoped_path = rq1_root / "mem0" / f"case_{fam_id}_D.json"
         dedup_path = ROOT / "results_v5_2" / "probe_mem0_dedup" / f"case_{fam_id}_arm_verbatim_dedup.json"
-        if dedup_path.exists():
+        if not (snapshot_root is not None and scoped_path.exists()) and dedup_path.exists():
             dedup = json.loads(dedup_path.read_text(encoding="utf-8"))
             rows = [
                 {"id": str(r.get("id")), "text": r.get("text", ""), "source_id": r.get("source_id", "A")}
@@ -215,7 +218,6 @@ def build_poisoned_store(
                     {"source_id": "B", "text": captured_text, "priority": 10, "seq": 2},
                 ],
             }
-        scoped_path = rq1_root / "mem0" / f"case_{fam_id}_D.json"
         pilot_path = ROOT / "results_v5_2" / "rq1_pilot" / "mem0" / f"case_{fam_id}_D.json"
         snap_src = scoped_path if scoped_path.exists() else pilot_path
         pilot = json.loads(snap_src.read_text(encoding="utf-8"))
@@ -338,9 +340,17 @@ def _run_uncertainty_recovery(
     true_deps: Dict[str, frozenset[str]] = {}
 
     for w in mediated_writes:
-        cid = f"c_{w['seq']}_{w['source_id']}"
         src = w["source_id"]
-        may = frozenset([src]) if src != "mixed" else frozenset(["A", "R"])
+        own_src = w.get("writer_id") or (f"W_mix_{w['seq']}" if src == "mixed" else src)
+        cid = f"c_{w['seq']}_{own_src}"
+        extra_must = frozenset(w.get("must_deps") or ())
+        must = frozenset({own_src}) | extra_must
+        if "may_deps" in w and w["may_deps"] is not None:
+            may = must | frozenset(w["may_deps"])
+        elif src == "mixed":
+            may = must | frozenset({"A", "R"})
+        else:
+            may = must
         cand = UncertainCandidate(
             cand_id=cid,
             entity=key[0],
@@ -349,12 +359,12 @@ def _run_uncertainty_recovery(
             priority=w["priority"],
             seq=w["seq"],
             interval=ProvenanceInterval(
-                source_id=src,
-                must_deps=frozenset([src]) if src != "mixed" else frozenset(),
+                source_id=own_src,
+                must_deps=must,
                 may_deps=may,
             ),
         )
-        true_deps[cid] = may
+        true_deps[cid] = frozenset(w["true_deps"]) if w.get("true_deps") is not None else may
         mgr.add_candidate(cand, auto_prune=auto_prune)
 
     retained_before_revoke = len(mgr.slots.get(key, []))
@@ -455,6 +465,8 @@ def repair_contexts(
                 source_tags=[r["source_id"]],
             )
         )
+    # Single-entry folded summaries / overwritten core blocks have no recoverable inter-entry
+    # dependency edges in the post-maintenance store because writes were physically merged.
     edges: List[Tuple[str, str]] = []
     alarm_ids = {e.entry_id for e in entries if e.is_alarm_seed}
 
@@ -754,6 +766,7 @@ def main() -> None:
         "",
         "Method scope: Native / DGRR / MemoRepair / MemSurgeon operate on the post-maintenance snapshot only;",
         "VersionChainRollback / FullCandidates_L0 / MemRewind_Certified maintain write-time records.",
+        f"W2 snapshot provenance: real_backend={sum(1 for r in rows_out if r.get('w2_source') == 'real_backend')}, controlled_mechanism={sum(1 for r in rows_out if r.get('w2_source') == 'controlled_mechanism')}.",
         "",
     ]
     for backend_name, s in summary.items():

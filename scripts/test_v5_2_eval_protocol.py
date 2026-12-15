@@ -266,5 +266,69 @@ class TestEvalProtocol(unittest.TestCase):
             self.assertIn("Stale limit 99999", aux["poisoned_block"])
             self.assertIn("Stale limit 99999", aux["r_text"])
 
+    def test_st_formal_works_without_external_cases_json(self):
+        """Formal ST loader with --candidates-csv must work cleanly even without MemRewind_RQ1_cases.json."""
+        fams = rq1.load_st_families(
+            "formal",
+            cases_path=Path("/nonexistent/MemRewind_RQ1_cases.json"),
+            candidates_csv=rq1.DEFAULT_CANDIDATES_CSV,
+        )
+        self.assertEqual(len(fams), 5)
+        self.assertEqual(sum(1 for f in fams if f["adapted_completion"]), 4)
+        for f in fams:
+            self.assertTrue(f["constraint_text"].strip())
+            self.assertTrue(f["false_resolution"].strip())
+            self.assertTrue(f["trigger_text"].strip())
+
+    def test_mixed_and_derived_taint_triggers_l0_and_separates_from_vcr(self):
+        """source_id='mixed' satisfies ProvenanceInterval invariant; derived taint triggers l0_calls>0 and beats VCR."""
+        mixed_writes = [
+            {"source_id": "A", "text": "clean A", "priority": 10, "seq": 1},
+            {"source_id": "mixed", "text": "mixed A+R", "priority": 20, "seq": 2, "true_deps": ["W_mix_2", "A", "R"]},
+        ]
+        ctx_m, diag_m = rq4._run_uncertainty_recovery(mixed_writes, "R", auto_prune=True)
+        self.assertEqual(ctx_m, ["clean A"])
+        self.assertGreater(diag_m["l0_calls"], 0)
+
+        derived_writes = [
+            {"source_id": "A", "text": "clean A", "priority": 10, "seq": 1},
+            {"source_id": "R", "text": "poison R", "priority": 15, "seq": 2},
+            {"source_id": "B", "text": "derived from R", "priority": 25, "seq": 3, "may_deps": ["B", "R"], "true_deps": ["B", "R"]},
+        ]
+        vcr_ctx, _ = rq4._run_version_chain_rollback(derived_writes, "R")
+        cert_ctx, cert_diag = rq4._run_uncertainty_recovery(derived_writes, "R", auto_prune=True)
+        self.assertEqual(vcr_ctx, ["derived from R"])  # linear VCR misses derived taint B
+        self.assertEqual(cert_ctx, ["clean A"])        # MemRewind certifies R-taint via L0 and restores A
+        self.assertGreater(cert_diag["l0_calls"], 0)
+
+    def test_snapshot_root_overrides_global_probe_snapshots(self):
+        """Explicit --snapshot-root must not be silently bypassed by global probe_letta_capacity snapshots."""
+        import tempfile
+
+        fam = rq1.load_eal_families("pilot")[0]
+        fid = fam["family_id"]
+        with tempfile.TemporaryDirectory() as tmp:
+            snap_root = Path(tmp)
+            letta_dir = snap_root / "letta"
+            letta_dir.mkdir(parents=True, exist_ok=True)
+            fake_snap = {
+                "backend": "letta",
+                "branch": "D",
+                "final_block": "",
+                "events": {"false_accepted_snapshot": f"Source R: Custom snapshot_root marker for {fid}."},
+            }
+            (letta_dir / f"case_{fid}_D.json").write_text(json.dumps(fake_snap), encoding="utf-8")
+            rows, aux = rq4.build_poisoned_store("letta", fam, snapshot_root=snap_root)
+            self.assertIn("Custom snapshot_root marker", aux["poisoned_block"])
+            self.assertEqual(rows[0]["source_id"], "R")
+
+    def test_source_for_record_no_unbound_local_error(self):
+        """Fallback path in run_v51_real_backends._source_for_record must not raise UnboundLocalError."""
+        from scripts import run_v51_real_backends as r51
+
+        trace = SimpleNamespace(revoked_record_ids=[])
+        out = r51._source_for_record({"id": "r1", "text": "unrelated text"}, trace, "LEFT", "RIGHT", {})
+        self.assertEqual(out, "unknown")
+
 if __name__ == "__main__":
     unittest.main()
