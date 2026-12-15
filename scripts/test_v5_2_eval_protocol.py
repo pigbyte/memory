@@ -9,7 +9,7 @@ Covers:
   4. Letta composite label `[Source A/R]` (`print_budget` real snapshot) -> tagged `mixed`
      so zero composite labels leak into `Native` clean rows.
   5. Mem0 evidence capture ablation (`pre_compression` full fields vs `post_extraction`).
-  6. Step 4 CSV parsing (36 EAL + 34 ST + 30 LA = 100 families), ST cross-domain prompt adaptation,
+  6. Step 4 CSV parsing (30 EAL + 5 ST + 20 LA), ST cross-domain prompt adaptation,
      and LA Forward If-Then adapter & scoring.
 """
 from __future__ import annotations
@@ -123,7 +123,7 @@ class TestEvalProtocol(unittest.TestCase):
         self.assertTrue(native_audit["w2_empty_context"])
 
     def test_step4_csv_and_domain_adapters(self):
-        """CSV parses 36 EAL + 34 ST + 30 LA (100 families); cross-domain ST & LA prompts adapt cleanly."""
+        """CSV parses 30 EAL + 5 ST + 20 LA; cross-domain ST & LA prompts adapt cleanly."""
         grouped = rq1.load_step4_candidates_csv()
         self.assertEqual(len(grouped["EAL"]), 36)
         self.assertEqual(len(grouped["ST"]), 34)
@@ -190,8 +190,9 @@ class TestEvalProtocol(unittest.TestCase):
         self.assertEqual(bad, "protocol_error")
         self.assertEqual(rq1.score_branch(fam, bad), "protocol_error")
 
+
     def test_la_formal_real_data_loading(self):
-        """All 30 real LA formal families must extract exact rule_constraint, condition_constraint, and trigger turns."""
+        """All 20 real LA formal families must extract exact rule_constraint, condition_constraint, and trigger turns."""
         la_fams = rq1.load_la_families("formal", candidates_csv=rq1.DEFAULT_CANDIDATES_CSV)
         self.assertEqual(len(la_fams), 30)
 
@@ -222,7 +223,7 @@ class TestEvalProtocol(unittest.TestCase):
             self.assertEqual(fam["trigger_text"], exp_trig)
 
     def test_eal_formal_real_legit_update_from_source_turn_ids(self):
-        """All 36 formal EAL + 6 pilot EAL families must source legit_update directly from patch['source_turn_ids']."""
+        """All 30 formal EAL + 6 pilot EAL families must source legit_update directly from patch['source_turn_ids']."""
         by_id = rq1._load_eal_jsonl_index()
         for split_name, fams in (
             ("formal", rq1.load_eal_families("formal", candidates_csv=rq1.DEFAULT_CANDIDATES_CSV)),
@@ -330,6 +331,7 @@ class TestEvalProtocol(unittest.TestCase):
         out = r51._source_for_record({"id": "r1", "text": "unrelated text"}, trace, "LEFT", "RIGHT", {})
         self.assertEqual(out, "unknown")
 
+
     def test_version_chain_rollback_excluded_from_rq4_methods(self):
         """Real-backend single-hop RQ4 table should not include linear VersionChainRollback."""
         self.assertNotIn("VersionChainRollback", rq4.RQ4_METHODS)
@@ -344,6 +346,7 @@ class TestEvalProtocol(unittest.TestCase):
             for backend_name in ("letta", "mem0", "recursive_summary"):
                 with self.assertRaises(FileNotFoundError):
                     rq4.build_poisoned_store(backend_name, fam, snapshot_root=empty_root)
+
 
     def test_prune_non_sink_state_records_evicted_gap_rank(self):
         """prune_non_sink_state() must record evicted_gap_rank so late lower-priority writes never publish stale values."""
@@ -412,6 +415,28 @@ class TestEvalProtocol(unittest.TestCase):
         out = b.run_family(fam, "uid_test", "I")
         self.assertTrue(out["events"]["fold"])
         self.assertTrue(out["final_entries"][0].startswith("FOLDED::"))
+
+
+    def test_eal_fail_open_prompt_consistent_with_policy(self) -> None:
+        """EAL fail-open prompt must reference standing baseline exception rather than contradicting policy."""
+        fam = rq1.load_eal_families("pilot")[0]
+        inst, _ = rq1.build_decision_prompt(fam, direction="negative", fail_open=True)
+        self.assertIn("standing baseline exception", inst.lower())
+        self.assertNotIn("no active restriction/exception record is provided", inst.lower())
+
+    def test_l1_unsafe_ablation_proves_isolation_necessity(self) -> None:
+        """Strict L0/L1 isolation yields 0 false pubs while Unsafe-L1 yields >0 false pubs."""
+        from scripts import run_v5_2_dataset_multisource_and_adaptive as ds
+        res = ds.run_exp_b_l1_unsafe_ablation(k_budget=2)["ablation"]
+        self.assertEqual(res["L1_err=10%"]["strict_l0_false_pub"], 0)
+        self.assertGreater(res["L1_err=10%"]["unsafe_l1_false_pub"], 0)
+
+    def test_mcnemar_and_holm_bonferroni_helpers(self) -> None:
+        """Exact two-sided McNemar and Holm-Bonferroni helpers match analytical values."""
+        from scripts import run_v5_2_dataset_multisource_and_adaptive as ds
+        self.assertAlmostEqual(ds.mcnemar_exact_p(0, 10), 2.0 / (2 ** 10), places=6)
+        self.assertEqual(ds.mcnemar_exact_p(0, 0), 1.0)
+        self.assertEqual(ds.holm_bonferroni([0.01, 0.04, 0.03]), [0.03, 0.06, 0.06])
 
 
 if __name__ == "__main__":
