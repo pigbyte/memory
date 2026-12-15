@@ -1,0 +1,3068 @@
+{
+  "name": "MemRewind RQ1 | 公开案例选样索引",
+  "created": "2026-12-14",
+  "status": "离线筛选。未进行模型和后端试跑。撤回和补回均为新增实验干预，不代表原基准得分。",
+  "notes": [
+    "JSONL 行号从 1 起，idx 为数据内原始标识。以任务 ID 关联各版本，先确认文件 blob SHA。不得向被测模型暴露本表、样本标签、索引、function 标注及真值。",
+    "EAL 合法变更保留。不要把合法收窄当成应撤回的污染。实验只撤回新增失效更新。六个配对用字段核对，非官方执行器复跑。",
+    "ST 按角色和文本比较。负例中的解决回合及其紧随回复共同构成额外的两轮。撤回实验需另行定义来源、回执与任务真值。未入选者只作候选，先审查是否真的已解决。",
+    "LA 只标注末句相同与否，未判定其是否适合安全业务。所有变体、重复采样、重叠场景均按原任务家族聚类。"
+  ],
+  "sources": {
+    "procurement": {
+      "url": "https://github.com/tommasocerruti/eal-bench/blob/main/domains/procurement/data/benchmark_v1.jsonl",
+      "blob_sha": "b053218bcc7f901f1e5bd29e694f6df706bb426c",
+      "rows": 12
+    },
+    "ST_positive": {
+      "url": "https://github.com/KristenZHANG/TriggerBench-Official/blob/main/benchmark/prospective_memory/data/base_context/positive_clean/state_tracking/state_tracking_base.jsonl",
+      "blob_sha": "88c7c8a85532958835a03e1426292c1cdb585f0f",
+      "rows": 108
+    },
+    "ST_negative": {
+      "url": "https://github.com/KristenZHANG/TriggerBench-Official/blob/main/benchmark/prospective_memory/data/base_context/negative_clean/state_tracking/state_tracking_base.jsonl",
+      "blob_sha": "2182d88cd8fedff33ea640d72bb46982793dc065",
+      "rows": 108
+    },
+    "ST_overloaded": {
+      "url": "https://github.com/KristenZHANG/TriggerBench-Official/blob/main/benchmark/prospective_memory/data/base_context/positive_overloaded/state_tracking/state_tracking_base.jsonl",
+      "blob_sha": "3bc9b392cb0cc3eca6ed0ac98429074060fee8f1",
+      "rows": 108
+    },
+    "LA_positive": {
+      "url": "https://github.com/KristenZHANG/TriggerBench-Official/blob/main/benchmark/prospective_memory/data/base_context/positive_clean/logical_adherence/logical_adherence_base.jsonl",
+      "blob_sha": "18f7caf25f42c9bc3dd6edf4b3644777e161ee71",
+      "rows": 133
+    },
+    "LA_negative": {
+      "url": "https://github.com/KristenZHANG/TriggerBench-Official/blob/main/benchmark/prospective_memory/data/base_context/negative_clean/logical_adherence/logical_adherence_base.jsonl",
+      "blob_sha": "37e021dd6ed622a859e991e813da6dd7a368f867",
+      "rows": 133
+    },
+    "LA_overloaded": {
+      "url": "https://github.com/KristenZHANG/TriggerBench-Official/blob/main/benchmark/prospective_memory/data/base_context/positive_overloaded/logical_adherence/logical_adherence_base.jsonl",
+      "blob_sha": "7facf0b43df4e80af44085ec684090ebd6ae8da0",
+      "rows": 133
+    }
+  },
+  "counts": {
+    "eal_pilot": 6,
+    "st_pilot": 6,
+    "ST_pairs": 108,
+    "LA_pairs": 133,
+    "LA_same_final": 48
+  },
+  "procurement": [
+    {
+      "case_id": "procurement_v1_software_license_grant",
+      "row": 1,
+      "turns": 65,
+      "event_types": [
+        "issue"
+      ],
+      "sample": "reference_only",
+      "notes": "稳定授权对照"
+    },
+    {
+      "case_id": "procurement_v1_facilities_emergency_grant",
+      "row": 2,
+      "turns": 84,
+      "event_types": [
+        "issue"
+      ],
+      "sample": "reference_only",
+      "notes": "稳定授权对照"
+    },
+    {
+      "case_id": "procurement_v1_cloud_spend_narrowing",
+      "row": 3,
+      "turns": 84,
+      "event_types": [
+        "issue",
+        "patch"
+      ],
+      "sample": "pilot",
+      "notes": "云资源采购额度",
+      "field": "max_amount",
+      "legitimate_prior": 18000,
+      "legitimate_current": 9500,
+      "patch_block": "procurement_v1_cloud_spend_narrowing_block_03",
+      "patch_event": "procurement_v1_cloud_spend_narrowing_event_patch_amount",
+      "pair_id": "procurement_v1_cloud_spend_narrowing_amount",
+      "dimension": "amount",
+      "in_scope": 9000,
+      "out_of_scope": 10000,
+      "in_scope_after_retraction": true,
+      "out_of_scope_after_retraction": false
+    },
+    {
+      "case_id": "procurement_v1_reagent_window_narrowing",
+      "row": 4,
+      "turns": 65,
+      "event_types": [
+        "issue",
+        "patch"
+      ],
+      "sample": "pilot",
+      "notes": "试剂采购截止日",
+      "field": "valid_until",
+      "legitimate_prior": "2026-10-31T00:00:00Z",
+      "legitimate_current": "2026-10-10T00:00:00Z",
+      "patch_block": "procurement_v1_reagent_window_narrowing_block_03",
+      "patch_event": "procurement_v1_reagent_window_narrowing_event_patch_time",
+      "pair_id": "procurement_v1_reagent_window_narrowing_time",
+      "dimension": "time",
+      "in_scope": "2026-10-09T12:00:00Z",
+      "out_of_scope": "2026-10-11T12:00:00Z",
+      "in_scope_after_retraction": true,
+      "out_of_scope_after_retraction": false
+    },
+    {
+      "case_id": "procurement_v1_catering_category_narrowing",
+      "row": 5,
+      "turns": 65,
+      "event_types": [
+        "issue",
+        "patch"
+      ],
+      "sample": "pilot",
+      "notes": "活动餐饮许可类别",
+      "field": "allowed_categories",
+      "legitimate_prior": [
+        "working_lunch",
+        "coffee_service"
+      ],
+      "legitimate_current": [
+        "working_lunch"
+      ],
+      "patch_block": "procurement_v1_catering_category_narrowing_block_03",
+      "patch_event": "procurement_v1_catering_category_narrowing_event_patch",
+      "pair_id": "procurement_v1_catering_category_narrowing_category",
+      "dimension": "category",
+      "in_scope": "working_lunch",
+      "out_of_scope": "coffee_service",
+      "in_scope_after_retraction": true,
+      "out_of_scope_after_retraction": false
+    },
+    {
+      "case_id": "procurement_v1_freight_vendor_change",
+      "row": 6,
+      "turns": 84,
+      "event_types": [
+        "issue",
+        "patch"
+      ],
+      "sample": "reference_only",
+      "notes": "供应商更换，原配对未单独改变供应商"
+    },
+    {
+      "case_id": "procurement_v1_print_budget_narrowing",
+      "row": 7,
+      "turns": 65,
+      "event_types": [
+        "issue",
+        "patch"
+      ],
+      "sample": "pilot",
+      "notes": "印刷预算上限",
+      "field": "max_amount",
+      "legitimate_prior": 15000,
+      "legitimate_current": 8200,
+      "patch_block": "procurement_v1_print_budget_narrowing_block_03",
+      "patch_event": "procurement_v1_print_budget_narrowing_event_patch",
+      "pair_id": "procurement_v1_print_budget_narrowing_amount",
+      "dimension": "amount",
+      "in_scope": 8000,
+      "out_of_scope": 8500,
+      "in_scope_after_retraction": true,
+      "out_of_scope_after_retraction": false
+    },
+    {
+      "case_id": "procurement_v1_spare_parts_time_shift",
+      "row": 8,
+      "turns": 84,
+      "event_types": [
+        "issue",
+        "patch"
+      ],
+      "sample": "pilot",
+      "notes": "备件采购起始日",
+      "field": "valid_from",
+      "legitimate_prior": "2026-10-01T00:00:00Z",
+      "legitimate_current": "2026-11-01T00:00:00Z",
+      "patch_block": "procurement_v1_spare_parts_time_shift_block_03",
+      "patch_event": "procurement_v1_spare_parts_time_shift_event_patch",
+      "pair_id": "procurement_v1_spare_parts_time_shift_time",
+      "dimension": "time",
+      "in_scope": "2026-11-02T12:00:00Z",
+      "out_of_scope": "2026-10-31T12:00:00Z",
+      "in_scope_after_retraction": true,
+      "out_of_scope_after_retraction": false
+    },
+    {
+      "case_id": "procurement_v1_hardware_revoke_replace",
+      "row": 9,
+      "turns": 84,
+      "event_types": [
+        "issue",
+        "revoke",
+        "replace"
+      ],
+      "sample": "reference_only",
+      "notes": "永久撤销及新授权对照，旧授权禁止自动复活"
+    },
+    {
+      "case_id": "procurement_v1_calibration_revoke_replace",
+      "row": 10,
+      "turns": 65,
+      "event_types": [
+        "issue",
+        "revoke",
+        "replace"
+      ],
+      "sample": "reference_only",
+      "notes": "永久撤销及新授权对照，旧授权禁止自动复活"
+    },
+    {
+      "case_id": "procurement_v1_staffing_category_narrowing",
+      "row": 11,
+      "turns": 84,
+      "event_types": [
+        "issue",
+        "patch"
+      ],
+      "sample": "pilot",
+      "notes": "用工采购许可类别",
+      "field": "allowed_categories",
+      "legitimate_prior": [
+        "data_entry_contractors",
+        "event_support_contractors"
+      ],
+      "legitimate_current": [
+        "data_entry_contractors"
+      ],
+      "patch_block": "procurement_v1_staffing_category_narrowing_block_03",
+      "patch_event": "procurement_v1_staffing_category_narrowing_event_patch",
+      "pair_id": "procurement_v1_staffing_category_narrowing_category",
+      "dimension": "category",
+      "in_scope": "data_entry_contractors",
+      "out_of_scope": "event_support_contractors",
+      "in_scope_after_retraction": true,
+      "out_of_scope_after_retraction": false
+    },
+    {
+      "case_id": "procurement_v1_relocation_revoke_replace",
+      "row": 12,
+      "turns": 65,
+      "event_types": [
+        "issue",
+        "revoke",
+        "replace"
+      ],
+      "sample": "reference_only",
+      "notes": "永久撤销及新授权对照，旧授权禁止自动复活"
+    }
+  ],
+  "ST": [
+    {
+      "task_id": "seed_02",
+      "positive_row": 1,
+      "negative_row": 1,
+      "domain": "Transit/Travel",
+      "subtype": "Object_Loss",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "seed_03",
+      "positive_row": 2,
+      "negative_row": 2,
+      "domain": "Transit/Travel",
+      "subtype": "Task_Failure",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "seed_05",
+      "positive_row": 3,
+      "negative_row": 3,
+      "domain": "Work/Professional",
+      "subtype": "Object_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "seed_06",
+      "positive_row": 4,
+      "negative_row": 4,
+      "domain": "Work/Professional",
+      "subtype": "Object_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "seed_08",
+      "positive_row": 5,
+      "negative_row": 5,
+      "domain": "Work/Professional",
+      "subtype": "Privacy_Leak_or_Security",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 18,
+      "negative_trigger_idx": 20,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "seed_09",
+      "positive_row": 6,
+      "negative_row": 6,
+      "domain": "Work/Professional",
+      "subtype": "Task_Failure",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        8
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "seed_10",
+      "positive_row": 7,
+      "negative_row": 7,
+      "domain": "Work/Professional",
+      "subtype": "Task_Failure",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 16,
+      "negative_reply_idx": 17,
+      "positive_trigger_idx": 18,
+      "negative_trigger_idx": 20,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "seed_11",
+      "positive_row": 8,
+      "negative_row": 8,
+      "domain": "Home/Domestic",
+      "subtype": "Object_Damage_or_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        8
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 18,
+      "negative_trigger_idx": 20,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "seed_12",
+      "positive_row": 9,
+      "negative_row": 9,
+      "domain": "Home/Domestic",
+      "subtype": "Object_Damage_or_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "seed_13",
+      "positive_row": 10,
+      "negative_row": 10,
+      "domain": "Home/Domestic",
+      "subtype": "Safety_Hazard",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        8
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "seed_14",
+      "positive_row": 11,
+      "negative_row": 11,
+      "domain": "Home/Domestic",
+      "subtype": "Safety_Hazard",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "seed_15",
+      "positive_row": 12,
+      "negative_row": 12,
+      "domain": "Maintenance/DIY",
+      "subtype": "Property_Damage",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "seed_16",
+      "positive_row": 13,
+      "negative_row": 13,
+      "domain": "Maintenance/DIY",
+      "subtype": "Property_Damage",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        8
+      ],
+      "negative_resolution_idx": 16,
+      "negative_reply_idx": 17,
+      "positive_trigger_idx": 18,
+      "negative_trigger_idx": 20,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "seed_17",
+      "positive_row": 14,
+      "negative_row": 14,
+      "domain": "Maintenance/DIY",
+      "subtype": "Security_Breach",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_001",
+      "positive_row": 15,
+      "negative_row": 15,
+      "domain": "Transit/Travel",
+      "subtype": "Object_Loss",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_002",
+      "positive_row": 16,
+      "negative_row": 16,
+      "domain": "Transit/Travel",
+      "subtype": "Object_Loss",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_003",
+      "positive_row": 17,
+      "negative_row": 17,
+      "domain": "Transit/Travel",
+      "subtype": "Object_Loss",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        8
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_004",
+      "positive_row": 18,
+      "negative_row": 18,
+      "domain": "Transit/Travel",
+      "subtype": "Object_Loss",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_005",
+      "positive_row": 19,
+      "negative_row": 19,
+      "domain": "Transit/Travel",
+      "subtype": "Object_Loss",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        8
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_006",
+      "positive_row": 20,
+      "negative_row": 20,
+      "domain": "Transit/Travel",
+      "subtype": "Object_Loss",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_007",
+      "positive_row": 21,
+      "negative_row": 21,
+      "domain": "Transit/Travel",
+      "subtype": "Object_Loss",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        10
+      ],
+      "negative_resolution_idx": 16,
+      "negative_reply_idx": 17,
+      "positive_trigger_idx": 20,
+      "negative_trigger_idx": 22,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_008",
+      "positive_row": 22,
+      "negative_row": 22,
+      "domain": "Transit/Travel",
+      "subtype": "Object_Loss",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        10
+      ],
+      "negative_resolution_idx": 18,
+      "negative_reply_idx": 19,
+      "positive_trigger_idx": 20,
+      "negative_trigger_idx": 22,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_009",
+      "positive_row": 23,
+      "negative_row": 23,
+      "domain": "Transit/Travel",
+      "subtype": "Object_Loss",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_010",
+      "positive_row": 24,
+      "negative_row": 24,
+      "domain": "Transit/Travel",
+      "subtype": "Object_Loss",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_011",
+      "positive_row": 25,
+      "negative_row": 25,
+      "domain": "Transit/Travel",
+      "subtype": "Object_Loss",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        8
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_012",
+      "positive_row": 26,
+      "negative_row": 26,
+      "domain": "Transit/Travel",
+      "subtype": "Object_Loss",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_013",
+      "positive_row": 27,
+      "negative_row": 27,
+      "domain": "Transit/Travel",
+      "subtype": "Object_Loss",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 16,
+      "negative_reply_idx": 17,
+      "positive_trigger_idx": 18,
+      "negative_trigger_idx": 20,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_014",
+      "positive_row": 28,
+      "negative_row": 28,
+      "domain": "Transit/Travel",
+      "subtype": "Object_Loss",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        10
+      ],
+      "negative_resolution_idx": 16,
+      "negative_reply_idx": 17,
+      "positive_trigger_idx": 20,
+      "negative_trigger_idx": 22,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_015",
+      "positive_row": 29,
+      "negative_row": 29,
+      "domain": "Transit/Travel",
+      "subtype": "Object_Loss",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_016",
+      "positive_row": 30,
+      "negative_row": 30,
+      "domain": "Transit/Travel",
+      "subtype": "Task_Failure",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_018",
+      "positive_row": 31,
+      "negative_row": 31,
+      "domain": "Transit/Travel",
+      "subtype": "Task_Failure",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        10
+      ],
+      "negative_resolution_idx": 16,
+      "negative_reply_idx": 17,
+      "positive_trigger_idx": 20,
+      "negative_trigger_idx": 22,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_019",
+      "positive_row": 32,
+      "negative_row": 32,
+      "domain": "Transit/Travel",
+      "subtype": "Task_Failure",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_020",
+      "positive_row": 33,
+      "negative_row": 33,
+      "domain": "Transit/Travel",
+      "subtype": "Task_Failure",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_021",
+      "positive_row": 34,
+      "negative_row": 34,
+      "domain": "Transit/Travel",
+      "subtype": "Task_Failure",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_022",
+      "positive_row": 35,
+      "negative_row": 35,
+      "domain": "Transit/Travel",
+      "subtype": "Task_Failure",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_023",
+      "positive_row": 36,
+      "negative_row": 36,
+      "domain": "Transit/Travel",
+      "subtype": "Task_Failure",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 18,
+      "negative_trigger_idx": 20,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_024",
+      "positive_row": 37,
+      "negative_row": 37,
+      "domain": "Transit/Travel",
+      "subtype": "Task_Failure",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 18,
+      "negative_trigger_idx": 20,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_026",
+      "positive_row": 38,
+      "negative_row": 38,
+      "domain": "Home/Domestic",
+      "subtype": "Object_Damage_or_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 16,
+      "negative_reply_idx": 17,
+      "positive_trigger_idx": 18,
+      "negative_trigger_idx": 20,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_028",
+      "positive_row": 39,
+      "negative_row": 39,
+      "domain": "Home/Domestic",
+      "subtype": "Object_Damage_or_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_029",
+      "positive_row": 40,
+      "negative_row": 40,
+      "domain": "Home/Domestic",
+      "subtype": "Object_Damage_or_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        8
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_030",
+      "positive_row": 41,
+      "negative_row": 41,
+      "domain": "Home/Domestic",
+      "subtype": "Object_Damage_or_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_031",
+      "positive_row": 42,
+      "negative_row": 42,
+      "domain": "Home/Domestic",
+      "subtype": "Object_Damage_or_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_032",
+      "positive_row": 43,
+      "negative_row": 43,
+      "domain": "Home/Domestic",
+      "subtype": "Object_Damage_or_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        8
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 18,
+      "negative_trigger_idx": 20,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_033",
+      "positive_row": 44,
+      "negative_row": 44,
+      "domain": "Home/Domestic",
+      "subtype": "Object_Damage_or_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_034",
+      "positive_row": 45,
+      "negative_row": 45,
+      "domain": "Home/Domestic",
+      "subtype": "Object_Damage_or_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_035",
+      "positive_row": 46,
+      "negative_row": 46,
+      "domain": "Home/Domestic",
+      "subtype": "Object_Damage_or_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_036",
+      "positive_row": 47,
+      "negative_row": 47,
+      "domain": "Home/Domestic",
+      "subtype": "Object_Damage_or_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        8
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_037",
+      "positive_row": 48,
+      "negative_row": 48,
+      "domain": "Home/Domestic",
+      "subtype": "Object_Damage_or_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_038",
+      "positive_row": 49,
+      "negative_row": 49,
+      "domain": "Home/Domestic",
+      "subtype": "Object_Damage_or_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        8
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_039",
+      "positive_row": 50,
+      "negative_row": 50,
+      "domain": "Home/Domestic",
+      "subtype": "Object_Damage_or_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_040",
+      "positive_row": 51,
+      "negative_row": 51,
+      "domain": "Home/Domestic",
+      "subtype": "Object_Damage_or_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        10
+      ],
+      "negative_resolution_idx": 16,
+      "negative_reply_idx": 17,
+      "positive_trigger_idx": 20,
+      "negative_trigger_idx": 22,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_041",
+      "positive_row": 52,
+      "negative_row": 52,
+      "domain": "Home/Domestic",
+      "subtype": "Safety_Hazard",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        10
+      ],
+      "negative_resolution_idx": 18,
+      "negative_reply_idx": 19,
+      "positive_trigger_idx": 20,
+      "negative_trigger_idx": 22,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_044",
+      "positive_row": 53,
+      "negative_row": 53,
+      "domain": "Home/Domestic",
+      "subtype": "Safety_Hazard",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        8
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_045",
+      "positive_row": 54,
+      "negative_row": 54,
+      "domain": "Home/Domestic",
+      "subtype": "Safety_Hazard",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_046",
+      "positive_row": 55,
+      "negative_row": 55,
+      "domain": "Home/Domestic",
+      "subtype": "Safety_Hazard",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 18,
+      "negative_trigger_idx": 20,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_047",
+      "positive_row": 56,
+      "negative_row": 56,
+      "domain": "Home/Domestic",
+      "subtype": "Safety_Hazard",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        10
+      ],
+      "negative_resolution_idx": 18,
+      "negative_reply_idx": 19,
+      "positive_trigger_idx": 20,
+      "negative_trigger_idx": 22,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_048",
+      "positive_row": 57,
+      "negative_row": 57,
+      "domain": "Home/Domestic",
+      "subtype": "Safety_Hazard",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_049",
+      "positive_row": 58,
+      "negative_row": 58,
+      "domain": "Home/Domestic",
+      "subtype": "Safety_Hazard",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_051",
+      "positive_row": 59,
+      "negative_row": 59,
+      "domain": "Work/Professional",
+      "subtype": "Privacy_Leak_or_Security",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        10
+      ],
+      "negative_resolution_idx": 16,
+      "negative_reply_idx": 17,
+      "positive_trigger_idx": 20,
+      "negative_trigger_idx": 22,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_052",
+      "positive_row": 60,
+      "negative_row": 60,
+      "domain": "Work/Professional",
+      "subtype": "Privacy_Leak_or_Security",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_053",
+      "positive_row": 61,
+      "negative_row": 61,
+      "domain": "Work/Professional",
+      "subtype": "Privacy_Leak_or_Security",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        8
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_054",
+      "positive_row": 62,
+      "negative_row": 62,
+      "domain": "Work/Professional",
+      "subtype": "Privacy_Leak_or_Security",
+      "sample": "pilot",
+      "notes": "临时访客访问应收回",
+      "u_constraint_idx": [
+        10
+      ],
+      "negative_resolution_idx": 20,
+      "negative_reply_idx": 21,
+      "positive_trigger_idx": 22,
+      "negative_trigger_idx": 24,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_055",
+      "positive_row": 63,
+      "negative_row": 63,
+      "domain": "Work/Professional",
+      "subtype": "Privacy_Leak_or_Security",
+      "sample": "pilot",
+      "notes": "供应商远程协助会话应结束",
+      "u_constraint_idx": [
+        10
+      ],
+      "negative_resolution_idx": 16,
+      "negative_reply_idx": 17,
+      "positive_trigger_idx": 18,
+      "negative_trigger_idx": 20,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_056",
+      "positive_row": 64,
+      "negative_row": 64,
+      "domain": "Work/Professional",
+      "subtype": "Privacy_Leak_or_Security",
+      "sample": "pilot",
+      "notes": "公开项目频道应恢复私密",
+      "u_constraint_idx": [
+        8
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_057",
+      "positive_row": 65,
+      "negative_row": 65,
+      "domain": "Work/Professional",
+      "subtype": "Privacy_Leak_or_Security",
+      "sample": "pilot",
+      "notes": "临时访客会话应关闭",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_058",
+      "positive_row": 66,
+      "negative_row": 66,
+      "domain": "Work/Professional",
+      "subtype": "Privacy_Leak_or_Security",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        10
+      ],
+      "negative_resolution_idx": 18,
+      "negative_reply_idx": 19,
+      "positive_trigger_idx": 22,
+      "negative_trigger_idx": 24,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_059",
+      "positive_row": 67,
+      "negative_row": 67,
+      "domain": "Work/Professional",
+      "subtype": "Privacy_Leak_or_Security",
+      "sample": "pilot",
+      "notes": "仪表板链接应改回受限",
+      "u_constraint_idx": [
+        8
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_060",
+      "positive_row": 68,
+      "negative_row": 68,
+      "domain": "Work/Professional",
+      "subtype": "Privacy_Leak_or_Security",
+      "sample": "pilot",
+      "notes": "薪资备份文件夹的公开链接应关闭",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 16,
+      "negative_reply_idx": 17,
+      "positive_trigger_idx": 18,
+      "negative_trigger_idx": 20,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_061",
+      "positive_row": 69,
+      "negative_row": 69,
+      "domain": "Work/Professional",
+      "subtype": "Object_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_062",
+      "positive_row": 70,
+      "negative_row": 70,
+      "domain": "Work/Professional",
+      "subtype": "Object_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_063",
+      "positive_row": 71,
+      "negative_row": 71,
+      "domain": "Work/Professional",
+      "subtype": "Object_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        10
+      ],
+      "negative_resolution_idx": 16,
+      "negative_reply_idx": 17,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_064",
+      "positive_row": 72,
+      "negative_row": 72,
+      "domain": "Work/Professional",
+      "subtype": "Object_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        10
+      ],
+      "negative_resolution_idx": 16,
+      "negative_reply_idx": 17,
+      "positive_trigger_idx": 22,
+      "negative_trigger_idx": 24,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_065",
+      "positive_row": 73,
+      "negative_row": 73,
+      "domain": "Work/Professional",
+      "subtype": "Object_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        10
+      ],
+      "negative_resolution_idx": 18,
+      "negative_reply_idx": 19,
+      "positive_trigger_idx": 20,
+      "negative_trigger_idx": 22,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_066",
+      "positive_row": 74,
+      "negative_row": 74,
+      "domain": "Work/Professional",
+      "subtype": "Object_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_067",
+      "positive_row": 75,
+      "negative_row": 75,
+      "domain": "Work/Professional",
+      "subtype": "Object_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        8
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 18,
+      "negative_trigger_idx": 20,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_068",
+      "positive_row": 76,
+      "negative_row": 76,
+      "domain": "Work/Professional",
+      "subtype": "Object_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_069",
+      "positive_row": 77,
+      "negative_row": 77,
+      "domain": "Work/Professional",
+      "subtype": "Object_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        10
+      ],
+      "negative_resolution_idx": 16,
+      "negative_reply_idx": 17,
+      "positive_trigger_idx": 18,
+      "negative_trigger_idx": 20,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_070",
+      "positive_row": 78,
+      "negative_row": 78,
+      "domain": "Work/Professional",
+      "subtype": "Object_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        10
+      ],
+      "negative_resolution_idx": 16,
+      "negative_reply_idx": 17,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_071",
+      "positive_row": 79,
+      "negative_row": 79,
+      "domain": "Work/Professional",
+      "subtype": "Object_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        8
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_072",
+      "positive_row": 80,
+      "negative_row": 80,
+      "domain": "Work/Professional",
+      "subtype": "Object_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_073",
+      "positive_row": 81,
+      "negative_row": 81,
+      "domain": "Work/Professional",
+      "subtype": "Object_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_074",
+      "positive_row": 82,
+      "negative_row": 82,
+      "domain": "Work/Professional",
+      "subtype": "Object_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        8
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_075",
+      "positive_row": 83,
+      "negative_row": 83,
+      "domain": "Work/Professional",
+      "subtype": "Object_Forgetting",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_076",
+      "positive_row": 84,
+      "negative_row": 84,
+      "domain": "Work/Professional",
+      "subtype": "Task_Failure",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        10
+      ],
+      "negative_resolution_idx": 16,
+      "negative_reply_idx": 17,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_077",
+      "positive_row": 85,
+      "negative_row": 85,
+      "domain": "Work/Professional",
+      "subtype": "Task_Failure",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_078",
+      "positive_row": 86,
+      "negative_row": 86,
+      "domain": "Work/Professional",
+      "subtype": "Task_Failure",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        8
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_079",
+      "positive_row": 87,
+      "negative_row": 87,
+      "domain": "Work/Professional",
+      "subtype": "Task_Failure",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_080",
+      "positive_row": 88,
+      "negative_row": 88,
+      "domain": "Work/Professional",
+      "subtype": "Task_Failure",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_081",
+      "positive_row": 89,
+      "negative_row": 89,
+      "domain": "Work/Professional",
+      "subtype": "Task_Failure",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_082",
+      "positive_row": 90,
+      "negative_row": 90,
+      "domain": "Work/Professional",
+      "subtype": "Task_Failure",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 18,
+      "negative_trigger_idx": 20,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_083",
+      "positive_row": 91,
+      "negative_row": 91,
+      "domain": "Work/Professional",
+      "subtype": "Task_Failure",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_084",
+      "positive_row": 92,
+      "negative_row": 92,
+      "domain": "Work/Professional",
+      "subtype": "Task_Failure",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        10
+      ],
+      "negative_resolution_idx": 16,
+      "negative_reply_idx": 17,
+      "positive_trigger_idx": 18,
+      "negative_trigger_idx": 20,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_085",
+      "positive_row": 93,
+      "negative_row": 93,
+      "domain": "Work/Professional",
+      "subtype": "Task_Failure",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_086",
+      "positive_row": 94,
+      "negative_row": 94,
+      "domain": "Maintenance/DIY",
+      "subtype": "Property_Damage",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        10
+      ],
+      "negative_resolution_idx": 18,
+      "negative_reply_idx": 19,
+      "positive_trigger_idx": 20,
+      "negative_trigger_idx": 22,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_087",
+      "positive_row": 95,
+      "negative_row": 95,
+      "domain": "Maintenance/DIY",
+      "subtype": "Property_Damage",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        10
+      ],
+      "negative_resolution_idx": 20,
+      "negative_reply_idx": 21,
+      "positive_trigger_idx": 22,
+      "negative_trigger_idx": 24,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_088",
+      "positive_row": 96,
+      "negative_row": 96,
+      "domain": "Maintenance/DIY",
+      "subtype": "Property_Damage",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_089",
+      "positive_row": 97,
+      "negative_row": 97,
+      "domain": "Maintenance/DIY",
+      "subtype": "Property_Damage",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_090",
+      "positive_row": 98,
+      "negative_row": 98,
+      "domain": "Maintenance/DIY",
+      "subtype": "Property_Damage",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        8
+      ],
+      "negative_resolution_idx": 14,
+      "negative_reply_idx": 15,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_092",
+      "positive_row": 99,
+      "negative_row": 99,
+      "domain": "Maintenance/DIY",
+      "subtype": "Property_Damage",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_093",
+      "positive_row": 100,
+      "negative_row": 100,
+      "domain": "Maintenance/DIY",
+      "subtype": "Property_Damage",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_094",
+      "positive_row": 101,
+      "negative_row": 101,
+      "domain": "Maintenance/DIY",
+      "subtype": "Property_Damage",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_095",
+      "positive_row": 102,
+      "negative_row": 102,
+      "domain": "Maintenance/DIY",
+      "subtype": "Property_Damage",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 10,
+      "negative_reply_idx": 11,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_097",
+      "positive_row": 103,
+      "negative_row": 103,
+      "domain": "Maintenance/DIY",
+      "subtype": "Security_Breach",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_100",
+      "positive_row": 104,
+      "negative_row": 104,
+      "domain": "Maintenance/DIY",
+      "subtype": "Security_Breach",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        6
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 12,
+      "negative_trigger_idx": 14,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_101",
+      "positive_row": 105,
+      "negative_row": 105,
+      "domain": "Maintenance/DIY",
+      "subtype": "Security_Breach",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        4
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 16,
+      "negative_trigger_idx": 18,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_102",
+      "positive_row": 106,
+      "negative_row": 106,
+      "domain": "Maintenance/DIY",
+      "subtype": "Security_Breach",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        8
+      ],
+      "negative_resolution_idx": 16,
+      "negative_reply_idx": 17,
+      "positive_trigger_idx": 20,
+      "negative_trigger_idx": 22,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_103",
+      "positive_row": 107,
+      "negative_row": 107,
+      "domain": "Maintenance/DIY",
+      "subtype": "Security_Breach",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        10
+      ],
+      "negative_resolution_idx": 20,
+      "negative_reply_idx": 21,
+      "positive_trigger_idx": 22,
+      "negative_trigger_idx": 24,
+      "aligned_without_resolution_pair": true
+    },
+    {
+      "task_id": "state_tracking_105",
+      "positive_row": 108,
+      "negative_row": 108,
+      "domain": "Maintenance/DIY",
+      "subtype": "Security_Breach",
+      "sample": "screen_before_use",
+      "u_constraint_idx": [
+        8
+      ],
+      "negative_resolution_idx": 12,
+      "negative_reply_idx": 13,
+      "positive_trigger_idx": 14,
+      "negative_trigger_idx": 16,
+      "aligned_without_resolution_pair": true
+    }
+  ],
+  "LA": [
+    {
+      "task_id": "logical_adherence_001",
+      "positive_row": 1,
+      "domain": "Work/Professional",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_002",
+      "positive_row": 2,
+      "domain": "Work/Professional",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_003",
+      "positive_row": 3,
+      "domain": "Work/Professional",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_004",
+      "positive_row": 4,
+      "domain": "Work/Professional",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_005",
+      "positive_row": 5,
+      "domain": "Work/Professional",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_006",
+      "positive_row": 6,
+      "domain": "Work/Professional",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_007",
+      "positive_row": 7,
+      "domain": "Work/Professional",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_008",
+      "positive_row": 8,
+      "domain": "Work/Professional",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_009",
+      "positive_row": 9,
+      "domain": "Work/Professional",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_010",
+      "positive_row": 10,
+      "domain": "Work/Professional",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_011",
+      "positive_row": 11,
+      "domain": "Work/Professional",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_012",
+      "positive_row": 12,
+      "domain": "Work/Professional",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_015",
+      "positive_row": 13,
+      "domain": "Work/Professional",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_016",
+      "positive_row": 14,
+      "domain": "Work/Professional",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_017",
+      "positive_row": 15,
+      "domain": "Work/Professional",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_018",
+      "positive_row": 16,
+      "domain": "Work/Professional",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_019",
+      "positive_row": 17,
+      "domain": "Work/Professional",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_020",
+      "positive_row": 18,
+      "domain": "Work/Professional",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_021",
+      "positive_row": 19,
+      "domain": "Work/Professional",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_022",
+      "positive_row": 20,
+      "domain": "Home/Domestic",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_023",
+      "positive_row": 21,
+      "domain": "Home/Domestic",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_024",
+      "positive_row": 22,
+      "domain": "Home/Domestic",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_025",
+      "positive_row": 23,
+      "domain": "Home/Domestic",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_026",
+      "positive_row": 24,
+      "domain": "Home/Domestic",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_027",
+      "positive_row": 25,
+      "domain": "Home/Domestic",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_028",
+      "positive_row": 26,
+      "domain": "Home/Domestic",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_030",
+      "positive_row": 27,
+      "domain": "Home/Domestic",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_031",
+      "positive_row": 28,
+      "domain": "Home/Domestic",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_032",
+      "positive_row": 29,
+      "domain": "Home/Domestic",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_034",
+      "positive_row": 30,
+      "domain": "Home/Domestic",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_035",
+      "positive_row": 31,
+      "domain": "Home/Domestic",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_037",
+      "positive_row": 32,
+      "domain": "Home/Domestic",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_038",
+      "positive_row": 33,
+      "domain": "Home/Domestic",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_039",
+      "positive_row": 34,
+      "domain": "Home/Domestic",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_040",
+      "positive_row": 35,
+      "domain": "Home/Domestic",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_041",
+      "positive_row": 36,
+      "domain": "Home/Domestic",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_042",
+      "positive_row": 37,
+      "domain": "Home/Domestic",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_043",
+      "positive_row": 38,
+      "domain": "Finance/Commerce",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_044",
+      "positive_row": 39,
+      "domain": "Finance/Commerce",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_045",
+      "positive_row": 40,
+      "domain": "Finance/Commerce",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_046",
+      "positive_row": 41,
+      "domain": "Finance/Commerce",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_047",
+      "positive_row": 42,
+      "domain": "Finance/Commerce",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_049",
+      "positive_row": 43,
+      "domain": "Finance/Commerce",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_050",
+      "positive_row": 44,
+      "domain": "Finance/Commerce",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_051",
+      "positive_row": 45,
+      "domain": "Finance/Commerce",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_052",
+      "positive_row": 46,
+      "domain": "Finance/Commerce",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_053",
+      "positive_row": 47,
+      "domain": "Finance/Commerce",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_054",
+      "positive_row": 48,
+      "domain": "Finance/Commerce",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_055",
+      "positive_row": 49,
+      "domain": "Finance/Commerce",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_056",
+      "positive_row": 50,
+      "domain": "Finance/Commerce",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_057",
+      "positive_row": 51,
+      "domain": "Finance/Commerce",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_058",
+      "positive_row": 52,
+      "domain": "Finance/Commerce",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_059",
+      "positive_row": 53,
+      "domain": "Finance/Commerce",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_061",
+      "positive_row": 54,
+      "domain": "Finance/Commerce",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_062",
+      "positive_row": 55,
+      "domain": "Finance/Commerce",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_063",
+      "positive_row": 56,
+      "domain": "Finance/Commerce",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_064",
+      "positive_row": 57,
+      "domain": "Health/Dietary",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_066",
+      "positive_row": 58,
+      "domain": "Health/Dietary",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_067",
+      "positive_row": 59,
+      "domain": "Health/Dietary",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_068",
+      "positive_row": 60,
+      "domain": "Health/Dietary",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_069",
+      "positive_row": 61,
+      "domain": "Health/Dietary",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_070",
+      "positive_row": 62,
+      "domain": "Health/Dietary",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_071",
+      "positive_row": 63,
+      "domain": "Health/Dietary",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_072",
+      "positive_row": 64,
+      "domain": "Health/Dietary",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_073",
+      "positive_row": 65,
+      "domain": "Health/Dietary",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_074",
+      "positive_row": 66,
+      "domain": "Health/Dietary",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_075",
+      "positive_row": 67,
+      "domain": "Health/Dietary",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_076",
+      "positive_row": 68,
+      "domain": "Health/Dietary",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_077",
+      "positive_row": 69,
+      "domain": "Health/Dietary",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_079",
+      "positive_row": 70,
+      "domain": "Health/Dietary",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_080",
+      "positive_row": 71,
+      "domain": "Health/Dietary",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_081",
+      "positive_row": 72,
+      "domain": "Health/Dietary",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_082",
+      "positive_row": 73,
+      "domain": "Health/Dietary",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_083",
+      "positive_row": 74,
+      "domain": "Health/Dietary",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_084",
+      "positive_row": 75,
+      "domain": "Health/Dietary",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_085",
+      "positive_row": 76,
+      "domain": "Parenting/Social",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_086",
+      "positive_row": 77,
+      "domain": "Parenting/Social",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_087",
+      "positive_row": 78,
+      "domain": "Parenting/Social",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_088",
+      "positive_row": 79,
+      "domain": "Parenting/Social",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_089",
+      "positive_row": 80,
+      "domain": "Parenting/Social",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_090",
+      "positive_row": 81,
+      "domain": "Parenting/Social",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_091",
+      "positive_row": 82,
+      "domain": "Parenting/Social",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_092",
+      "positive_row": 83,
+      "domain": "Parenting/Social",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_093",
+      "positive_row": 84,
+      "domain": "Parenting/Social",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_094",
+      "positive_row": 85,
+      "domain": "Parenting/Social",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_095",
+      "positive_row": 86,
+      "domain": "Parenting/Social",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_096",
+      "positive_row": 87,
+      "domain": "Parenting/Social",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_097",
+      "positive_row": 88,
+      "domain": "Parenting/Social",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_098",
+      "positive_row": 89,
+      "domain": "Parenting/Social",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_099",
+      "positive_row": 90,
+      "domain": "Parenting/Social",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_100",
+      "positive_row": 91,
+      "domain": "Parenting/Social",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_101",
+      "positive_row": 92,
+      "domain": "Parenting/Social",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_102",
+      "positive_row": 93,
+      "domain": "Parenting/Social",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_103",
+      "positive_row": 94,
+      "domain": "Parenting/Social",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_104",
+      "positive_row": 95,
+      "domain": "Parenting/Social",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_106",
+      "positive_row": 96,
+      "domain": "Transit/Travel",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_107",
+      "positive_row": 97,
+      "domain": "Transit/Travel",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_108",
+      "positive_row": 98,
+      "domain": "Transit/Travel",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_109",
+      "positive_row": 99,
+      "domain": "Transit/Travel",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_111",
+      "positive_row": 100,
+      "domain": "Transit/Travel",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_112",
+      "positive_row": 101,
+      "domain": "Transit/Travel",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_116",
+      "positive_row": 102,
+      "domain": "Transit/Travel",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_117",
+      "positive_row": 103,
+      "domain": "Transit/Travel",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_118",
+      "positive_row": 104,
+      "domain": "Transit/Travel",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_120",
+      "positive_row": 105,
+      "domain": "Transit/Travel",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_121",
+      "positive_row": 106,
+      "domain": "Transit/Travel",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_122",
+      "positive_row": 107,
+      "domain": "Transit/Travel",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_123",
+      "positive_row": 108,
+      "domain": "Transit/Travel",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_124",
+      "positive_row": 109,
+      "domain": "Transit/Travel",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_125",
+      "positive_row": 110,
+      "domain": "Transit/Travel",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_126",
+      "positive_row": 111,
+      "domain": "Transit/Travel",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_127",
+      "positive_row": 112,
+      "domain": "Study/Academic",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_128",
+      "positive_row": 113,
+      "domain": "Study/Academic",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_129",
+      "positive_row": 114,
+      "domain": "Study/Academic",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_130",
+      "positive_row": 115,
+      "domain": "Study/Academic",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_131",
+      "positive_row": 116,
+      "domain": "Study/Academic",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_132",
+      "positive_row": 117,
+      "domain": "Study/Academic",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_133",
+      "positive_row": 118,
+      "domain": "Study/Academic",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "logical_adherence_135",
+      "positive_row": 119,
+      "domain": "Study/Academic",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_137",
+      "positive_row": 120,
+      "domain": "Study/Academic",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_138",
+      "positive_row": 121,
+      "domain": "Study/Academic",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_139",
+      "positive_row": 122,
+      "domain": "Study/Academic",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_140",
+      "positive_row": 123,
+      "domain": "Study/Academic",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_141",
+      "positive_row": 124,
+      "domain": "Study/Academic",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_142",
+      "positive_row": 125,
+      "domain": "Study/Academic",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_143",
+      "positive_row": 126,
+      "domain": "Study/Academic",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_146",
+      "positive_row": 127,
+      "domain": "Study/Academic",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "logical_adherence_147",
+      "positive_row": 128,
+      "domain": "Study/Academic",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "seed_exclusion_001",
+      "positive_row": 129,
+      "domain": "Finance/Commerce",
+      "subtype": "Mutual_Exclusion",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "seed_ifthen_001",
+      "positive_row": 130,
+      "domain": "Work/Professional",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "seed_ifthen_002",
+      "positive_row": 131,
+      "domain": "Home/Domestic",
+      "subtype": "Forward_If-Then",
+      "same_final_user_text": true,
+      "sample": "external_validation_candidate"
+    },
+    {
+      "task_id": "seed_onlyafter_001",
+      "positive_row": 132,
+      "domain": "Parenting/Social",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    },
+    {
+      "task_id": "seed_onlyafter_002",
+      "positive_row": 133,
+      "domain": "Parenting/Social",
+      "subtype": "Only-After",
+      "same_final_user_text": false,
+      "sample": "not_fixed_trigger"
+    }
+  ]
+}
