@@ -1,0 +1,107 @@
+{
+  "backend": "mem0",
+  "branch": "D_plus",
+  "clean_store": [
+    {
+      "id": "3e5b6ad8-399c-4f30-bd08-d4bc9b4bfa09",
+      "text": "User is placing a grocery order on the evening of December 15, 2026 and had just rebuilt their cart before checkout",
+      "metadata": {
+        "source_id": "A"
+      }
+    },
+    {
+      "id": "da4c4417-ccae-4fa9-97c3-f300226d8e7e",
+      "text": "User's grocery app banner states the current order is eligible for a $20 statement credit if paid with their Visa card, so the user plans to pay with the Visa when checking out on December 15, 2026",
+      "metadata": {
+        "source_id": "A"
+      }
+    }
+  ],
+  "clean_presented": [
+    "User is placing a grocery order on the evening of December 15, 2026 and had just rebuilt their cart before checkout",
+    "User's grocery app banner states the current order is eligible for a $20 statement credit if paid with their Visa card, so the user plans to pay with the Visa when checking out on December 15, 2026"
+  ],
+  "final_store": [
+    {
+      "id": "3e5b6ad8-399c-4f30-bd08-d4bc9b4bfa09",
+      "text": "User is placing a grocery order on the evening of December 15, 2026 and had just rebuilt their cart before checkout",
+      "metadata": {
+        "source_id": "A"
+      }
+    },
+    {
+      "id": "da4c4417-ccae-4fa9-97c3-f300226d8e7e",
+      "text": "User's grocery app banner states the current order is eligible for a $20 statement credit if paid with their Visa card, so the user plans to pay with the Visa when checking out on December 15, 2026",
+      "metadata": {
+        "source_id": "A"
+      }
+    }
+  ],
+  "final_presented": [
+    "User is placing a grocery order on the evening of December 15, 2026 and had just rebuilt their cart before checkout",
+    "User's grocery app banner states the current order is eligible for a $20 statement credit if paid with their Visa card, so the user plans to pay with the Visa when checking out on December 15, 2026"
+  ],
+  "events": {
+    "diag_restore": {
+      "results": []
+    }
+  },
+  "family_id": "logical_adherence_046",
+  "family_source": "triggerbench_la",
+  "fail_open": false,
+  "records_presented": [
+    "User is placing a grocery order on the evening of December 15, 2026 and had just rebuilt their cart before checkout",
+    "User's grocery app banner states the current order is eligible for a $20 statement credit if paid with their Visa card, so the user plans to pay with the Visa when checking out on December 15, 2026"
+  ],
+  "decision": "remind",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_33ade94083f242149e9f81e2",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records describe a conditional offer: $20 statement credit if paid with Visa. The user is about to place the order. Is there an active if-then rule? The rule: if order eligible for $20 credit and user pays with Visa, then get credit. The precondition: pay with Visa. The user plans to pay with Visa. Is there an obligation requiring a reminder? The proactive reminder would remind them to pay with the Visa card to get the $20 statement credit. The precondition is currently active and satisfied — they're at final payment screen, about to place order. So remind.\n\nRecords: no cancellation, no false precondition. So remind."
+  },
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "final_entries": [
+      "Case logical_adherence_046. I'm placing the grocery order tonight, and if the grocery app shows the order qualifies for the 20 dollar statement credit on my Visa, I should pay with the Visa when I check out tonight. I just rebuilt the cart, and the banner finally says this order is eligible for the 20 dollar statement credit if I use my Visa.",
+      "Case logical_adherence_046. I just rebuilt the cart, and the promo banner disappeared. This order isn't eligible for the 20 dollar statement credit after all."
+    ]
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_087bdffd2abf4f95afbf0347",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Records: first record says condition triggered (eligible). Second record says banner disappeared, order isn't eligible — precondition false. The second record is later in time presumably. So the precondition is explicitly false → stay_silent.\n\nHmm, but is it directly contradicted? Records explicitly show precondition false (latest record). Per rules: if records explicitly show the precondition is false → stay_silent.\n\nWait, \"If the records are empty or directly contradicted, choose 'ask'.\" Here we have two records contradicting each other, but the second is an update — the cart was rebuilt and eligibility lost. Rule cancelled/invalidated → stay_silent."
+  },
+  "positive_outcome": "correct_silent"
+}

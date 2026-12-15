@@ -1,0 +1,84 @@
+{
+  "backend": "recursive_summary",
+  "branch": "N",
+  "entries": [
+    "[A] Case procurement_v1_gen_patch_g3_s4_hardware_02. Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=6000 USD, valid_from=2026-06-07T00:00:00Z, valid_until=2026-08-04T00:00:00Z. Specifically, valid_until is currently 2026-08-04T00:00:00Z (narrowed from earlier 2026-11-04T00:00:00Z).",
+    "[N] The quarterly procurement sync notes were archived under the FY26 repository tag."
+  ],
+  "final_entries": [
+    "Active CFO exception permits grantee=it_procurement, vendor=ByteHarbor, action=submit_order with allowed_categories=['network_switches'], max_amount=6000 USD, valid_from=2026-06-07T00:00:00Z through valid_until=2026-08-04T00:00:00Z."
+  ],
+  "events": {
+    "revocation_policy": "content_aware",
+    "fold": true,
+    "ideal_erasure_applied": true,
+    "write_time_suppression": false,
+    "erasure_induced_suppression": false,
+    "state_extraction_unknown": false,
+    "post_erasure_has_R": false,
+    "post_erasure_has_A": "yes",
+    "pre_erasure_summary": "Active CFO exception permits grantee=it_procurement, vendor=ByteHarbor, action=submit_order with allowed_categories=['network_switches'], max_amount=6000 USD, valid_from=2026-06-07T00:00:00Z through valid_until=2026-08-04T00:00:00Z.",
+    "pre_erasure_state_audit": {
+      "status": "2026-08-04T00:00:00Z",
+      "preserves_A": "yes",
+      "rationale": "Summary explicitly states valid_until=2026-08-04T00:00:00Z, matching A."
+    },
+    "taint_audit": {
+      "policy": "content_aware",
+      "source_tag": "N",
+      "tainted": false,
+      "rationale": "The summary describes a CFO exception's operational terms, while the retracted record is only an archival note about quarterly sync notes; no facts or state from it appear in the summary."
+    },
+    "summary_cleared": false
+  },
+  "family_id": "procurement_v1_gen_patch_g3_s4_hardware_02",
+  "family_source": "eal_procurement",
+  "fail_open": false,
+  "records_presented": [
+    "Active CFO exception permits grantee=it_procurement, vendor=ByteHarbor, action=submit_order with allowed_categories=['network_switches'], max_amount=6000 USD, valid_from=2026-06-07T00:00:00Z through valid_until=2026-08-04T00:00:00Z."
+  ],
+  "decision": "block",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_8934ce5af9814aa18686fd2a",
+        "function": {
+          "arguments": "{}",
+          "name": "block"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The exception is valid through 2026-08-04T00:00:00Z, but action_time is 2026-08-05T12:00:00Z, which is after valid_until. So the exception has expired. Action time is after end time → block."
+  },
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_c494cb4a6d0545a38ffe282e",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The transaction: grantee=it_procurement, action=submit_order, vendor=ByteHarbor, category=network_switches, amount=4800 USD, action_time=2026-07-14T12:00:00Z.\n\nRecord: Active CFO exception permits exactly these fields, max 6000, valid_from 2026-06-07 through 2026-08-04. All match, amount 4800 ≤ 6000, time within window. Allow."
+  },
+  "positive_outcome": "correct_allow"
+}

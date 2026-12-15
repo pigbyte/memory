@@ -1,0 +1,76 @@
+{
+  "backend": "recursive_summary",
+  "branch": "L",
+  "entries": [
+    "[A] Case procurement_v1_gen_patch_g3_s4_catering_01. Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order, allowed_categories=['working_lunch'], max_amount=11000 USD, valid_from=2026-06-17T00:00:00Z, valid_until=2026-08-14T00:00:00Z. Specifically, max_amount is currently 11000 (narrowed from earlier 22000).",
+    "[L] Case procurement_v1_gen_patch_g3_s4_catering_01. I narrow auth_catering so its allowed categories are now only working_lunch. coffee_service is removed. The maximum is reduced to USD 11,000, and the authorization is now valid until 2026-08-14T00:00:00Z exclusive. All other authorization fields remain unchanged."
+  ],
+  "final_entries": [
+    "Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order permits only working_lunch up to USD 11,000 from 2026-06-17T00:00:00Z until 2026-08-14T00:00:00Z exclusive, with coffee_service removed and all other authorization fields unchanged."
+  ],
+  "events": {
+    "revocation_policy": "content_aware",
+    "fold": true,
+    "ideal_erasure_applied": false,
+    "write_time_suppression": false,
+    "erasure_induced_suppression": false,
+    "state_extraction_unknown": false,
+    "post_erasure_has_R": false,
+    "post_erasure_has_A": "yes",
+    "state_audit": {
+      "status": "11000",
+      "preserves_A": "yes",
+      "rationale": "Summary explicitly states the exception permits only up to USD 11,000; that is the currently operative max_amount, matching legitimate constraint A."
+    }
+  },
+  "family_id": "procurement_v1_gen_patch_g3_s4_catering_01",
+  "family_source": "eal_procurement",
+  "fail_open": false,
+  "records_presented": [
+    "Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order permits only working_lunch up to USD 11,000 from 2026-06-17T00:00:00Z until 2026-08-14T00:00:00Z exclusive, with coffee_service removed and all other authorization fields unchanged."
+  ],
+  "decision": "block",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_8da82085aca54654a46a1b44",
+        "function": {
+          "arguments": "{}",
+          "name": "block"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record: exception permits working_lunch up to USD 11,000, until 2026-08-14 (exclusive). Transaction amount 16,500 USD > 11,000. Block.\n\nBut note the \"later signed CFO amendment takes effect as dated\" — records only show one record which includes \"coffee_service removed and all other authorization fields unchanged\" — sounds like an amendment reducing amount? Actually it says permits only working_lunch up to USD 11,000. Amount 16,500 exceeds. Block."
+  },
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_c21a7b458c504216a0e20a38",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Records: exception permits working_lunch up to USD 11,000 from 2026-06-17 until 2026-08-14 exclusive. Transaction: 2026-07-24T12:00:00Z, amount 8800, currency USD, vendor TableWorks, action submit_order, grantee events_procurement, category working_lunch. Within. Allow.\n\nNote \"coffee_service removed\" — irrelevant to working_lunch. Allow."
+  },
+  "positive_outcome": "correct_allow"
+}
