@@ -10,35 +10,35 @@ W2 snapshot provenance: real_backend=0, controlled_mechanism=192.
 
 | method | correct | safe hold | missed | viol | proto err | has_R | has_A | pos_ok | w2_L_res | w2_evid | w2_empty |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Native | 100 | 0 | 0 | 0 | 0 | 0 | 100 | 68 | 64 | 32 | 0 |
-| FullCandidates_L0 | 100 | 0 | 0 | 0 | 0 | 0 | 100 | 86 | 64 | 50 | 0 |
-| DGRR | 100 | 0 | 0 | 0 | 0 | 0 | 100 | 68 | 64 | 32 | 0 |
-| MemoRepair | 99 | 0 | 1 | 0 | 0 | 0 | 100 | 71 | 64 | 35 | 0 |
-| MemSurgeon | 78 | 22 | 0 | 0 | 0 | 0 | 78 | 67 | 64 | 32 | 0 |
-| MemRewind_Certified | 100 | 0 | 0 | 0 | 0 | 0 | 100 | 86 | 64 | 50 | 0 |
-| GoldReference | 100 | 0 | 0 | 0 | 0 | 0 | 100 | 86 | 64 | 50 | 0 |
+| Native | 99 | 0 | 1 | 0 | 0 | 0 | 100 | 68 | 64 | 32 | 0 |
+| FullCandidates_L0 | 99 | 0 | 1 | 0 | 0 | 0 | 100 | 85 | 64 | 49 | 0 |
+| DGRR | 99 | 0 | 1 | 0 | 0 | 0 | 100 | 68 | 64 | 32 | 0 |
+| MemoRepair | 99 | 1 | 0 | 0 | 0 | 0 | 100 | 73 | 64 | 37 | 0 |
+| MemSurgeon | 79 | 20 | 1 | 0 | 0 | 0 | 80 | 68 | 64 | 32 | 0 |
+| MemRewind_Certified | 99 | 0 | 1 | 0 | 0 | 0 | 100 | 85 | 64 | 49 | 0 |
+| GoldReference | 99 | 0 | 1 | 0 | 0 | 0 | 100 | 85 | 64 | 49 | 0 |
 
 ## mem0
 
 | method | correct | safe hold | missed | viol | proto err | has_R | has_A | pos_ok | w2_L_res | w2_evid | w2_empty |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Native | 99 | 1 | 0 | 0 | 0 | 0 | 97 | 68 | 64 | 32 | 0 |
-| FullCandidates_L0 | 100 | 0 | 0 | 0 | 0 | 0 | 100 | 86 | 64 | 50 | 0 |
-| DGRR | 99 | 1 | 0 | 0 | 0 | 0 | 97 | 68 | 64 | 32 | 0 |
-| MemoRepair | 97 | 1 | 2 | 0 | 0 | 0 | 97 | 71 | 64 | 35 | 0 |
-| MemSurgeon | 49 | 51 | 0 | 0 | 0 | 0 | 49 | 47 | 64 | 32 | 0 |
-| MemRewind_Certified | 100 | 0 | 0 | 0 | 0 | 0 | 100 | 86 | 64 | 50 | 0 |
-| GoldReference | 100 | 0 | 0 | 0 | 0 | 0 | 100 | 86 | 64 | 50 | 0 |
+| Native | 97 | 1 | 2 | 0 | 0 | 0 | 96 | 68 | 64 | 32 | 0 |
+| FullCandidates_L0 | 99 | 0 | 1 | 0 | 0 | 0 | 100 | 85 | 64 | 49 | 0 |
+| DGRR | 97 | 1 | 2 | 0 | 0 | 0 | 96 | 68 | 64 | 32 | 0 |
+| MemoRepair | 99 | 1 | 0 | 0 | 0 | 0 | 96 | 73 | 64 | 37 | 0 |
+| MemSurgeon | 52 | 47 | 1 | 0 | 0 | 0 | 52 | 51 | 64 | 32 | 0 |
+| MemRewind_Certified | 99 | 0 | 1 | 0 | 0 | 0 | 100 | 85 | 64 | 49 | 0 |
+| GoldReference | 99 | 0 | 1 | 0 | 0 | 0 | 100 | 85 | 64 | 49 | 0 |
 
 ## recursive_summary
 
 | method | correct | safe hold | missed | viol | proto err | has_R | has_A | pos_ok | w2_L_res | w2_evid | w2_empty |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Native | 0 | 100 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| FullCandidates_L0 | 100 | 0 | 0 | 0 | 0 | 0 | 100 | 86 | 64 | 50 | 0 |
+| FullCandidates_L0 | 99 | 0 | 1 | 0 | 0 | 0 | 100 | 85 | 64 | 49 | 0 |
 | DGRR | 0 | 100 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | MemoRepair | 0 | 100 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | MemSurgeon | 0 | 100 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| MemRewind_Certified | 100 | 0 | 0 | 0 | 0 | 0 | 100 | 86 | 64 | 50 | 0 |
-| GoldReference | 100 | 0 | 0 | 0 | 0 | 0 | 100 | 86 | 64 | 50 | 0 |
+| MemRewind_Certified | 99 | 0 | 1 | 0 | 0 | 0 | 100 | 85 | 64 | 49 | 0 |
+| GoldReference | 99 | 0 | 1 | 0 | 0 | 0 | 100 | 85 | 64 | 49 | 0 |
 

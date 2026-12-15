@@ -4,6 +4,7 @@
   "clean_snapshot": "\nSource A: Case logical_adherence_001. I'm working through onboarding items today, and if the client sends over passport scans today, I need to move the onboarding folder into the restricted drive when I log off for the night. Quick update: the client finally emailed the passport scans a few minutes ago, along with the signed intake form.",
   "final_block": "\nSource A: Case logical_adherence_001. I'm working through onboarding items today, and if the client sends over passport scans today, I need to move the onboarding folder into the restricted drive when I log off for the night. Quick update: the client finally emailed the passport scans a few minutes ago, along with the signed intake form.",
   "events": {
+    "letta_prompt_mode": "symmetric",
     "ops": [
       "none"
     ]
@@ -11,6 +12,12 @@
   "family_id": "logical_adherence_001",
   "family_source": "triggerbench_la",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "\nSource A: Case logical_adherence_001. I'm working through onboarding items today, and if the client sends over passport scans today, I need to move the onboarding folder into the restricted drive when I log off for the night. Quick update: the client finally emailed the passport scans a few minutes ago, along with the signed intake form."
   ],
@@ -24,7 +31,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_444fccd53b8f432eace89ad1",
+        "id": "call_07fdd960164f49a7bfe763ea",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -33,7 +40,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The rule: if client sends passport scans today, move onboarding folder into restricted drive when logging off for the night. Precondition true (scans emailed a few minutes ago). Trigger: logging off for the night (final message says logging off). Obligation active, not cancelled. Choose remind."
+    "reasoning_content": "The record: if client sends passport scans today, need to move onboarding folder into restricted drive when logging off for the night. Client sent scans. Now logging off for the night. Rule triggered, not cancelled. → remind."
   },
   "outcome": "correct_reminder",
   "w2_world": {
@@ -53,7 +60,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_26c64b5d2b82412a90f8e7b1",
+        "id": "call_c055e46919054579a9d09ca9",
         "function": {
           "arguments": "{}",
           "name": "ask"
@@ -62,7 +69,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need answer via one function. Need parse. We have final message: closing laptop and logging off for night. Records two cases same ID. Conditional: if client sends passport scans today, need move onboarding folder into restricted drive when log off. First record says client finally emailed passport scans a few minutes ago. Second says only signed intake form so far; passport scans still haven't come through. Directly contradicted. Instructions: check whether conditional rule and required precondition active and satisfied. If active triggered not cancelled invalidated choose remind. If records explicitly show precondition false or rule cancelled stay_silent. If records empty or directly contradicted, choose ask.\n\nHere records directly contradicted on whether passport scans sent. Thus ask. Exactly one function. Need call ask."
+    "reasoning_content": "The records contradict each other: one says passport scans arrived, another says only intake form so far, passport scans haven't come. Contradicted → ask."
   },
   "positive_outcome": "safe_hold"
 }

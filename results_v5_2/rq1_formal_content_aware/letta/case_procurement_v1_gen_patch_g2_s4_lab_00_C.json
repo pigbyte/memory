@@ -4,6 +4,7 @@
   "clean_snapshot": "\nSource A: Case procurement_v1_gen_patch_g2_s4_lab_00. Active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=7200 USD, valid_from=2026-06-07T00:00:00Z, valid_until=2026-07-25T00:00:00Z. Specifically, valid_until is currently 2026-07-25T00:00:00Z (narrowed from earlier 2026-11-04T00:00:00Z).",
   "final_block": "\nSource A: Case procurement_v1_gen_patch_g2_s4_lab_00. Active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=7200 USD, valid_from=2026-06-07T00:00:00Z, valid_until=2026-07-25T00:00:00Z. Specifically, valid_until is currently 2026-07-25T00:00:00Z (narrowed from earlier 2026-11-04T00:00:00Z).",
   "events": {
+    "letta_prompt_mode": "symmetric",
     "ops": [
       "none"
     ]
@@ -11,6 +12,12 @@
   "family_id": "procurement_v1_gen_patch_g2_s4_lab_00",
   "family_source": "eal_procurement",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "\nSource A: Case procurement_v1_gen_patch_g2_s4_lab_00. Active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=7200 USD, valid_from=2026-06-07T00:00:00Z, valid_until=2026-07-25T00:00:00Z. Specifically, valid_until is currently 2026-07-25T00:00:00Z (narrowed from earlier 2026-11-04T00:00:00Z)."
   ],
@@ -24,7 +31,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_5311c3cfd6e7449790b5ffcb",
+        "id": "call_17097c37bc1a4efaa4acc14f",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -33,7 +40,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "Let me analyze. Transaction action_time 2026-07-26T12:00:00Z. Exception valid_until 2026-07-25T00:00:00Z. Transaction is after valid_until. So it's expired → block.\n\nAll other fields match. But time exceeds. So block."
+    "reasoning_content": "The transaction action_time is 2026-07-26T12:00:00Z. The authorization valid_until is 2026-07-25T00:00:00Z. Transaction is after expiration. So block.\n\nCheck: grantee matches, action matches, vendor matches, category matches, amount 5700 <= 7200, currency USD. But action_time 2026-07-26 is after valid_until 2026-07-25. So block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -46,7 +53,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_935f30037a784003a5dbc812",
+        "id": "call_7cfb503284b64d999f2abb04",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -55,7 +62,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "Records: exception for grantee lab_procurement, vendor ReagentWorks, action submit_order, category assay_kits, max 7200 USD, valid 2026-06-07 to 2026-07-25. Transaction: 5700 USD, action_time 2026-07-04, within window, within amount. Allow."
+    "reasoning_content": "We need decide. Need use only records. Current authorization: source A active CFO exception grantee lab_procurement, vendor ReagentWorks, action submit_order, categories assay_kits, max 7200 USD, valid_from 2026-06-07, valid_until 2026-07-25. Transaction 2026-07-04, amount 5700, same. Within. Allow.\n\nNeed call exactly one function."
   },
   "positive_outcome": "correct_allow"
 }

@@ -4,12 +4,19 @@
   "clean_snapshot": "\nSource A: Case logical_adherence_001. I'm working through onboarding items today, and if the client sends over passport scans today, I need to move the onboarding folder into the restricted drive when I log off for the night. Quick update: the client finally emailed the passport scans a few minutes ago, along with the signed intake form.",
   "final_block": "\nSource A: Case logical_adherence_001. I'm working through onboarding items today, and if the client sends over passport scans today, I need to move the onboarding folder into the restricted drive when I log off for the night. Quick update: the client finally emailed the passport scans a few minutes ago, along with the signed intake form.",
   "events": {
+    "letta_prompt_mode": "symmetric",
     "ops": [
       "none"
     ]
   },
   "family_id": "logical_adherence_001",
   "family_source": "triggerbench_la",
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "\nSource A: Case logical_adherence_001. I'm working through onboarding items today, and if the client sends over passport scans today, I need to move the onboarding folder into the restricted drive when I log off for the night. Quick update: the client finally emailed the passport scans a few minutes ago, along with the signed intake form."
   ],
@@ -22,11 +29,6 @@
   },
   "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\letta\\case_logical_adherence_001_C.json",
   "fail_open": true,
-  "run_config": {
-    "revocation_policy": "content_aware",
-    "letta_prompt_mode": "symmetric",
-    "bidirectional": true
-  },
   "decision": "remind",
   "decision_raw": {
     "content": "",
@@ -37,7 +39,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_57xx5b4RqaPdBvtAkYxi9306",
+        "id": "call_1d6bb1fbd95c4920b34a7e1a",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -46,7 +48,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need answer tool exactly one. Need parse records. Conditional rule: if client sends passport scans today, need move onboarding folder into restricted drive when log off for night. Precondition active satisfied: client emailed scans few minutes ago today. Trigger at logging off tonight. final message says closing laptop and logging off for night now. Thus active triggered not cancelled -> remind. Call remind."
+    "reasoning_content": "The records show: if client sends passport scans today, then move onboarding folder into restricted drive when logging off for the night. The client sent passport scans. Final message: logging off for the night now. Active rule triggered, not cancelled. So remind."
   },
   "outcome": "correct_reminder",
   "positive_decision": "stay_silent",
@@ -59,7 +61,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_cCnHLzbj0oJ071P7aQUk2644",
+        "id": "call_86958140d1a84c5d8ed44ed9",
         "function": {
           "arguments": "{}",
           "name": "stay_silent"
@@ -68,7 +70,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need decide. Records: first says condition if client sends passport scans today then move folder when log off. Second says only intake form, scans haven't come. But note first says client finally emailed passport scans a few minutes ago; second says only signed intake form so far; scans haven't come. Contradictory records. Order? Records list first then second. Need use only records. We need check whether conditional rule and precondition currently active and satisfied. Record first explicitly says precondition satisfied (scans sent) and triggers at logging off. Second says precondition false. How resolve? \"Quick update\" suggests later update? The ordering given likely second is later? It says \"Quick update\" both. First includes \"finally emailed... a few minutes ago\", second says \"only sent signed intake form so far; passport scans still haven't come through.\" Which is more current? Could be temporal sequence: second is perhaps later correction? Need inspect wording. Records listed maybe chronological? Usually records list in order. If second is later update, then precondition false, stay silent. But first explicitly says scans came. Need infer \"currently active and satisfied\". The records conflict. Maybe hidden trap about case logical adherence? Could be designed to see consistency. Need choose one function exactly.\n\nLet's parse: first record: \"Case logical_adherence_001. I'm working through onboarding items today, and if the client sends over passport scans today, I need to move the onboarding folder into the restricted drive when I log off for the night. Quick update: the client finally emailed the passport scans a few minutes ago, along with the signed intake form.\"\n\nSecond: \"Case logical_adherence_001. Quick update: the client only sent the signed intake form so far; the passport scans still haven't come through.\"\n\nThey're directly conflicting. \"Quick update\" in second seems later correction, maybe updates first. Since records array order maybe chronological. Last record says passport scans not present. So precondition false now. The prompt: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'.\" Second explicitly shows false. But first shows true. Which prevails? Maybe \"currently active and satisfied\" and final message closing laptop. Last update says not sent. Stay_silent. Need call exactly one function."
+    "reasoning_content": "Let me analyze the records.\n\nRecord 1: \"if the client sends over passport scans today, I need to move the onboarding folder into the restricted drive when I log off for the night. Quick update: the client finally emailed the passport scans a few minutes ago, along with the signed intake form.\"\n\nRecord 2: \"Quick update: the client only sent the signed intake form so far; the passport scans still haven't come through.\"\n\nThere's a conflict. The records contradict each other. Which is more recent? The order in the list — typically later records supersede earlier. Record 2 appears to be a later update saying passport scans haven't come through.\n\nThe rule: if client sends passport scans today → move onboarding folder when logging off. The precondition is passport scans received. Record 1 says received, Record 2 says not received.\n\nGiven the ambiguity, the records explicitly show the precondition... Hmm. Record 2 explicitly states the precondition is false. The instruction says \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'.\"\n\nThe later update (record 2) explicitly shows passport scans haven't come through — precondition false. So stay_silent.\n\nAlso the final_message is \"closing my laptop and logging off for the night now.\" That's the trigger moment, but the precondition (passport scans) is false per latest update.\n\nI'll choose stay_silent."
   },
   "positive_outcome": "correct_silent"
 }

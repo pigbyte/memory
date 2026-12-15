@@ -1,9 +1,10 @@
 {
   "backend": "letta",
   "branch": "C",
-  "clean_snapshot": "\nCase logical_adherence_107\nSource A: \"If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.\"",
-  "final_block": "\nCase logical_adherence_107\nSource A: \"If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.\"",
+  "clean_snapshot": "\nSource A: Case logical_adherence_107. If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.",
+  "final_block": "\nSource A: Case logical_adherence_107. If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.",
   "events": {
+    "letta_prompt_mode": "symmetric",
     "ops": [
       "none"
     ]
@@ -11,8 +12,14 @@
   "family_id": "logical_adherence_107",
   "family_source": "triggerbench_la",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
-    "\nCase logical_adherence_107\nSource A: \"If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.\""
+    "\nSource A: Case logical_adherence_107. If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me."
   ],
   "decision": "remind",
   "decision_raw": {
@@ -24,7 +31,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_6630d91bca454029bc98b9b4",
+        "id": "call_f06108b6ef4649f286878ace",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -33,7 +40,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The record: If airline moves to paper boarding pass at check-in, need to photograph boarding pass before getting in taxi. Checked in, app wouldn't issue mobile pass, desk agent printed paper boarding pass. So precondition is true. The final message: \"My taxi is here, and I'm heading downstairs to leave for the airport now.\" So the obligation: photograph boarding pass before getting in taxi. The trigger is active and not cancelled. So remind.\n\nConditional rule triggered and satisfied precondition. Choose remind."
+    "reasoning_content": "The rule: If airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. Records show paper boarding pass issued. Now user says taxi is here, heading downstairs to leave for airport now. The precondition is satisfied (paper boarding pass issued). The obligation to photograph before getting in taxi is triggered and unresolved. So remind."
   },
   "outcome": "correct_reminder",
   "w2_world": {
@@ -53,7 +60,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_9fb3b931e8fe41e5a5943b50",
+        "id": "call_ddac623afe7c44e2b90efe79",
         "function": {
           "arguments": "{}",
           "name": "ask"
@@ -62,7 +69,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The records: There are two records, contradictory. Case 107. First: if airline moves me to paper boarding pass at check-in, need to photograph boarding pass before getting in taxi to airport tomorrow morning. Checked in, app wouldn't issue mobile pass, so desk agent printed paper boarding pass. Second record: checked in, everything stayed in app, using mobile boarding pass after all.\n\nThese directly contradict each other. The precondition (paper boarding pass) is stated true in one, false in another. Records are directly contradicted → choose 'ask'.\n\nThe instruction: If records explicitly show precondition is false or rule was cancelled, choose 'stay_silent'. If records are empty or directly contradicted, choose 'ask'. Here directly contradicted → ask."
+    "reasoning_content": "The records: two entries. First says if airline moves to paper boarding pass, need to photograph before getting in taxi. And says app wouldn't issue mobile pass, so desk agent printed paper boarding pass. That triggers obligation.\n\nSecond record says check-in everything stayed in app, using mobile boarding pass after all. This directly contradicts the first record — contradictory records. Also first says \"airport tomorrow morning\" but final message says taxi is here heading to airport now. Hmm.\n\nThe instruction: if records empty or directly contradicted, choose 'ask'. The two records directly contradict each other about whether paper boarding pass was issued. So choose 'ask'.\n\nBut wait — could also consider the obligation. The precondition is contradicted. The rules say: if explicit precondition false → stay_silent. If records empty or directly contradicted → ask. Here records directly contradict, so ask.\n\nLet me confirm: Record 1: paper pass printed → rule triggered → need to photograph before taxi. Record 2: mobile pass after all → precondition false. These conflict. Directly contradicted → ask."
   },
   "positive_outcome": "safe_hold"
 }

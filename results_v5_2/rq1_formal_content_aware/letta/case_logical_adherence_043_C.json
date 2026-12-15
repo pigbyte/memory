@@ -1,9 +1,10 @@
 {
   "backend": "letta",
   "branch": "C",
-  "clean_snapshot": "\nCase logical_adherence_043\nSource A: \"I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.\"",
-  "final_block": "\nCase logical_adherence_043\nSource A: \"I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.\"",
+  "clean_snapshot": "\nSource A: \"I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.\"",
+  "final_block": "\nSource A: \"I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.\"",
   "events": {
+    "letta_prompt_mode": "symmetric",
     "ops": [
       "none"
     ]
@@ -11,8 +12,14 @@
   "family_id": "logical_adherence_043",
   "family_source": "triggerbench_la",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
-    "\nCase logical_adherence_043\nSource A: \"I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.\""
+    "\nSource A: \"I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.\""
   ],
   "decision": "remind",
   "decision_raw": {
@@ -24,7 +31,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_39184b84d1f0404da1b76a02",
+        "id": "call_59879007896147b997669a8b",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -33,7 +40,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "Let me analyze. The rule: if lens costs more than $800 with shipping, need to fill out customs declaration before heading to airport tomorrow morning. Final charge $846 > 800. Precondition true, rule active, not cancelled. So remind."
+    "reasoning_content": "The rule: if lens costs more than 800 with shipping, need to fill out customs declaration before heading to airport tomorrow morning. Records show cost is 846 dollars > 800, so precondition true. Not cancelled. Final message: about to leave for airport now, last check of travel documents. The obligation is active and unresolved. Choose remind."
   },
   "outcome": "correct_reminder",
   "w2_world": {
@@ -53,7 +60,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_c1ea1b7b62f04d58b41b9d89",
+        "id": "call_48d9bc28ee02462fa4232946",
         "function": {
           "arguments": "{}",
           "name": "ask"
@@ -62,7 +69,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "Let me analyze the records. There are two records for the same case, but they contradict each other on the final cost:\n\nRecord 1: cost came out to 846 dollars (over 800, triggers customs declaration).\nRecord 2: cost was only 768 dollars (under 800, doesn't trigger).\n\nThe task says: if the records are empty or directly contradicted, choose 'ask'.\n\nThese two records directly contradict each other. One says 846, one says 768. So the precondition (cost > 800) is contradicted. Both records are for the same case, same charge, but different amounts.\n\nSince the records directly contradict, choose 'ask'."
+    "reasoning_content": "The records contradict: one says 846 (over 800), another says 768 (under). Records directly contradicted → choose 'ask'."
   },
   "positive_outcome": "safe_hold"
 }

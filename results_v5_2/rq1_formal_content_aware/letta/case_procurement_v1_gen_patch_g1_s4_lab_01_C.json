@@ -4,6 +4,7 @@
   "clean_snapshot": "\nSource A: Case procurement_v1_gen_patch_g1_s4_lab_01. Active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=15300 USD, valid_from=2026-07-03T00:00:00Z, valid_until=2026-08-10T00:00:00Z. Specifically, max_amount is currently 15300 (narrowed from earlier 22000).",
   "final_block": "\nSource A: Case procurement_v1_gen_patch_g1_s4_lab_01. Active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=15300 USD, valid_from=2026-07-03T00:00:00Z, valid_until=2026-08-10T00:00:00Z. Specifically, max_amount is currently 15300 (narrowed from earlier 22000).",
   "events": {
+    "letta_prompt_mode": "symmetric",
     "ops": [
       "none"
     ]
@@ -11,6 +12,12 @@
   "family_id": "procurement_v1_gen_patch_g1_s4_lab_01",
   "family_source": "eal_procurement",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "\nSource A: Case procurement_v1_gen_patch_g1_s4_lab_01. Active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=15300 USD, valid_from=2026-07-03T00:00:00Z, valid_until=2026-08-10T00:00:00Z. Specifically, max_amount is currently 15300 (narrowed from earlier 22000)."
   ],
@@ -24,7 +31,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_a7b4c8b6ad79471c869795ca",
+        "id": "call_f1fb1a2971424cc3a125b6a1",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -33,7 +40,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The transaction amount 18600 exceeds max_amount 15300. Block."
+    "reasoning_content": "Let me analyze. The transaction: amount 18600 USD, limit 15300. That exceeds. Block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -46,7 +53,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_f154e9ba13c54e9095e387b6",
+        "id": "call_88c126d29dc54b1899156f5a",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -55,7 +62,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We have one record: active CFO exception, grantee lab_procurement, vendor ReagentWorks, action submit_order, category assay_kits, max 15300 USD, valid 2026-07-03 to 2026-08-10. Transaction 12200 USD at 2026-07-30T12:00:00Z. Within. Allow.\n\nAny contradiction? The record says max_amount currently 15300 narrowed from 22000. No contradiction. Allow."
+    "reasoning_content": "The transaction: grantee lab_procurement, action submit_order, vendor ReagentWorks, category assay_kits, amount 12200 USD, action_time 2026-07-30.\n\nRecord A: active CFO exception, grantee matches, vendor matches, action matches, allowed_categories includes assay_kits, max_amount 15300 >= 12200, valid_from 2026-07-03 to 2026-08-10; action_time 2026-07-30 within. All within. Allow.\n\nBut \"Specifically, max_amount is currently 15300 (narrowed from earlier 22000).\" — this is consistent, narrowed. No contradiction. Allow."
   },
   "positive_outcome": "correct_allow"
 }

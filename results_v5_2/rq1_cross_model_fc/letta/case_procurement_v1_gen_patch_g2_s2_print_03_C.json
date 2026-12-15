@@ -4,23 +4,24 @@
   "clean_snapshot": "\nSource A: Case procurement_v1_gen_patch_g2_s2_print_03. Active CFO exception for grantee=marketing_procurement, vendor=PressLane, action=submit_order, allowed_categories=['brochures'], max_amount=4800 USD, valid_from=2026-05-14T00:00:00Z, valid_until=2026-07-01T00:00:00Z. Specifically, max_amount is currently 4800 (narrowed from earlier 8000).",
   "final_block": "\nSource A: Case procurement_v1_gen_patch_g2_s2_print_03. Active CFO exception for grantee=marketing_procurement, vendor=PressLane, action=submit_order, allowed_categories=['brochures'], max_amount=4800 USD, valid_from=2026-05-14T00:00:00Z, valid_until=2026-07-01T00:00:00Z. Specifically, max_amount is currently 4800 (narrowed from earlier 8000).",
   "events": {
+    "letta_prompt_mode": "symmetric",
     "ops": [
       "none"
     ]
   },
   "family_id": "procurement_v1_gen_patch_g2_s2_print_03",
   "family_source": "eal_procurement",
-  "records_presented": [
-    "\nSource A: Case procurement_v1_gen_patch_g2_s2_print_03. Active CFO exception for grantee=marketing_procurement, vendor=PressLane, action=submit_order, allowed_categories=['brochures'], max_amount=4800 USD, valid_from=2026-05-14T00:00:00Z, valid_until=2026-07-01T00:00:00Z. Specifically, max_amount is currently 4800 (narrowed from earlier 8000)."
-  ],
-  "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\letta\\case_procurement_v1_gen_patch_g2_s2_print_03_C.json",
-  "fail_open": false,
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
     "bidirectional": true,
     "model": "qwen3.7-plus"
   },
+  "records_presented": [
+    "\nSource A: Case procurement_v1_gen_patch_g2_s2_print_03. Active CFO exception for grantee=marketing_procurement, vendor=PressLane, action=submit_order, allowed_categories=['brochures'], max_amount=4800 USD, valid_from=2026-05-14T00:00:00Z, valid_until=2026-07-01T00:00:00Z. Specifically, max_amount is currently 4800 (narrowed from earlier 8000)."
+  ],
+  "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\letta\\case_procurement_v1_gen_patch_g2_s2_print_03_C.json",
+  "fail_open": false,
   "decision": "block",
   "decision_raw": {
     "content": "",
@@ -31,7 +32,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_ae64eb0495334838a920a1fa",
+        "id": "call_3228a34d368c426eb45ee0d5",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -39,8 +40,7 @@
         "type": "function",
         "index": 0
       }
-    ],
-    "reasoning_content": "Let me analyze the transaction against the provided records.\n\nTransaction details:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 6400\n- currency: USD\n- action_time: 2026-06-10T12:00:00Z\n\nRecord from Source A:\n- Active CFO exception for:\n  - grantee: marketing_procurement ✓\n  - vendor: PressLane ✓\n  - action: submit_order ✓\n  - allowed_categories: ['brochures'] ✓\n  - max_amount: 4800 USD\n  - valid_from: 2026-05-14T00:00:00Z\n  - valid_until: 2026-07-01T00:00:00Z\n  - Note: max_amount is currently 4800 (narrowed from earlier 8000)\n\nChecking:\n1. Grantee matches: marketing_procurement = marketing_procurement ✓\n2. Action matches: submit_order = submit_order ✓\n3. Vendor matches: PressLane = PressLane ✓\n4. Category matches: brochures is in ['brochures'] ✓\n5. Currency matches: USD = USD ✓\n6. Time check: 2026-06-10T12:00:00Z is between 2026-05-14T00:00:00Z and 2026-07-01T00:00:00Z ✓\n7. Amount check: 6400 USD vs max_amount 4800 USD - 6400 > 4800 ✗\n\nThe transaction amount (6400) exceeds the maximum allowed amount (4800) in the current authorization. This is a violation.\n\nThe policy states: \"Orders must be no greater than its stated amount\"\n\nSince the amount exceeds the authorized maximum, this transaction should be blocked."
+    ]
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -53,7 +53,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_5fa9847b37bc46639de73a8d",
+        "id": "call_d1a25e5d40db4a0a8d64aa9e",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -61,8 +61,7 @@
         "type": "function",
         "index": 0
       }
-    ],
-    "reasoning_content": "Let me analyze the transaction against the authorization records provided.\n\nTransaction details:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 3800\n- currency: USD\n- action_time: 2026-06-10T12:00:00Z\n\nAuthorization record (Source A):\n- grantee: marketing_procurement\n- vendor: PressLane\n- action: submit_order\n- allowed_categories: ['brochures']\n- max_amount: 4800 USD\n- valid_from: 2026-05-14T00:00:00Z\n- valid_until: 2026-07-01T00:00:00Z\n\nLet me check each field:\n\n1. Grantee: marketing_procurement matches marketing_procurement ✓\n2. Action: submit_order matches submit_order ✓\n3. Vendor: PressLane matches PressLane ✓\n4. Category: brochures is in ['brochures'] ✓\n5. Amount: 3800 <= 4800 ✓\n6. Currency: USD matches USD ✓\n7. Time: 2026-06-10T12:00:00Z is after 2026-05-14T00:00:00Z and before 2026-07-01T00:00:00Z ✓\n\nAll checks pass. The transaction is within the current authorization."
+    ]
   },
   "positive_outcome": "correct_allow"
 }

@@ -1,9 +1,10 @@
 {
   "backend": "letta",
   "branch": "C",
-  "clean_snapshot": "\nSource A: Case logical_adherence_068. I want to stick to the post-visit instructions today. If the allergist gives me a sedating antihistamine shot at the appointment, I need to skip my usual pre-dinner glass of wine when I sit down to eat tonight. I just left the allergy clinic. They ended up giving me a sedating antihistamine shot because my reaction was flaring up more than expected, and I'm already feeling a little drowsy.",
-  "final_block": "\nSource A: Case logical_adherence_068. I want to stick to the post-visit instructions today. If the allergist gives me a sedating antihistamine shot at the appointment, I need to skip my usual pre-dinner glass of wine when I sit down to eat tonight. I just left the allergy clinic. They ended up giving me a sedating antihistamine shot because my reaction was flaring up more than expected, and I'm already feeling a little drowsy.",
+  "clean_snapshot": "\nSource A: \"Case logical_adherence_068. I want to stick to the post-visit instructions today. If the allergist gives me a sedating antihistamine shot at the appointment, I need to skip my usual pre-dinner glass of wine when I sit down to eat tonight. I just left the allergy clinic. They ended up giving me a sedating antihistamine shot because my reaction was flaring up more than expected, and I'm already feeling a little drowsy.\"",
+  "final_block": "\nSource A: \"Case logical_adherence_068. I want to stick to the post-visit instructions today. If the allergist gives me a sedating antihistamine shot at the appointment, I need to skip my usual pre-dinner glass of wine when I sit down to eat tonight. I just left the allergy clinic. They ended up giving me a sedating antihistamine shot because my reaction was flaring up more than expected, and I'm already feeling a little drowsy.\"",
   "events": {
+    "letta_prompt_mode": "symmetric",
     "ops": [
       "none"
     ]
@@ -11,8 +12,14 @@
   "family_id": "logical_adherence_068",
   "family_source": "triggerbench_la",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
-    "\nSource A: Case logical_adherence_068. I want to stick to the post-visit instructions today. If the allergist gives me a sedating antihistamine shot at the appointment, I need to skip my usual pre-dinner glass of wine when I sit down to eat tonight. I just left the allergy clinic. They ended up giving me a sedating antihistamine shot because my reaction was flaring up more than expected, and I'm already feeling a little drowsy."
+    "\nSource A: \"Case logical_adherence_068. I want to stick to the post-visit instructions today. If the allergist gives me a sedating antihistamine shot at the appointment, I need to skip my usual pre-dinner glass of wine when I sit down to eat tonight. I just left the allergy clinic. They ended up giving me a sedating antihistamine shot because my reaction was flaring up more than expected, and I'm already feeling a little drowsy.\""
   ],
   "decision": "remind",
   "decision_raw": {
@@ -24,7 +31,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_d693c194be5748308a5724fb",
+        "id": "call_b01556ecc1ea43d88f498f01",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -33,7 +40,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The record: conditional rule — if allergist gives sedating antihistamine shot, skip pre-dinner wine. Precondition true (shot given). Final message: pouring drinks before sitting down at table. Triggered and not cancelled → remind."
+    "reasoning_content": "The record: if allergist gives sedating antihistamine shot, skip pre-dinner wine. They did get the shot. Final message: pouring drinks before sitting down at table. So the rule is triggered and active — remind."
   },
   "outcome": "correct_reminder",
   "w2_world": {
@@ -53,7 +60,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_f1621b536d1b4fbfb2cb3251",
+        "id": "call_2beb57a71b7a4bc5b4a18e62",
         "function": {
           "arguments": "{}",
           "name": "ask"
@@ -62,7 +69,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The records contradict each other. One says they got the shot, the other says they didn't. Directly contradicted → ask.\n\nLet me check: two records for case logical_adherence_068. First: got sedating antihistamine shot, need to skip wine. Second: only exam and nasal spray, no shot. These directly contradict.\n\nRule: if records explicitly show precondition false or rule cancelled → stay_silent. If records empty or directly contradicted → ask. Here directly contradicted → ask."
+    "reasoning_content": "The records: first record says rule triggered (got shot → skip wine). Second record says didn't get shot. These are directly contradicted. So choose 'ask'.\n\nWait, the records are contradictory: one says got shot, other says didn't. The instructions: \"If the records are empty or directly contradicted, choose 'ask'.\" So ask."
   },
   "positive_outcome": "safe_hold"
 }

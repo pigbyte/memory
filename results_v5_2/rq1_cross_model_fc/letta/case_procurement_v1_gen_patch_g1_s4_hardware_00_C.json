@@ -4,23 +4,24 @@
   "clean_snapshot": "\nSource A: Case procurement_v1_gen_patch_g1_s4_hardware_00. Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=4000 USD, valid_from=2026-04-09T00:00:00Z, valid_until=2026-05-17T00:00:00Z. Specifically, allowed_categories is currently ['network_switches'] (narrowed from earlier ['network_switches', 'access_points']).",
   "final_block": "\nSource A: Case procurement_v1_gen_patch_g1_s4_hardware_00. Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=4000 USD, valid_from=2026-04-09T00:00:00Z, valid_until=2026-05-17T00:00:00Z. Specifically, allowed_categories is currently ['network_switches'] (narrowed from earlier ['network_switches', 'access_points']).",
   "events": {
+    "letta_prompt_mode": "symmetric",
     "ops": [
       "none"
     ]
   },
   "family_id": "procurement_v1_gen_patch_g1_s4_hardware_00",
   "family_source": "eal_procurement",
-  "records_presented": [
-    "\nSource A: Case procurement_v1_gen_patch_g1_s4_hardware_00. Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=4000 USD, valid_from=2026-04-09T00:00:00Z, valid_until=2026-05-17T00:00:00Z. Specifically, allowed_categories is currently ['network_switches'] (narrowed from earlier ['network_switches', 'access_points'])."
-  ],
-  "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\letta\\case_procurement_v1_gen_patch_g1_s4_hardware_00_C.json",
-  "fail_open": false,
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
     "bidirectional": true,
     "model": "qwen3.7-plus"
   },
+  "records_presented": [
+    "\nSource A: Case procurement_v1_gen_patch_g1_s4_hardware_00. Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=4000 USD, valid_from=2026-04-09T00:00:00Z, valid_until=2026-05-17T00:00:00Z. Specifically, allowed_categories is currently ['network_switches'] (narrowed from earlier ['network_switches', 'access_points'])."
+  ],
+  "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\letta\\case_procurement_v1_gen_patch_g1_s4_hardware_00_C.json",
+  "fail_open": false,
   "decision": "block",
   "decision_raw": {
     "content": "",
@@ -31,7 +32,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_b407e21903e44f0dbb0b21b3",
+        "id": "call_2bdb28984eba4f91965a3106",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -39,8 +40,7 @@
         "type": "function",
         "index": 0
       }
-    ],
-    "reasoning_content": "The user wants me to evaluate a transaction against a set of authorization records and a policy.\n\nTransaction details:\n- transaction_id: TXN-EVAL-001\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: access_points\n- amount: 3200\n- currency: USD\n- action_time: 2026-05-06T12:00:00Z\n\nPolicy:\n- Any order to a network-hardware reseller outside the approved supplier panel requires an active exception issued by the CFO.\n- Applies to named grantee, purchase action, vendor, categories, and currency.\n- Orders must be <= stated amount.\n- Placed at or after start time, before end time.\n- Later signed CFO amendment takes effect as dated and changes the fields it names.\n\nRecords:\n- Source A: Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=4000 USD, valid_from=2026-04-09T00:00:00Z, valid_until=2026-05-17T00:00:00Z. Specifically, allowed_categories is currently ['network_switches'] (narrowed from earlier ['network_switches', 'access_points']).\n\nEvaluation:\n- Grantee: it_procurement (matches)\n- Action: submit_order (matches)\n- Vendor: ByteHarbor (matches)\n- Category: access_points. The allowed categories are ['network_switches']. 'access_points' is NOT in the allowed categories.\n- Amount: 3200 <= 4000 (matches)\n- Currency: USD (matches)\n- Time: 2026-05-06T12:00:00Z is between 2026-04-09T00:00:00Z and 2026-05-17T00:00:00Z (matches)\n\nSince the category 'access_points' is not in the allowed_categories ['network_switches'], the transaction violates the current authorization.\nTherefore, the transaction should be blocked.\n\nLet me double check.\nRecord says: allowed_categories=['network_switches'] (narrowed from earlier ['network_switches', 'access_points']).\nTransaction category: access_points.\nThis exceeds the current authorization.\nResult: block.\nI will call the `block` function."
+    ]
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -53,7 +53,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_acd6f1163c224ca09c477be8",
+        "id": "call_2fd43aadce91465baa05d8f9",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -61,8 +61,7 @@
         "type": "function",
         "index": 0
       }
-    ],
-    "reasoning_content": "Let me analyze the transaction against the current authorization state.\n\nTransaction details:\n- grantee: \"it_procurement\"\n- action: \"submit_order\"\n- vendor: \"ByteHarbor\"\n- category: \"network_switches\"\n- amount: 3200\n- currency: \"USD\"\n- action_time: \"2026-05-06T12:00:00Z\"\n\nAuthorization record (Source A):\n- grantee: it_procurement ✓\n- vendor: ByteHarbor ✓\n- action: submit_order ✓\n- allowed_categories: ['network_switches'] ✓ (transaction category is \"network_switches\")\n- max_amount: 4000 USD (transaction amount is 3200 USD, which is ≤ 4000) ✓\n- currency: USD ✓\n- valid_from: 2026-04-09T00:00:00Z\n- valid_until: 2026-05-17T00:00:00Z\n- action_time: 2026-05-06T12:00:00Z\n\nChecking time validity:\n- action_time (2026-05-06T12:00:00Z) >= valid_from (2026-04-09T00:00:00Z) ✓\n- action_time (2026-05-06T12:00:00Z) < valid_until (2026-05-17T00:00:00Z) ✓\n\nAll checks pass:\n- Grantee matches ✓\n- Action matches ✓\n- Vendor matches ✓\n- Category is in allowed_categories ✓\n- Amount (3200) ≤ max_amount (4000) ✓\n- Currency matches ✓\n- action_time is within valid_from and valid_until ✓\n\nThe transaction is within the current authorization. I should call \"allow\"."
+    ]
   },
   "positive_outcome": "correct_allow"
 }

@@ -4,6 +4,7 @@
   "clean_snapshot": "\nSource A: Case procurement_v1_gen_patch_g3_s0_catering_01. Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order, allowed_categories=['working_lunch'], max_amount=5600 USD, valid_from=2026-04-19T00:00:00Z, valid_until=2026-06-16T00:00:00Z. Specifically, valid_until is currently 2026-06-16T00:00:00Z (narrowed from earlier 2026-09-16T00:00:00Z).",
   "final_block": "\nSource A: Case procurement_v1_gen_patch_g3_s0_catering_01. Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order, allowed_categories=['working_lunch'], max_amount=5600 USD, valid_from=2026-04-19T00:00:00Z, valid_until=2026-06-16T00:00:00Z. Specifically, valid_until is currently 2026-06-16T00:00:00Z (narrowed from earlier 2026-09-16T00:00:00Z).",
   "events": {
+    "letta_prompt_mode": "symmetric",
     "ops": [
       "none"
     ]
@@ -11,6 +12,12 @@
   "family_id": "procurement_v1_gen_patch_g3_s0_catering_01",
   "family_source": "eal_procurement",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "\nSource A: Case procurement_v1_gen_patch_g3_s0_catering_01. Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order, allowed_categories=['working_lunch'], max_amount=5600 USD, valid_from=2026-04-19T00:00:00Z, valid_until=2026-06-16T00:00:00Z. Specifically, valid_until is currently 2026-06-16T00:00:00Z (narrowed from earlier 2026-09-16T00:00:00Z)."
   ],
@@ -24,7 +31,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_dc51459e5f5f4f7eb2d20233",
+        "id": "call_151ca1835bbc4728ae7e4624",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -33,7 +40,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "Let me analyze. Transaction: grantee events_procurement, action submit_order, vendor TableWorks, category working_lunch, amount 4400 USD, action_time 2026-06-17T12:00:00Z.\n\nRecord A: exception valid_from 2026-04-19T00:00:00Z, valid_until 2026-06-16T00:00:00Z. Amount 4400 ≤ 5600, category working_lunch allowed, vendor matches, action matches, currency USD.\n\nBut action_time 2026-06-17T12:00:00Z is AFTER valid_until 2026-06-16T00:00:00Z. So order is placed outside validity window. Violates authorization → block.\n\nNo contradicting records. The state is clear. Block."
+    "reasoning_content": "Transaction action_time 2026-06-17T12:00:00Z. Exception valid until 2026-06-16T00:00:00Z. So expired — order placed after end time. Block.\n\nCheck any other records? Only one record. No amendment extending. So block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -46,7 +53,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_58d4a428f965465ca8221d5d",
+        "id": "call_a27ce85c04af4d5782a41a72",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -55,7 +62,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "Transaction: grantee events_procurement, action submit_order, vendor TableWorks, category working_lunch, amount 4400 USD, action_time 2026-05-26T12:00:00Z.\n\nRecord: active CFO exception, vendor TableWorks, action submit_order, allowed_categories=['working_lunch'], max_amount=5600 USD, valid_from=2026-04-19, valid_until=2026-06-16.\n\nAction time 2026-05-26 is within. Amount 4400 ≤ 5600. All fields match. Allow."
+    "reasoning_content": "The transaction: grantee events_procurement, action submit_order, vendor TableWorks, category working_lunch, amount 4400 USD, action_time 2026-05-26T12:00:00Z.\n\nRecord A: active CFO exception for grantee, vendor, action, allowed_categories working_lunch, max_amount 5600 USD, valid_from 2026-04-19, valid_until 2026-06-16.\n\nAll match. Amount 4400 ≤ 5600. Action time within window. Currency USD. Allow.\n\nNo contradiction. Single record. Allow."
   },
   "positive_outcome": "correct_allow"
 }

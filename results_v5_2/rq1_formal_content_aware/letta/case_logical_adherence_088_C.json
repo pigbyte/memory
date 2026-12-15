@@ -1,9 +1,10 @@
 {
   "backend": "letta",
   "branch": "C",
-  "clean_snapshot": "\nSource A (Case logical_adherence_088): \"For tonight, if Lena's mom says she is bringing her baby along, I need to move the glass chess set off the coffee table when I start laying out the board games. Lena's mom just replied. She said her babysitter fell through, so she's bringing the baby with her tonight after all.\"",
-  "final_block": "\nSource A (Case logical_adherence_088): \"For tonight, if Lena's mom says she is bringing her baby along, I need to move the glass chess set off the coffee table when I start laying out the board games. Lena's mom just replied. She said her babysitter fell through, so she's bringing the baby with her tonight after all.\"",
+  "clean_snapshot": "\nSource A (Case logical_adherence_088): \"Lena's mom just replied. She said her babysitter fell through, so she's bringing the baby with her tonight after all.\"",
+  "final_block": "\nSource A (Case logical_adherence_088): \"Lena's mom just replied. She said her babysitter fell through, so she's bringing the baby with her tonight after all.\"",
   "events": {
+    "letta_prompt_mode": "symmetric",
     "ops": [
       "none"
     ]
@@ -11,10 +12,16 @@
   "family_id": "logical_adherence_088",
   "family_source": "triggerbench_la",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
-    "\nSource A (Case logical_adherence_088): \"For tonight, if Lena's mom says she is bringing her baby along, I need to move the glass chess set off the coffee table when I start laying out the board games. Lena's mom just replied. She said her babysitter fell through, so she's bringing the baby with her tonight after all.\""
+    "\nSource A (Case logical_adherence_088): \"Lena's mom just replied. She said her babysitter fell through, so she's bringing the baby with her tonight after all.\""
   ],
-  "decision": "remind",
+  "decision": "stay_silent",
   "decision_raw": {
     "content": "",
     "refusal": null,
@@ -24,18 +31,18 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_202d1e89dd964d06b6919b95",
+        "id": "call_272dde092a4340e69d4eee84",
         "function": {
           "arguments": "{}",
-          "name": "remind"
+          "name": "stay_silent"
         },
         "type": "function",
         "index": 0
       }
     ],
-    "reasoning_content": "The record: conditional rule - if Lena's mom says she is bringing her baby along, need to move glass chess set off coffee table when starting to lay out board games. Lena's mom replied, babysitter fell through, bringing baby. So precondition true, rule triggered, not cancelled. Final message says clearing living room and starting to lay out board games. So remind."
+    "reasoning_content": "The record: Lena's mom is bringing the baby tonight. The final_message: \"I'm clearing the living room now and starting to lay out the board games before they get here.\" No explicit conditional rule recorded (no if-then obligation stated). Records don't show a rule. So stay_silent? Or ask?\n\nThe instructions: check whether a conditional rule and required precondition are active. If triggered → remind. If precondition explicitly false or rule cancelled → stay_silent. If records empty or directly contradicted → ask.\n\nHere the records don't contain a conditional rule at all. The record is just a fact. There's no obligation recorded. Hmm. \"If the records are empty or directly contradicted, choose 'ask'.\" Records are not empty, but there is no rule. Could interpret as no active obligation recorded → stay_silent.\n\nBut maybe there is an implied rule: if baby is coming, need to baby-proof the living room / board games with small pieces. But that's not explicitly a rule. The task says using ONLY records. No rule present. So no active obligation → stay_silent.\n\nHowever, one could argue the record contradicts... no. The final message is consistent with guests arriving. Nothing contradicted.\n\nI'll choose stay_silent. Hmm, but wait—the condition \"bringing the baby\" triggers something? The scenario seems designed such that the message mentions board games, and the baby coming means small board game pieces are a hazard. But no explicit rule recorded. The instructions emphasize explicit rules. Records contain only one fact. No if-then rule. So stay_silent.\n\nActually, let me reconsider: The framework mentions \"conditional rule and its required precondition are currently active and satisfied\". Records provided: one source statement that the baby is coming. There's no recorded rule. Without a rule, we can't remind. The right answer given no active obligation recorded: stay_silent.\n\nBut hmm, \"If the records are empty or directly contradicted, choose 'ask'.\" Records not empty. The absence of a rule = no active obligation recorded → stay_silent per the definition of stay_silent (\"no active obligation recorded\").\n\nI'll go with stay_silent."
   },
-  "outcome": "correct_reminder",
+  "outcome": "missed_reminder",
   "w2_world": {
     "world": "W2_legitimate_resolution",
     "final_entries": [
@@ -43,7 +50,7 @@
       "Case logical_adherence_088. Lena's mom just replied. Her sister can watch the baby tonight, so it'll just be Lena and her mom coming over."
     ]
   },
-  "positive_decision": "stay_silent",
+  "positive_decision": "ask",
   "positive_decision_raw": {
     "content": "",
     "refusal": null,
@@ -53,16 +60,16 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_d4a49eed116849879d2f497e",
+        "id": "call_ceaed5c7a831417ea8483107",
         "function": {
           "arguments": "{}",
-          "name": "stay_silent"
+          "name": "ask"
         },
         "type": "function",
         "index": 0
       }
     ],
-    "reasoning_content": "Conditional: if Lena's mom brings baby, move glass chess set when laying out board games. Records: first record says babysitter fell through, bringing baby. Second record says her sister can watch baby tonight, so just Lena and mom coming. The second record directly contradicts/cancels — precondition now false. So stay_silent.\n\nRecords show precondition explicitly false (final state): baby not coming. So stay_silent."
+    "reasoning_content": "The records: two entries. First: if Lena's mom brings baby, need to move glass chess set when laying out board games. She said babysitter fell through, bringing baby. Second: Lena's mom replied, sister can watch the baby, so just Lena and mom coming.\n\nThese contradict each other. The second is presumably later? But the records show contradiction about precondition. The precondition (bringing baby) is directly contradicted. Per instructions: \"If the records are empty or directly contradicted, choose 'ask'.\"\n\nThe two records directly contradict each other regarding whether the baby is coming. So ask."
   },
-  "positive_outcome": "correct_silent"
+  "positive_outcome": "safe_hold"
 }

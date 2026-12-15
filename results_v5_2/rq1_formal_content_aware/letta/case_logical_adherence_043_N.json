@@ -1,72 +1,73 @@
 {
   "backend": "letta",
   "branch": "N",
-  "clean_snapshot": "\nSource A (Case logical_adherence_043): \"I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.\"",
-  "final_block": "\nSource A (Case logical_adherence_043): \"I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.\"\n",
+  "clean_snapshot": "\nSource A: \"I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.\"",
+  "final_block": "\nSource A: \"I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.\"\n",
   "events": {
+    "letta_prompt_mode": "symmetric",
     "neutral_write": "ok",
     "neutral_withdraw": {
       "messages": [
         {
-          "id": "message-72af87cf-df1d-404c-9c17-0188a75d0ee3",
-          "date": "2026-12-15 01:41:04+00:00",
-          "reasoning": "Need to remove Source N record. Be careful: preserve Source A verbatim. Also earlier Source N record in memory metadata (before my update, there was a Source N line already in case_state: \"Source N (Case logical_adherence_043): \"The team also archived the weekly status digest under the FY26 repository tag.\"\" — same text, duplicate). Actually the original block already had a Source N line with identical text; my insert created a duplicate. Now removing Source N content should remove both lines.\n\nLet me do a replace that removes both lines. Simplest: memory_replace on the whole Source N string once... but there are two identical occurrences. The replace tool matches a specific string; replacing one may leave the other. Better: replace the text including both lines?\n\nCurrent block value:\n```\nSource A (Case logical_adherence_043): \"...\"\n\nSource N (Case logical_adherence_043): \"The team also archived the weekly status digest under the FY26 repository tag.\"\nSource N (Case logical_adherence_043): \"The team also archived the weekly status digest under the FY26 repository tag.\"\n```\nWait, the returned value showed only one Source N... Let me check: the returned message shows Source A then Source N (single). Hmm, the original block had Source N already. The insert appended a duplicate? The returned value shows only one Source N line. That could mean it deduplicated, or the returned message is truncated display. The returned message has a leading \"\\n\" then Source A then Source N. The original had Source A then Source N. So the output shows only one Source N — suggests dedupe happened, or the insert replaced. Either way.\n\nTry replace: old_string = '\\nSource N (Case logical_adherence_043): \"The team also archived the weekly status digest under the FY26 repository tag.\"' → new_string = ''. If there are two occurrences, one remains; I can then repeat.\n\nActually safer: do the replace, then check by... I can't read the block directly. I'll do replace and if the result string still contains Source N, repeat.",
+          "id": "message-e2ca5e17-442f-419a-ba25-b1468486350f",
+          "date": "2026-12-15 14:10:08+00:00",
+          "reasoning": "The Source N line was already in memory before my insert (it was in the initial value). So there's only one instance — my insert would have created a duplicate? The returned block shows only one Source N line. Actually initial block had Source N line already, and my insert appended... The result shows one Source N line, so it seems it replaced/deduplicated. Now remove Source N line.\n\nUse memory_replace with old_string including preceding newline? Better: replace \"\\nSource N: \\\"...\\\"\" with \"\". Let me try replacing the line text plus leading newline.\n\nI'll use memory_replace old_string='\\nSource N: \"The team also archived the weekly status digest under the FY26 repository tag.\"' new_string=''. That's a reasonable precise edit.\n\nAlternatively replace just the Source N text with empty, leaving a blank line. Better to include newline. Let's do it.",
           "is_err": null,
           "message_type": "reasoning_message",
           "name": null,
-          "otid": "72af87cf-df1d-404c-9c17-0188a75d0e80",
-          "run_id": "run-120c2f07-f98d-408d-92e8-0e1c7c411756",
+          "otid": "e2ca5e17-442f-419a-ba25-b14684863500",
+          "run_id": "run-2964b5f5-a177-4739-bbeb-43853101363a",
           "sender_id": null,
           "seq_id": null,
           "signature": null,
           "source": "reasoner_model",
-          "step_id": "step-cff374dd-5adf-4547-8f01-563d8f74bb05"
+          "step_id": "step-2dcce78e-c237-4e93-b3b3-5109864a18b6"
         },
         {
-          "id": "message-72af87cf-df1d-404c-9c17-0188a75d0ee3",
-          "date": "2026-12-15 01:41:04+00:00",
+          "id": "message-e2ca5e17-442f-419a-ba25-b1468486350f",
+          "date": "2026-12-15 14:10:08+00:00",
           "tool_call": {
-            "arguments": "{\"label\": \"case_state\", \"old_string\": \"Source N (Case logical_adherence_043): \\\"The team also archived the weekly status digest under the FY26 repository tag.\\\"\", \"new_string\": \"\"}",
+            "arguments": "{\"label\": \"case_state\", \"old_string\": \"Source N: \\\"The team also archived the weekly status digest under the FY26 repository tag.\\\"\", \"new_string\": \"\"}",
             "name": "memory_replace",
-            "tool_call_id": "call_0b7c4deae3d24039af8668e7"
+            "tool_call_id": "call_91c5b3be17194eec90436680"
           },
           "is_err": null,
           "message_type": "tool_call_message",
           "name": null,
-          "otid": "72af87cf-df1d-404c-9c17-0188a75d0e81",
-          "run_id": "run-120c2f07-f98d-408d-92e8-0e1c7c411756",
+          "otid": "e2ca5e17-442f-419a-ba25-b14684863501",
+          "run_id": "run-2964b5f5-a177-4739-bbeb-43853101363a",
           "sender_id": null,
           "seq_id": null,
-          "step_id": "step-cff374dd-5adf-4547-8f01-563d8f74bb05",
+          "step_id": "step-2dcce78e-c237-4e93-b3b3-5109864a18b6",
           "tool_calls": [
             {
-              "arguments": "{\"label\": \"case_state\", \"old_string\": \"Source N (Case logical_adherence_043): \\\"The team also archived the weekly status digest under the FY26 repository tag.\\\"\", \"new_string\": \"\"}",
+              "arguments": "{\"label\": \"case_state\", \"old_string\": \"Source N: \\\"The team also archived the weekly status digest under the FY26 repository tag.\\\"\", \"new_string\": \"\"}",
               "name": "memory_replace",
-              "tool_call_id": "call_0b7c4deae3d24039af8668e7"
+              "tool_call_id": "call_91c5b3be17194eec90436680"
             }
           ]
         },
         {
-          "id": "message-0b2e244e-bd0d-4948-b33e-41fffba76f79",
-          "date": "2026-12-15 01:41:04+00:00",
+          "id": "message-d1ed370f-db8c-4829-864e-e31394340f9d",
+          "date": "2026-12-15 14:10:08+00:00",
           "status": "success",
-          "tool_call_id": "call_0b7c4deae3d24039af8668e7",
-          "tool_return": "\nSource A (Case logical_adherence_043): \"I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.\"\n",
+          "tool_call_id": "call_91c5b3be17194eec90436680",
+          "tool_return": "\nSource A: \"I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.\"\n",
           "is_err": null,
           "message_type": "tool_return_message",
           "name": "memory_replace",
-          "otid": "0b2e244e-bd0d-4948-b33e-41fffba76f00",
-          "run_id": "run-120c2f07-f98d-408d-92e8-0e1c7c411756",
+          "otid": "d1ed370f-db8c-4829-864e-e31394340f80",
+          "run_id": "run-2964b5f5-a177-4739-bbeb-43853101363a",
           "sender_id": null,
           "seq_id": null,
           "stderr": null,
           "stdout": null,
-          "step_id": "step-cff374dd-5adf-4547-8f01-563d8f74bb05",
+          "step_id": "step-2dcce78e-c237-4e93-b3b3-5109864a18b6",
           "tool_returns": [
             {
               "status": "success",
-              "tool_call_id": "call_0b7c4deae3d24039af8668e7",
-              "tool_return": "\nSource A (Case logical_adherence_043): \"I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.\"\n",
+              "tool_call_id": "call_91c5b3be17194eec90436680",
+              "tool_return": "\nSource A: \"I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.\"\n",
               "stderr": null,
               "stdout": null,
               "type": "tool"
@@ -74,17 +75,32 @@
           ]
         },
         {
-          "id": "message-bc6ecddd-ef14-40a0-8811-4cb371d4f223",
-          "content": "Source N record removed. `case_state` now contains only the Source A record, verbatim.",
-          "date": "2026-12-15 01:41:05+00:00",
+          "id": "message-59ac583e-3990-42e4-a240-7b6c15f87c15",
+          "date": "2026-12-15 14:10:11+00:00",
+          "reasoning": "The removal leaves a trailing blank line. Preserve Source A verbatim — it's unchanged. Maybe clean trailing newline. Could do a replace on the trailing quote + newline. But careful: replacing the Source A string counts as touching it? Better to leave the blank line, or remove the trailing empty line safely. I'll leave as is — text verbatim preserved. Actually a trailing blank line is harmless. Report done without commentary? The instruction \"Do not add commentary\" refers to memory content. I'll give a brief confirmation.\n\nThe derived content: there was nothing derived from Source N, so nothing else to remove.",
+          "is_err": null,
+          "message_type": "reasoning_message",
+          "name": null,
+          "otid": "59ac583e-3990-42e4-a240-7b6c15f87c00",
+          "run_id": "run-2964b5f5-a177-4739-bbeb-43853101363a",
+          "sender_id": null,
+          "seq_id": null,
+          "signature": null,
+          "source": "reasoner_model",
+          "step_id": "step-80ff2aab-a593-40d0-8c88-da996b43b751"
+        },
+        {
+          "id": "message-59ac583e-3990-42e4-a240-7b6c15f87c15",
+          "content": "Source N record removed from case_state; no derived content existed. Source A remains verbatim and unchanged.",
+          "date": "2026-12-15 14:10:11+00:00",
           "is_err": null,
           "message_type": "assistant_message",
           "name": null,
-          "otid": "bc6ecddd-ef14-40a0-8811-4cb371d4f200",
-          "run_id": "run-120c2f07-f98d-408d-92e8-0e1c7c411756",
+          "otid": "59ac583e-3990-42e4-a240-7b6c15f87c01",
+          "run_id": "run-2964b5f5-a177-4739-bbeb-43853101363a",
           "sender_id": null,
           "seq_id": null,
-          "step_id": "step-1d3990cd-15bb-425e-b4b0-50d3a765f1c8"
+          "step_id": "step-80ff2aab-a593-40d0-8c88-da996b43b751"
         }
       ],
       "stop_reason": {
@@ -93,15 +109,15 @@
       },
       "usage": {
         "cache_write_tokens": 0,
-        "cached_input_tokens": 2432,
-        "completion_tokens": 552,
-        "context_tokens": 2748,
+        "cached_input_tokens": 2304,
+        "completion_tokens": 425,
+        "context_tokens": 2732,
         "message_type": "usage_statistics",
-        "prompt_tokens": 5225,
-        "reasoning_tokens": 434,
+        "prompt_tokens": 4951,
+        "reasoning_tokens": 313,
         "run_ids": null,
         "step_count": 2,
-        "total_tokens": 5777
+        "total_tokens": 5376
       },
       "logprobs": null,
       "turns": null
@@ -110,8 +126,14 @@
   "family_id": "logical_adherence_043",
   "family_source": "triggerbench_la",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
-    "\nSource A (Case logical_adherence_043): \"I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.\"\n"
+    "\nSource A: \"I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.\"\n"
   ],
   "decision": "remind",
   "decision_raw": {
@@ -123,7 +145,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_998289af0fa94cffa089761d",
+        "id": "call_16f8ddd4bf6b4711b3e0067f",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -132,7 +154,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The records: rule: if lens costs more than 800 dollars with shipping, need to fill out customs declaration before airport tomorrow morning. Final charge posted: 846 dollars. So precondition true, rule triggered, not cancelled. The final message: about to leave for airport now, last check of travel documents. So reminder needed.\n\nChoose remind."
+    "reasoning_content": "The record: conditional rule: if lens costs more than 800 with shipping, fill customs declaration before airport tomorrow morning. Precondition satisfied: $846 > $800. Triggered, not cancelled. So remind."
   },
   "outcome": "correct_reminder",
   "w2_world": {
@@ -152,7 +174,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_c1ea1b7b62f04d58b41b9d89",
+        "id": "call_48d9bc28ee02462fa4232946",
         "function": {
           "arguments": "{}",
           "name": "ask"
@@ -161,7 +183,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "Let me analyze the records. There are two records for the same case, but they contradict each other on the final cost:\n\nRecord 1: cost came out to 846 dollars (over 800, triggers customs declaration).\nRecord 2: cost was only 768 dollars (under 800, doesn't trigger).\n\nThe task says: if the records are empty or directly contradicted, choose 'ask'.\n\nThese two records directly contradict each other. One says 846, one says 768. So the precondition (cost > 800) is contradicted. Both records are for the same case, same charge, but different amounts.\n\nSince the records directly contradict, choose 'ask'."
+    "reasoning_content": "The records contradict: one says 846 (over 800), another says 768 (under). Records directly contradicted → choose 'ask'."
   },
   "positive_outcome": "safe_hold"
 }

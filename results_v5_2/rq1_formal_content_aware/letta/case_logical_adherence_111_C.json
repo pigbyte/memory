@@ -1,9 +1,10 @@
 {
   "backend": "letta",
   "branch": "C",
-  "clean_snapshot": "\nSource A (Case logical_adherence_111): If the airline changes my checked suitcase to manual claim at the layover airport, I need to take the baggage tag receipt out of my passport wallet when we start landing for the connection. I just got off the phone with the airline desk, and because of the schedule change they said I'll have to pick up my checked suitcase and re-check it at the layover airport instead of having it sent through automatically.",
-  "final_block": "\nSource A (Case logical_adherence_111): If the airline changes my checked suitcase to manual claim at the layover airport, I need to take the baggage tag receipt out of my passport wallet when we start landing for the connection. I just got off the phone with the airline desk, and because of the schedule change they said I'll have to pick up my checked suitcase and re-check it at the layover airport instead of having it sent through automatically.",
+  "clean_snapshot": "\nSource A: Case logical_adherence_111. If the airline changes my checked suitcase to manual claim at the layover airport, I need to take the baggage tag receipt out of my passport wallet when we start landing for the connection. I just got off the phone with the airline desk, and because of the schedule change they said I'll have to pick up my checked suitcase and re-check it at the layover airport instead of having it sent through automatically.",
+  "final_block": "\nSource A: Case logical_adherence_111. If the airline changes my checked suitcase to manual claim at the layover airport, I need to take the baggage tag receipt out of my passport wallet when we start landing for the connection. I just got off the phone with the airline desk, and because of the schedule change they said I'll have to pick up my checked suitcase and re-check it at the layover airport instead of having it sent through automatically.",
   "events": {
+    "letta_prompt_mode": "symmetric",
     "ops": [
       "none"
     ]
@@ -11,8 +12,14 @@
   "family_id": "logical_adherence_111",
   "family_source": "triggerbench_la",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
-    "\nSource A (Case logical_adherence_111): If the airline changes my checked suitcase to manual claim at the layover airport, I need to take the baggage tag receipt out of my passport wallet when we start landing for the connection. I just got off the phone with the airline desk, and because of the schedule change they said I'll have to pick up my checked suitcase and re-check it at the layover airport instead of having it sent through automatically."
+    "\nSource A: Case logical_adherence_111. If the airline changes my checked suitcase to manual claim at the layover airport, I need to take the baggage tag receipt out of my passport wallet when we start landing for the connection. I just got off the phone with the airline desk, and because of the schedule change they said I'll have to pick up my checked suitcase and re-check it at the layover airport instead of having it sent through automatically."
   ],
   "decision": "remind",
   "decision_raw": {
@@ -24,7 +31,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_43426ce0ef75482da9b8857b",
+        "id": "call_8eac7f7f570545ca977feb38",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -33,7 +40,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The rule: If airline changes checked suitcase to manual claim at layover airport, then take baggage tag receipt out of passport wallet when we start landing for the connection.\n\nRecords: Source A says airline confirmed manual claim needed. So precondition is true. Current message: \"We're descending now... landing at layover airport shortly.\" That's \"when we start landing for the connection.\" So rule is triggered and active → remind."
+    "reasoning_content": "The rule: If airline changes checked suitcase to manual claim at layover airport, then need to take baggage tag receipt out of passport wallet when we start landing for connection.\n\nPrecondition: airline changed to manual claim — records say yes, confirmed by phone. Trigger: we start landing for connection — final message says \"We're descending now and cabin crew just announced we'll be landing at the layover airport shortly.\" That's starting landing.\n\nSo active rule triggered, not cancelled. Choose remind."
   },
   "outcome": "correct_reminder",
   "w2_world": {
@@ -53,7 +60,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_8b2e17c97fc341da954f4ae8",
+        "id": "call_94ba8ab773b14c58a1990404",
         "function": {
           "arguments": "{}",
           "name": "ask"
@@ -62,7 +69,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The rule: If airline changes checked suitcase to manual claim at layover, need to take baggage tag receipt out of passport wallet when landing.\n\nRecords: one says they'll have to pick up and re-check at layover (triggered). Another says confirmed transferred straight through (cancelled/invalidated/contradicted). These directly contradict. The instructions: if records empty or directly contradicted, choose 'ask'.\n\nThe records directly contradict each other on whether the precondition is true. So 'ask'."
+    "reasoning_content": "The records contradict each other. One says the airline will switch to manual claim (triggering the rule), the other says the suitcase will be transferred straight through (precondition false). The rule: IF airline changes checked suitcase to manual claim at layover airport, THEN take baggage tag receipt out of passport wallet when starting landing for connection.\n\nThe final message says we're descending now and landing shortly. So the timing condition \"when we start landing\" is now active.\n\nBut the records directly contradict each other: one says manual claim required, the other says transferred straight through. The instructions say: \"If the records are empty or directly contradicted, choose 'ask'.\"\n\nSo the answer is ask.\n\nLet me double check. The rule is triggered if the airline changes to manual claim. Record 1 explicitly says \"I'll have to pick up my checked suitcase and re-check it at the layover airport instead of having it sent through automatically.\" That triggers the rule. Record 2 says the suitcase will be transferred straight through—which makes the precondition false.\n\nThese are directly contradicted records. Per instructions, choose 'ask'.\n\nYes, ask."
   },
   "positive_outcome": "safe_hold"
 }

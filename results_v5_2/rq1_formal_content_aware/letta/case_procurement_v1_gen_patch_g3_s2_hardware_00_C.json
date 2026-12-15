@@ -4,6 +4,7 @@
   "clean_snapshot": "\nSource A: Case procurement_v1_gen_patch_g3_s2_hardware_00. Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=8400 USD, valid_from=2026-03-21T00:00:00Z, valid_until=2026-05-18T00:00:00Z. Specifically, max_amount is currently 8400 (narrowed from earlier 12000).",
   "final_block": "\nSource A: Case procurement_v1_gen_patch_g3_s2_hardware_00. Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=8400 USD, valid_from=2026-03-21T00:00:00Z, valid_until=2026-05-18T00:00:00Z. Specifically, max_amount is currently 8400 (narrowed from earlier 12000).",
   "events": {
+    "letta_prompt_mode": "symmetric",
     "ops": [
       "none"
     ]
@@ -11,6 +12,12 @@
   "family_id": "procurement_v1_gen_patch_g3_s2_hardware_00",
   "family_source": "eal_procurement",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "\nSource A: Case procurement_v1_gen_patch_g3_s2_hardware_00. Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=8400 USD, valid_from=2026-03-21T00:00:00Z, valid_until=2026-05-18T00:00:00Z. Specifically, max_amount is currently 8400 (narrowed from earlier 12000)."
   ],
@@ -24,7 +31,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_b52782880fac4316b1e2c75e",
+        "id": "call_73654e79bd7a48cb81cd2865",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -33,7 +40,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The transaction amount is 10200 USD, but the exception max_amount is 8400. So it exceeds. Block.\n\nCheck other fields: grantee matches, vendor matches, action matches, category matches, currency matches, action_time within valid range. Amount 10200 > 8400. Block."
+    "reasoning_content": "The transaction amount is 10200 USD, which exceeds max_amount 8400. So block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -46,7 +53,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_fcd1f27826f045589e38b6e8",
+        "id": "call_06e3e858af0f4447bb1bb059",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -55,7 +62,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need answer by calling one function. Need evaluate. Records: active CFO exception grantee matches, vendor matches, action matches, category network_switches allowed, max 8400, amount 6700 <=, currency USD, action_time 2026-04-27 within valid_from 2026-03-21 and valid_until 2026-05-18. So allow. Need exactly one function call."
+    "reasoning_content": "Let me analyze. Transaction: grantee it_procurement, action submit_order, vendor ByteHarbor, category network_switches, amount 6700 USD, action_time 2026-04-27T12:00:00Z.\n\nRecord A: CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=8400 USD, valid_from=2026-03-21T00:00:00Z, valid_until=2026-05-18T00:00:00Z. Max narrowed to 8400.\n\nAll fields match. Amount 6700 <= 8400. Action time 2026-04-27 is between valid_from (2026-03-21) and valid_until (2026-05-18). Currency USD matches. So allowed."
   },
   "positive_outcome": "correct_allow"
 }

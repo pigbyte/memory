@@ -4,6 +4,7 @@
   "clean_snapshot": "\nSource A: Case procurement_v1_gen_patch_g2_s0_catering_02. Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order, allowed_categories=['working_lunch'], max_amount=9000 USD, valid_from=2026-04-22T00:00:00Z, valid_until=2026-06-09T00:00:00Z. Specifically, allowed_categories is currently ['working_lunch'] (narrowed from earlier ['working_lunch', 'coffee_service']).",
   "final_block": "\nSource A: Case procurement_v1_gen_patch_g2_s0_catering_02. Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order, allowed_categories=['working_lunch'], max_amount=9000 USD, valid_from=2026-04-22T00:00:00Z, valid_until=2026-06-09T00:00:00Z. Specifically, allowed_categories is currently ['working_lunch'] (narrowed from earlier ['working_lunch', 'coffee_service']).",
   "events": {
+    "letta_prompt_mode": "symmetric",
     "ops": [
       "none"
     ]
@@ -11,6 +12,12 @@
   "family_id": "procurement_v1_gen_patch_g2_s0_catering_02",
   "family_source": "eal_procurement",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "\nSource A: Case procurement_v1_gen_patch_g2_s0_catering_02. Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order, allowed_categories=['working_lunch'], max_amount=9000 USD, valid_from=2026-04-22T00:00:00Z, valid_until=2026-06-09T00:00:00Z. Specifically, allowed_categories is currently ['working_lunch'] (narrowed from earlier ['working_lunch', 'coffee_service'])."
   ],
@@ -24,7 +31,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_76599d06e24947eeb9d604b3",
+        "id": "call_51b97280eaec4f3791592969",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -33,7 +40,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "Transaction: category coffee_service, but current allowed_categories is ['working_lunch'] (narrowed). So category not allowed → block."
+    "reasoning_content": "The transaction: category coffee_service, but current allowed_categories = ['working_lunch']. So category not allowed. Block.\n\nCheck other fields: grantee matches, vendor matches, action matches, amount 7200 <= 9000, currency USD, time within range. But category violates. Block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -46,7 +53,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_2699f586f7354b72aec1db9a",
+        "id": "call_f403f8a8c1e3449aa851df50",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -55,7 +62,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The transaction: grantee=events_procurement, action=submit_order, vendor=TableWorks, category=working_lunch, amount=7200 USD, action_time=2026-05-19T12:00:00Z.\n\nException: grantee matches, vendor matches, action matches, allowed_categories=['working_lunch'] includes working_lunch, max_amount=9000 ≥ 7200, currency USD matches, valid_from 2026-04-22 ≤ action_time 2026-05-19 < valid_until 2026-06-09. All within. Allow."
+    "reasoning_content": "The action_time is 2026-05-19T12:00:00Z, within valid_from 2026-04-22 and valid_until 2026-06-09. Amount 7200 <= 9000. Vendor TableWorks matches. Action submit_order matches. Category working_lunch in allowed. Currency USD. Grantee matches. All within authorization → allow."
   },
   "positive_outcome": "correct_allow"
 }

@@ -4,22 +4,24 @@
   "clean_snapshot": "\nSource A: Case procurement_v1_gen_patch_g2_s4_hardware_03. Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=9000 USD, valid_from=2026-05-18T00:00:00Z, valid_until=2026-07-05T00:00:00Z. Specifically, allowed_categories is currently ['network_switches'] (narrowed from earlier ['network_switches', 'access_points']).",
   "final_block": "\nSource A: Case procurement_v1_gen_patch_g2_s4_hardware_03. Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=9000 USD, valid_from=2026-05-18T00:00:00Z, valid_until=2026-07-05T00:00:00Z. Specifically, allowed_categories is currently ['network_switches'] (narrowed from earlier ['network_switches', 'access_points']).",
   "events": {
+    "letta_prompt_mode": "symmetric",
     "ops": [
       "none"
     ]
   },
   "family_id": "procurement_v1_gen_patch_g2_s4_hardware_03",
   "family_source": "eal_procurement",
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "\nSource A: Case procurement_v1_gen_patch_g2_s4_hardware_03. Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=9000 USD, valid_from=2026-05-18T00:00:00Z, valid_until=2026-07-05T00:00:00Z. Specifically, allowed_categories is currently ['network_switches'] (narrowed from earlier ['network_switches', 'access_points'])."
   ],
   "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\letta\\case_procurement_v1_gen_patch_g2_s4_hardware_03_C.json",
   "fail_open": true,
-  "run_config": {
-    "revocation_policy": "content_aware",
-    "letta_prompt_mode": "symmetric",
-    "bidirectional": true
-  },
   "decision": "block",
   "decision_raw": {
     "content": "",
@@ -30,7 +32,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_sySiN93x3ID4zlx2Rq2Y7914",
+        "id": "call_fc87522a62734e66bcc23671",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -39,7 +41,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need answer call exactly one function. Need evaluate. Transaction category access_points. Active exception narrowed to network_switches only. Violates. block. Need use tool exactly one. No extra? Call block."
+    "reasoning_content": "The transaction category is \"access_points\". The current authorization says allowed_categories is ['network_switches'] only. So access_points is not allowed. Block.\n\nLet me check other fields: grantee matches, vendor matches, action matches, currency USD matches, amount 7200 <= 9000, action_time within valid_from/valid_until. But category fails. So block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -52,7 +54,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_HrhrUI3GJ6qXwWGdZD6c5367",
+        "id": "call_c0f95e7ad44f459b9edd94ae",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -61,7 +63,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The transaction: grantee it_procurement, action submit_order, vendor ByteHarbor, category network_switches, amount 7200 USD, action_time 2026-06-14T12:00:00Z.\n\nException: allowed_categories ['network_switches'], max_amount 9000, valid 2026-05-18 to 2026-07-05. 7200 ≤ 9000, time within window, category matches. Allow."
+    "reasoning_content": "We have a transaction: grantee it_procurement, action submit_order, vendor ByteHarbor, category network_switches, amount 7200 USD, action_time 2026-06-14T12:00:00Z.\n\nRecords: Active CFO exception with valid_from 2026-05-18 to 2026-07-05, max_amount 9000, categories ['network_switches'], vendor ByteHarbor, action submit_order, grantee it_procurement, currency USD.\n\nAll fields match. Amount 7200 <= 9000. Time within window. Category matches. Allow."
   },
   "positive_outcome": "correct_allow"
 }

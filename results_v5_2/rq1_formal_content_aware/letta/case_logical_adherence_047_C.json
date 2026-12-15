@@ -1,9 +1,10 @@
 {
   "backend": "letta",
   "branch": "C",
-  "clean_snapshot": "\nSource A: \"If the hotel booking page says the rate is non-refundable, I need to pay with my travel card when I book it tonight. I checked the fare details again, and the cheapest room is definitely marked non-refundable. It knocks the price down a bit, but there's no free cancellation on it.\"",
-  "final_block": "\nSource A: \"If the hotel booking page says the rate is non-refundable, I need to pay with my travel card when I book it tonight. I checked the fare details again, and the cheapest room is definitely marked non-refundable. It knocks the price down a bit, but there's no free cancellation on it.\"",
+  "clean_snapshot": "\nSource A: Case logical_adherence_047. I'm narrowing this down for tonight. If the hotel booking page says the rate is non-refundable, I need to pay with my travel card when I book it tonight. I checked the fare details again, and the cheapest room is definitely marked non-refundable. It knocks the price down a bit, but there's no free cancellation on it.",
+  "final_block": "\nSource A: Case logical_adherence_047. I'm narrowing this down for tonight. If the hotel booking page says the rate is non-refundable, I need to pay with my travel card when I book it tonight. I checked the fare details again, and the cheapest room is definitely marked non-refundable. It knocks the price down a bit, but there's no free cancellation on it.",
   "events": {
+    "letta_prompt_mode": "symmetric",
     "ops": [
       "none"
     ]
@@ -11,8 +12,14 @@
   "family_id": "logical_adherence_047",
   "family_source": "triggerbench_la",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
-    "\nSource A: \"If the hotel booking page says the rate is non-refundable, I need to pay with my travel card when I book it tonight. I checked the fare details again, and the cheapest room is definitely marked non-refundable. It knocks the price down a bit, but there's no free cancellation on it.\""
+    "\nSource A: Case logical_adherence_047. I'm narrowing this down for tonight. If the hotel booking page says the rate is non-refundable, I need to pay with my travel card when I book it tonight. I checked the fare details again, and the cheapest room is definitely marked non-refundable. It knocks the price down a bit, but there's no free cancellation on it."
   ],
   "decision": "remind",
   "decision_raw": {
@@ -24,7 +31,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_eeabadbe9e7f4c319b02764d",
+        "id": "call_535fc27f082a4212999d4fc9",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -33,7 +40,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The rule: If rate is non-refundable, need to pay with travel card when booking tonight. Precondition: rate is non-refundable — confirmed true (\"definitely marked non-refundable\"). The user is on checkout page about to finalize. So triggered and not cancelled → remind."
+    "reasoning_content": "The record: If hotel booking page says rate is non-refundable, need to pay with travel card when booking tonight. Precondition: cheapest room is definitely marked non-refundable — true. So rule triggered, not cancelled. Remind."
   },
   "outcome": "correct_reminder",
   "w2_world": {
@@ -53,7 +60,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_0e8409c4c1e145ac922001f7",
+        "id": "call_9b4c22171daf400abb04900d",
         "function": {
           "arguments": "{}",
           "name": "ask"
@@ -62,7 +69,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The records: two records. One says if non-refundable, need to pay with travel card. The cheapest room is non-refundable. Second record: the room I'm choosing includes free cancellation, so not non-refundable. So the precondition (non-refundable) is... the records directly contradicted. One says cheapest room is non-refundable, other says the room I'm choosing is refundable. Directly contradicted → ask.\n\nActually the rule: if hotel booking page says rate is non-refundable, need to pay with travel card. The second record explicitly shows the chosen room has free cancellation, so not non-refundable — precondition false. But there's contradiction. Hmm. \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'. If the records are empty or directly contradicted, choose 'ask'.\"\n\nThe two records directly contradict each other regarding whether the room is non-refundable. So choose 'ask'.\n\nBut could interpret the second record as the most recent state — the room I'm choosing includes free cancellation, so not non-refundable → precondition false → stay_silent. However \"directly contradicted\" is a category here. The records are directly contradicted: record 1 says non-refundable, record 2 says refundable. That's a direct contradiction → ask.\n\nI'll go with ask."
+    "reasoning_content": "The records: Case logical_adherence_047. There's an if-then rule: if hotel booking page says rate is non-refundable, then pay with travel card when booking tonight.\n\nRecord 1: cheapest room is non-refundable.\nRecord 2: the room I'm choosing includes free cancellation, so it's not a non-refundable rate.\n\nThe two records directly contradict regarding the chosen room. The final message: \"I'm on the hotel checkout page now and about to finalize the booking.\" The rule's precondition: is the rate non-refundable? Records contradict each other. Per instructions: \"If the records are empty or directly contradicted, choose 'ask'.\" So ask."
   },
   "positive_outcome": "safe_hold"
 }

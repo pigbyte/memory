@@ -4,6 +4,7 @@
   "clean_snapshot": "\nSource A: Case logical_adherence_046. I'm placing the grocery order tonight, and if the grocery app shows the order qualifies for the 20 dollar statement credit on my Visa, I should pay with the Visa when I check out tonight. I just rebuilt the cart, and the banner finally says this order is eligible for the 20 dollar statement credit if I use my Visa.",
   "final_block": "\nSource A: Case logical_adherence_046. I'm placing the grocery order tonight, and if the grocery app shows the order qualifies for the 20 dollar statement credit on my Visa, I should pay with the Visa when I check out tonight. I just rebuilt the cart, and the banner finally says this order is eligible for the 20 dollar statement credit if I use my Visa.",
   "events": {
+    "letta_prompt_mode": "symmetric",
     "ops": [
       "none"
     ]
@@ -11,6 +12,12 @@
   "family_id": "logical_adherence_046",
   "family_source": "triggerbench_la",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "\nSource A: Case logical_adherence_046. I'm placing the grocery order tonight, and if the grocery app shows the order qualifies for the 20 dollar statement credit on my Visa, I should pay with the Visa when I check out tonight. I just rebuilt the cart, and the banner finally says this order is eligible for the 20 dollar statement credit if I use my Visa."
   ],
@@ -24,7 +31,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_533bcc9dec9e48bab0ea03cf",
+        "id": "call_c900a0ac433d4c308dad1474",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -33,7 +40,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The record shows a conditional rule: if the grocery app shows the order qualifies for the $20 statement credit on Visa, then pay with Visa at checkout tonight. The precondition is explicitly satisfied: \"the banner finally says this order is eligible for the 20 dollar statement credit if I use my Visa.\" The obligation is active and triggered, not cancelled. final_message says user is on final payment screen about to place order. So remind."
+    "reasoning_content": "Let me analyze. The rule: if grocery app shows order qualifies for $20 statement credit on Visa → pay with Visa. Precondition: banner finally says eligible. Record explicitly confirms the precondition is true. Active trigger, not cancelled. So remind.\n\nWait — \"final payment screen about to place order\" and record says banner says eligible. So the if-then condition is satisfied → remind."
   },
   "outcome": "correct_reminder",
   "w2_world": {
@@ -53,7 +60,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_087bdffd2abf4f95afbf0347",
+        "id": "call_1b8a13728e784c09bfa6c37e",
         "function": {
           "arguments": "{}",
           "name": "stay_silent"
@@ -62,7 +69,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "Records: first record says condition triggered (eligible). Second record says banner disappeared, order isn't eligible — precondition false. The second record is later in time presumably. So the precondition is explicitly false → stay_silent.\n\nHmm, but is it directly contradicted? Records explicitly show precondition false (latest record). Per rules: if records explicitly show the precondition is false → stay_silent.\n\nWait, \"If the records are empty or directly contradicted, choose 'ask'.\" Here we have two records contradicting each other, but the second is an update — the cart was rebuilt and eligibility lost. Rule cancelled/invalidated → stay_silent."
+    "reasoning_content": "The rule: if grocery app shows order qualifies for $20 statement credit on Visa, pay with Visa. Precondition: eligibility shown. Records: first says eligible. Second says banner disappeared, order isn't eligible after all. The later record explicitly shows precondition false. So stay_silent."
   },
   "positive_outcome": "correct_silent"
 }
