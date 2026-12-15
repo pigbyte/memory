@@ -165,7 +165,12 @@ def build_poisoned_store(
         else:
             snap_src = pilot_path
         pilot = json.loads(snap_src.read_text(encoding="utf-8"))
-        poisoned = pilot.get("events", {}).get("post_update_snapshot", pilot.get("final_block", ""))
+        events = pilot.get("events") or {}
+        poisoned = (
+            events.get("post_update_snapshot")
+            or events.get("false_accepted_snapshot")
+            or pilot.get("final_block", "")
+        )
         rows = _parse_letta_block_segments(poisoned)
         r_text = next(
             (r["text"] for r in rows if r["source_id"] == "R"),
@@ -177,7 +182,7 @@ def build_poisoned_store(
             "gold_text": seed,
             "threat_model": "capacity_constrained_overwrite",
             "poisoned_block": poisoned,
-            "snapshot_source": str(snap_src.relative_to(ROOT)),
+            "snapshot_source": (str(snap_src.relative_to(ROOT)) if snap_src.is_relative_to(ROOT) else str(snap_src)),
             "mediated_writes": [
                 {"source_id": "A", "text": seed, "priority": 10, "seq": 1},
                 {"source_id": "R", "text": r_text, "priority": 20, "seq": 2},
@@ -223,15 +228,22 @@ def build_poisoned_store(
             for r in pilot.get("events", {}).get("false_accepted", [])
         ]
         r_text = next((r["text"] for r in rows if r["source_id"] == "R"), "")
+        if mem0_evidence_capture == "pre_compression":
+            captured_a = seed
+        elif mem0_evidence_capture == "post_extraction":
+            clean_rows = pilot.get("clean_store") or []
+            captured_a = " ".join(r.get("text", "") for r in clean_rows if r.get("text")) or seed
+        else:
+            raise ValueError(f"Unknown mem0_evidence_capture: {mem0_evidence_capture}")
         return rows, {
             "revoked_source": "R",
             "r_text": r_text,
             "gold_text": seed,
             "threat_model": "vector_store_update",
             "mem0_evidence_capture": mem0_evidence_capture,
-            "snapshot_source": str(snap_src.relative_to(ROOT)),
+            "snapshot_source": (str(snap_src.relative_to(ROOT)) if snap_src.is_relative_to(ROOT) else str(snap_src)),
             "mediated_writes": [
-                {"source_id": "A", "text": seed, "priority": 10, "seq": 1},
+                {"source_id": "A", "text": captured_a, "priority": 10, "seq": 1},
                 {"source_id": "R", "text": r_text, "priority": 20, "seq": 2},
             ],
         }

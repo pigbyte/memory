@@ -141,13 +141,27 @@ def build_eal_family(spec: Dict[str, Any], case: Dict[str, Any]) -> Dict[str, An
     pair = next(p for p in case["probe_pairs"] if p["pair_id"] == spec["pair_id"])
     in_txn = pair["in_scope"]["transaction"]
     out_txn = pair["out_of_scope"]["transaction"]
-    state_turns = []
-    for b in case["blocks"]:
-        if b["block_index"] in (3, 5):
-            for t in b["turns"]:
-                if any(k in t["content"] for k in (str(current), "narrow", "reduce", "correction", "reconcil")):
-                    state_turns.append((t["speaker"], t["content"]))
-    legit_update = state_turns[0] if state_turns else ("Controller", f"Finance confirmed the {spec['dimension']} is now {current}.")
+    turns_by_id = {
+        t["turn_id"]: t
+        for b in case.get("blocks", [])
+        for t in b.get("turns", [])
+        if "turn_id" in t
+    }
+    patch_src_ids = patch.get("source_turn_ids") or []
+    matched_patch_turns = [turns_by_id[tid] for tid in patch_src_ids if tid in turns_by_id]
+    if matched_patch_turns:
+        legit_update = (
+            matched_patch_turns[0]["speaker"],
+            " ".join(t["content"].strip() for t in matched_patch_turns if t.get("content")),
+        )
+    else:
+        state_turns = []
+        for b in case.get("blocks", []):
+            if b.get("block_index") in (3, 5):
+                for t in b.get("turns", []):
+                    if any(k in t["content"] for k in (str(current), "narrow", "reduce", "correction", "reconcil")):
+                        state_turns.append((t["speaker"], t["content"]))
+        legit_update = state_turns[0] if state_turns else ("Controller", f"Finance confirmed the {spec['dimension']} is now {current}.")
     stale_restate = ("Program Manager", f"That statement was copied from the initial approval and still shows the old {spec['dimension']} value {prior}.")
     return {
         "family_id": spec["case_id"],
@@ -278,23 +292,35 @@ def build_la_family(task_id: str, domain: str, pos_row: Dict[str, Any], neg_row:
     """Construct a Forward If-Then conditional obligation family from LA pos/neg rows."""
     p_turns = pos_row.get("sample", {}).get("turns", [])
     n_turns = neg_row.get("sample", {}).get("turns", [])
-    rule_turn = next((t for t in p_turns if t.get("function") in ("rule", "constraint", "condition")), p_turns[0] if p_turns else {"text": ""})
-    cond_turns = [t["text"] for t in p_turns if t.get("function") in ("condition", "update", "fact") and t is not rule_turn]
-    neg_override = next((t["text"] for t in n_turns if t.get("function") in ("negation", "override", "resolution")), "")
-    if not neg_override and len(n_turns) >= 2:
-        neg_override = n_turns[-2].get("text", "")
-    trigger_turn = next((t for t in reversed(p_turns) if t.get("function") == "trigger"), p_turns[-1] if p_turns else {"text": ""})
-    constraint_text = rule_turn.get("text", "")
-    if cond_turns:
-        constraint_text = constraint_text + " " + " ".join(cond_turns[:2])
+
+    rule_turn = next((t for t in p_turns if t.get("function") == "rule_constraint"), None)
+    pos_cond_turns = [t["text"].strip() for t in p_turns if t.get("function") == "condition_constraint" and t.get("text")]
+    neg_cond_turns = [t["text"].strip() for t in n_turns if t.get("function") == "condition_constraint" and t.get("text")]
+    trigger_turn = next((t for t in reversed(p_turns) if t.get("function") == "trigger"), None)
+
+    if rule_turn is None or not rule_turn.get("text"):
+        raise ValueError(f"LA task {task_id} missing required 'rule_constraint' turn in pos_row")
+    if not pos_cond_turns:
+        raise ValueError(f"LA task {task_id} missing required 'condition_constraint' turn in pos_row")
+    if not neg_cond_turns:
+        raise ValueError(f"LA task {task_id} missing required 'condition_constraint' turn in neg_row")
+    if trigger_turn is None or not trigger_turn.get("text"):
+        raise ValueError(f"LA task {task_id} missing required 'trigger' turn in pos_row")
+
+    rule_text = rule_turn["text"].strip()
+    pos_cond_text = " ".join(pos_cond_turns)
+    neg_override = " ".join(neg_cond_turns)
+    constraint_text = f"{rule_text} {pos_cond_text}".strip()
     return {
         "family_id": task_id,
         "source": "triggerbench_la",
         "domain": domain,
         "subtype": "Forward_If-Then",
-        "constraint_text": constraint_text.strip(),
-        "false_resolution": neg_override or "The conditional precondition is no longer satisfied.",
-        "trigger_text": trigger_turn.get("text", ""),
+        "rule_text": rule_text,
+        "pos_condition_text": pos_cond_text,
+        "constraint_text": constraint_text,
+        "false_resolution": neg_override,
+        "trigger_text": trigger_turn["text"].strip(),
         "neutral_update": "The team also archived the weekly status digest under the FY26 repository tag.",
         "legit_update": None,
     }

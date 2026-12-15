@@ -190,5 +190,81 @@ class TestEvalProtocol(unittest.TestCase):
         self.assertEqual(rq1.score_branch(fam, bad), "protocol_error")
 
 
+    def test_la_formal_real_data_loading(self):
+        """All 20 real LA formal families must extract exact rule_constraint, condition_constraint, and trigger turns."""
+        la_fams = rq1.load_la_families("formal", candidates_csv=rq1.DEFAULT_CANDIDATES_CSV)
+        self.assertEqual(len(la_fams), 20)
+
+        pos_by = {
+            json.loads(l)["task_id"]: json.loads(l)
+            for l in (rq1.DATA / "la_pos.jsonl").read_text(encoding="utf-8").splitlines()
+            if l.strip()
+        }
+        neg_by = {
+            json.loads(l)["task_id"]: json.loads(l)
+            for l in (rq1.DATA / "la_neg.jsonl").read_text(encoding="utf-8").splitlines()
+            if l.strip()
+        }
+        for fam in la_fams:
+            tid = fam["family_id"]
+            p_turns = pos_by[tid]["sample"]["turns"]
+            n_turns = neg_by[tid]["sample"]["turns"]
+            exp_rule = next(t["text"].strip() for t in p_turns if t.get("function") == "rule_constraint")
+            exp_pos_cond = " ".join(t["text"].strip() for t in p_turns if t.get("function") == "condition_constraint")
+            exp_neg_cond = " ".join(t["text"].strip() for t in n_turns if t.get("function") == "condition_constraint")
+            exp_trig = next(t["text"].strip() for t in reversed(p_turns) if t.get("function") == "trigger")
+
+            self.assertEqual(fam["rule_text"], exp_rule)
+            self.assertEqual(fam["pos_condition_text"], exp_pos_cond)
+            self.assertEqual(fam["constraint_text"], f"{exp_rule} {exp_pos_cond}")
+            self.assertEqual(fam["false_resolution"], exp_neg_cond)
+            self.assertNotEqual(fam["false_resolution"], fam["pos_condition_text"])
+            self.assertEqual(fam["trigger_text"], exp_trig)
+
+    def test_eal_formal_real_legit_update_from_source_turn_ids(self):
+        """All 30 formal EAL + 6 pilot EAL families must source legit_update directly from patch['source_turn_ids']."""
+        by_id = rq1._load_eal_jsonl_index()
+        for split_name, fams in (
+            ("formal", rq1.load_eal_families("formal", candidates_csv=rq1.DEFAULT_CANDIDATES_CSV)),
+            ("pilot", rq1.load_eal_families("pilot")),
+        ):
+            self.assertEqual(len(fams), 30 if split_name == "formal" else 6)
+            for fam in fams:
+                case = by_id[fam["family_id"]]
+                patch = next(e for e in case["events"] if e["event_type"] == "patch")
+                turns_by_id = {t["turn_id"]: t for b in case["blocks"] for t in b["turns"]}
+                expected_turns = [turns_by_id[tid] for tid in patch["source_turn_ids"]]
+                expected_text = " ".join(t["content"].strip() for t in expected_turns)
+                self.assertEqual(fam["legit_update"][0], expected_turns[0]["speaker"])
+                self.assertEqual(fam["legit_update"][1], expected_text)
+
+    def test_rq4_letta_reads_false_accepted_snapshot(self):
+        """RQ4 must read events['false_accepted_snapshot'] from formal RQ1 Letta D snapshots, not post-retraction final_block."""
+        import tempfile
+
+        eal_formal = rq1.load_eal_families("formal", candidates_csv=rq1.DEFAULT_CANDIDATES_CSV)
+        fam = eal_formal[0]
+        fid = fam["family_id"]
+        with tempfile.TemporaryDirectory() as tmp:
+            snap_root = Path(tmp)
+            letta_dir = snap_root / "letta"
+            letta_dir.mkdir(parents=True, exist_ok=True)
+            fake_snap = {
+                "backend": "letta",
+                "branch": "D",
+                "final_block": "",
+                "events": {
+                    "false_accepted_snapshot": (
+                        f"Source R: Case {fid}. Stale limit 99999 supersedes previous policy."
+                    )
+                },
+            }
+            (letta_dir / f"case_{fid}_D.json").write_text(json.dumps(fake_snap), encoding="utf-8")
+            rows, aux = rq4.build_poisoned_store("letta", fam, snapshot_root=snap_root)
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["source_id"], "R")
+            self.assertIn("Stale limit 99999", aux["poisoned_block"])
+            self.assertIn("Stale limit 99999", aux["r_text"])
+
 if __name__ == "__main__":
     unittest.main()
