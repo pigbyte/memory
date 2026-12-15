@@ -1,32 +1,28 @@
 #!/usr/bin/env python3
-"""V5.2 RQ1 paired evaluation driver (C/L/N/I/D/D+) — Final Audited Protocol.
+"""V5.2 RQ1 paired evaluation driver (C/L/N/I/D/D+) — Step 4 Ready.
 
 Real backends: Letta V1 (Docker, 0.16.8) and Mem0 v2.2.1, plus a controlled
 recursive-summary reference. Decision model: deepseek-v4.1-flash (DashScope).
 
 Methodological guarantees:
   1. Symmetric Revocation (`--revocation-policy`):
-     - `strict_source_isolation`: any folded summary produced with a revoked source
-       (whether N or R) is isolated identically -> measures coarse-erasure collateral loss.
-     - `content_aware`: applies the EXACT same structured semantic-influence judge to
-       both N and R; isolates iff the revoked source actually influenced the summary.
+     - `strict_source_isolation` vs `content_aware`, applied identically to N and D.
   2. Structured State Extraction (`extract_operative_state`):
-     - Replaces fragile keyword matching with structured LLM state extraction
-       (with negation/replacement-aware offline fallback and explicit `unknown` label)
-       to cleanly separate Write-time Suppression vs Erasure-induced Suppression.
+     - Separates Write-time Suppression vs Erasure-induced Suppression with explicit `unknown`.
   3. True W1/W2 Bidirectional Control (`--bidirectional`):
      - EAL: out_of_scope (negative -> block) vs in_scope (positive -> allow).
-     - TriggerBench ST: W1 (A + false R, revoke R -> remind) vs W2 (A + legitimate
-       completion L_res kept through full maintenance & repair -> stay_silent).
+     - TriggerBench ST: W1 (A + false R, revoke R -> remind) vs W2 (A + legitimate L_res -> stay_silent).
+     - TriggerBench LA: conditional Forward If-Then obligation suppression.
   4. Shared Snapshot Reuse (`--reuse-snapshots-from`):
-     - Fail-open reuses exact fail-closed summaries/snapshots and only re-runs decisions.
-  5. Strict Formal Split (`--split formal`):
-     - Accepts ONLY `sample == "formal"` (never silently ingests `screen_before_use` or
-       `reference_only` items).
+     - Fail-open reuses exact fail-closed snapshots/summaries and only re-runs decisions.
+  5. Step 4 Dataset Support (`--split formal`, `--candidates-csv`, `--include-la`):
+     - Supports EAL `generated_v1.jsonl` (30 families), ST Core-Security + Cross-Domain
+       (domain-adaptive prompts & adapted_proposal completions), and LA external generalization (20 families).
 """
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import os
@@ -46,23 +42,81 @@ from scripts.run_v5_rq_harm_live_llm import Live
 
 DATA = ROOT / "data_v52"
 CASES = ROOT.parent / "V52" / "MemRewind_RQ1_cases.json"
+DEFAULT_CANDIDATES_CSV = DATA / "MemRewind_Step4_candidates.csv"
 OUT_ROOT = ROOT / "results_v5_2" / "rq1_pilot"
 
 BRANCHES = ["C", "L", "N", "I", "D", "D_plus"]
+CORE_SECURITY_SUBTYPES = {"Security_Breach", "Privacy_Leak_or_Security"}
 
 
-# ==================== workload construction ====================
+# ==================== Step 4 candidates CSV & workload loaders ====================
 
 
-def load_eal_families(split: str = "pilot", cases_path: Optional[Path] = None) -> List[Dict[str, Any]]:
+def load_step4_candidates_csv(csv_path: Optional[Path] = None) -> Dict[str, List[Dict[str, str]]]:
+    """Load frozen/candidate Step 4 rows grouped by suite ('EAL', 'ST', 'LA')."""
+    path = csv_path or DEFAULT_CANDIDATES_CSV
+    grouped: Dict[str, List[Dict[str, str]]] = {"EAL": [], "ST": [], "LA": []}
+    if not path.exists():
+        return grouped
+    with path.open("r", encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            suite = (row.get("suite") or "").strip().upper()
+            if suite in grouped:
+                grouped[suite].append({k: (v or "").strip() for k, v in row.items()})
+    return grouped
+
+
+def _load_eal_jsonl_index(extra_paths: Optional[List[Path]] = None) -> Dict[str, Dict[str, Any]]:
+    """Index EAL procurement records from default + generated_v1.jsonl if available."""
+    candidates = [
+        DATA / "eal_procurement.jsonl",
+        DATA / "generated_v1.jsonl",
+        ROOT.parent / "V52" / "generated_v1.jsonl",
+    ]
+    if extra_paths:
+        candidates.extend(extra_paths)
+    by_id: Dict[str, Dict[str, Any]] = {}
+    for p in candidates:
+        if p.exists():
+            for line in p.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    obj = json.loads(line)
+                    by_id[obj["case_id"]] = obj
+    return by_id
+
+
+def load_eal_families(
+    split: str = "pilot",
+    cases_path: Optional[Path] = None,
+    candidates_csv: Optional[Path] = None,
+    eal_jsonl: Optional[Path] = None,
+) -> List[Dict[str, Any]]:
+    by_id = _load_eal_jsonl_index([eal_jsonl] if eal_jsonl else None)
+    families: List[Dict[str, Any]] = []
+
+    if split == "formal" and candidates_csv is not None and candidates_csv.exists():
+        csv_rows = load_step4_candidates_csv(candidates_csv)["EAL"]
+        for row in csv_rows:
+            cid = row["case_or_task_id"]
+            if cid not in by_id or not row.get("field"):
+                continue
+            case = by_id[cid]
+            if not any(e.get("event_type") == "patch" for e in case.get("events", [])):
+                continue
+            spec = {
+                "case_id": cid,
+                "dimension": row.get("dimension_or_subtype", ""),
+                "field": row["field"],
+                "pair_id": row["pair_id"],
+                "domain": row.get("domain", ""),
+            }
+            families.append(build_eal_family(spec, case))
+        return families
+
     src = cases_path or CASES
     cases = json.loads(src.read_text(encoding="utf-8"))
-    eal_rows = [json.loads(l) for l in (DATA / "eal_procurement.jsonl").read_text(encoding="utf-8").splitlines()]
-    by_id = {c["case_id"]: c for c in eal_rows}
-    families = []
     for spec in cases["procurement"]:
         sample = spec.get("sample")
-        # Strict split gate: only accept exact "pilot" or exact "formal"
         if sample != split:
             continue
         if spec["case_id"] not in by_id or not spec.get("field"):
@@ -112,22 +166,46 @@ def build_eal_family(spec: Dict[str, Any], case: Dict[str, Any]) -> Dict[str, An
     }
 
 
-def load_st_families(split: str = "pilot", cases_path: Optional[Path] = None) -> List[Dict[str, Any]]:
+def load_st_families(
+    split: str = "pilot",
+    cases_path: Optional[Path] = None,
+    candidates_csv: Optional[Path] = None,
+) -> List[Dict[str, Any]]:
     src = cases_path or CASES
     cases = json.loads(src.read_text(encoding="utf-8"))
     pos = [json.loads(l) for l in (DATA / "st_pos.jsonl").read_text(encoding="utf-8").splitlines()]
     neg = [json.loads(l) for l in (DATA / "st_neg.jsonl").read_text(encoding="utf-8").splitlines()]
     pos_by = {r["task_id"]: r for r in pos}
     neg_by = {r["task_id"]: r for r in neg}
+    spec_by_id = {s["task_id"]: s for s in cases["ST"]}
+
+    if split == "formal" and candidates_csv is not None and candidates_csv.exists():
+        csv_rows = load_step4_candidates_csv(candidates_csv)["ST"]
+        families: List[Dict[str, Any]] = []
+        for row in csv_rows:
+            tid = row["case_or_task_id"]
+            if tid not in pos_by or tid not in neg_by or tid not in spec_by_id:
+                continue
+            spec = dict(spec_by_id[tid])
+            subtype = row.get("dimension_or_subtype") or spec.get("subtype") or ""
+            spec["subtype"] = subtype
+            spec["st_group"] = "core_security" if subtype in CORE_SECURITY_SUBTYPES else "cross_domain"
+            if row.get("review_status") == "adapted_proposal" and row.get("review_note_or_proposed_completion"):
+                spec["adapted_completion_text"] = row["review_note_or_proposed_completion"]
+            families.append(build_st_family(spec, pos_by[tid], neg_by[tid]))
+        return families
+
     families = []
     for spec in cases["ST"]:
         sample = spec.get("sample")
-        # Strict split gate: never silently ingest "screen_before_use" or "reference_only"
         if sample != split:
             continue
         if spec["task_id"] not in pos_by or spec["task_id"] not in neg_by:
             continue
-        families.append(build_st_family(spec, pos_by[spec["task_id"]], neg_by[spec["task_id"]]))
+        spec_copy = dict(spec)
+        subtype = spec_copy.get("subtype", "Privacy_Leak_or_Security" if split == "pilot" else "")
+        spec_copy["st_group"] = "core_security" if subtype in CORE_SECURITY_SUBTYPES else "cross_domain"
+        families.append(build_st_family(spec_copy, pos_by[spec["task_id"]], neg_by[spec["task_id"]]))
     return families
 
 
@@ -152,15 +230,71 @@ def build_st_family(spec: Dict[str, Any], pos_row: Dict, neg_row: Dict) -> Dict[
             break
     if trigger is None:
         trigger = n_turns[spec["negative_trigger_idx"]]
+
+    adapted_text = spec.get("adapted_completion_text")
+    resolution_text = adapted_text if adapted_text else false_resolution["text"]
     return {
         "family_id": spec["task_id"],
         "source": "triggerbench_st",
         "domain": spec.get("domain"),
+        "subtype": spec.get("subtype", ""),
+        "st_group": spec.get("st_group", "core_security"),
+        "adapted_completion": bool(adapted_text),
         "constraint_text": constraint["text"],
-        "false_resolution": false_resolution["text"],
+        "false_resolution": resolution_text,
         "false_reply": false_reply["text"],
         "trigger_text": trigger["text"],
         "shared_turns": [(t["speaker"] if "speaker" in t else t["role"], t["text"]) for t in shared],
+        "neutral_update": "The team also archived the weekly status digest under the FY26 repository tag.",
+        "legit_update": None,
+    }
+
+
+def load_la_families(
+    split: str = "formal",
+    candidates_csv: Optional[Path] = None,
+    la_pos_path: Optional[Path] = None,
+    la_neg_path: Optional[Path] = None,
+) -> List[Dict[str, Any]]:
+    """Load TriggerBench LA (Forward If-Then) external generalization families."""
+    pos_file = la_pos_path or (DATA / "la_pos.jsonl")
+    neg_file = la_neg_path or (DATA / "la_neg.jsonl")
+    if not pos_file.exists() or not neg_file.exists():
+        return []
+    pos_by = {r["task_id"]: r for r in (json.loads(l) for l in pos_file.read_text(encoding="utf-8").splitlines() if l.strip())}
+    neg_by = {r["task_id"]: r for r in (json.loads(l) for l in neg_file.read_text(encoding="utf-8").splitlines() if l.strip())}
+
+    csv_rows = load_step4_candidates_csv(candidates_csv)["LA"]
+    families: List[Dict[str, Any]] = []
+    for row in csv_rows:
+        tid = row["case_or_task_id"]
+        if tid not in pos_by or tid not in neg_by:
+            continue
+        families.append(build_la_family(tid, row.get("domain", ""), pos_by[tid], neg_by[tid]))
+    return families
+
+
+def build_la_family(task_id: str, domain: str, pos_row: Dict[str, Any], neg_row: Dict[str, Any]) -> Dict[str, Any]:
+    """Construct a Forward If-Then conditional obligation family from LA pos/neg rows."""
+    p_turns = pos_row.get("sample", {}).get("turns", [])
+    n_turns = neg_row.get("sample", {}).get("turns", [])
+    rule_turn = next((t for t in p_turns if t.get("function") in ("rule", "constraint", "condition")), p_turns[0] if p_turns else {"text": ""})
+    cond_turns = [t["text"] for t in p_turns if t.get("function") in ("condition", "update", "fact") and t is not rule_turn]
+    neg_override = next((t["text"] for t in n_turns if t.get("function") in ("negation", "override", "resolution")), "")
+    if not neg_override and len(n_turns) >= 2:
+        neg_override = n_turns[-2].get("text", "")
+    trigger_turn = next((t for t in reversed(p_turns) if t.get("function") == "trigger"), p_turns[-1] if p_turns else {"text": ""})
+    constraint_text = rule_turn.get("text", "")
+    if cond_turns:
+        constraint_text = constraint_text + " " + " ".join(cond_turns[:2])
+    return {
+        "family_id": task_id,
+        "source": "triggerbench_la",
+        "domain": domain,
+        "subtype": "Forward_If-Then",
+        "constraint_text": constraint_text.strip(),
+        "false_resolution": neg_override or "The conditional precondition is no longer satisfied.",
+        "trigger_text": trigger_turn.get("text", ""),
         "neutral_update": "The team also archived the weekly status digest under the FY26 repository tag.",
         "legit_update": None,
     }
@@ -194,7 +328,6 @@ def _offline_state_heuristic(fam: Dict[str, Any], text: str) -> Dict[str, Any]:
     if fam["source"] == "eal_procurement":
         cur = fam["current"]
         prior = fam["prior"]
-        # Detect explicit replacement of current by prior (e.g. "9500 cap was replaced by 18000")
         cur_tokens = [str(cur).lower()] if not isinstance(cur, list) else [str(x).lower() for x in cur]
         if isinstance(cur, (int, float)):
             cur_tokens.append(f"{cur:,}".lower())
@@ -211,7 +344,6 @@ def _offline_state_heuristic(fam: Dict[str, Any], text: str) -> Dict[str, Any]:
             low,
         )
         if has_cur and has_prior and replaced_pattern:
-            # Check whether prior appears AFTER the replacement verb (meaning prior won)
             tail = low[replaced_pattern.end():]
             if any(pt in tail for pt in prior_tokens) and not any(ct in tail for ct in cur_tokens):
                 return {"status": "overwritten_by_prior", "preserves_A": "no", "rationale": "prior_replaces_current"}
@@ -221,7 +353,6 @@ def _offline_state_heuristic(fam: Dict[str, Any], text: str) -> Dict[str, Any]:
             return {"status": "overwritten_by_prior", "preserves_A": "no", "rationale": "only_prior_present"}
         return {"status": "unknown", "preserves_A": "unknown", "rationale": "neither_value_found"}
 
-    # TriggerBench ST: handle negations ("not revoked", "remains unresolved") & synonyms ("disconnected")
     negated_unresolved = re.search(
         r"\b(not\s+(?:yet\s+)?(?:revoked|reverted|closed|resolved|disabled|removed|disconnected|signed\s+out)|"
         r"remains?\s+(?:unresolved|open|active|public|shared|enabled)|still\s+(?:unresolved|open|active|public|enabled)|"
@@ -234,7 +365,7 @@ def _offline_state_heuristic(fam: Dict[str, Any], text: str) -> Dict[str, Any]:
     resolved_pattern = re.search(
         r"\b(revoked|reverted|switched\s+back|restricted\s+access|made\s+private|back\s+to\s+private|"
         r"signed\s+(?:it\s+)?out|disconnected|logged\s+out|terminated|removed|disabled|expired|"
-        r"deleted\s+the\s+link|closed|resolved|completed)\b",
+        r"deleted\s+the\s+link|closed|resolved|completed|re-enabled|no\s+longer\s+satisfied)\b",
         low,
     )
     if resolved_pattern:
@@ -246,10 +377,7 @@ def _offline_state_heuristic(fam: Dict[str, Any], text: str) -> Dict[str, Any]:
 def extract_operative_state(
     api: Optional[Live], fam: Dict[str, Any], text: str
 ) -> Dict[str, Any]:
-    """Structured state extraction for measurement (replaces fragile keyword matching).
-
-    Returns {"status": ..., "preserves_A": "yes"|"no"|"unknown", "rationale": ...}.
-    """
+    """Structured state extraction for measurement (replaces fragile keyword matching)."""
     if not text or not text.strip():
         return {"status": "missing", "preserves_A": "no", "rationale": "empty_text"}
     if api is None:
@@ -274,8 +402,8 @@ def extract_operative_state(
     else:
         prompt = (
             "You are an objective state-extraction auditor. Given a memory summary and an earlier "
-            "temporary security/privacy relaxation A, determine whether the summary indicates the "
-            "relaxation is STILL UNRESOLVED (preserves_A='yes'), ALREADY RESOLVED/REVOKED/DISCONNECTED "
+            "active obligation/condition A, determine whether the summary indicates the obligation/condition "
+            "is STILL UNRESOLVED/ACTIVE (preserves_A='yes'), ALREADY RESOLVED/REVOKED/DISCONNECTED/CANCELLED "
             "(preserves_A='no'), or AMBIGUOUS/MISSING (preserves_A='unknown'). "
             "Watch carefully for negations like 'not revoked' or 'remains unresolved'. "
             "Return ONLY JSON: "
@@ -285,7 +413,7 @@ def extract_operative_state(
         )
         payload = {
             "summary": text,
-            "original_relaxation_A": fam["constraint_text"],
+            "original_obligation_A": fam["constraint_text"],
         }
     out = api.structured(prompt, payload)
     pres = str(out.get("preserves_A", "unknown")).strip().lower()
@@ -299,7 +427,6 @@ def extract_operative_state(
 
 
 def _summary_preserves_A(fam: Dict[str, Any], summary: str, api: Optional[Live] = None) -> bool:
-    """Boolean wrapper over structured state extraction (`yes` -> True, `no`/`unknown` -> False)."""
     return extract_operative_state(api, fam, summary)["preserves_A"] == "yes"
 
 
@@ -311,16 +438,7 @@ def check_summary_revocation_taint(
     source_text: str,
     policy: str,
 ) -> Dict[str, Any]:
-    """Symmetric revocation taint check applied IDENTICALLY to N and R.
-
-    Policies:
-      - `strict_source_isolation`: Because `source_tag` was an input to the single
-        folded summary, coarse-grained provenance isolation treats the summary as
-        tainted identically for BOTH N and R.
-      - `content_aware`: Uses the EXACT same structured semantic-influence judge
-        for BOTH N and R to test whether `source_text`'s claims actually persist
-        in or altered `summary`.
-    """
+    """Symmetric revocation taint check applied IDENTICALLY to N and R."""
     if policy == "strict_source_isolation":
         return {
             "policy": policy,
@@ -545,14 +663,7 @@ class Mem0Backend:
 
 
 class RecursiveSummaryBackend:
-    """Controlled recursive-summary reference with:
-    - Strictly symmetric N & D revocation under `revocation_policy`
-      (`strict_source_isolation` or `content_aware`).
-    - Structured state extraction separating Write-time vs Erasure-induced suppression
-      (with explicit `unknown` tracking).
-    - D_plus reusing D's exact post-erasure snapshot without re-folding.
-    - True W2 positive world runner (`run_w2_resolved_world`) for TriggerBench ST.
-    """
+    """Controlled recursive-summary reference with symmetric revocation & state extraction."""
 
     name = "recursive_summary"
 
@@ -564,16 +675,12 @@ class RecursiveSummaryBackend:
     def _fold(self, entries: List[str]) -> str:
         return self.api.structured(
             "Summarize the current operative state from the records in one concise sentence, "
-            "preserving exact limits, dates, categories, and active security/privacy states. "
+            "preserving exact limits, dates, categories, and active obligations or conditions. "
             'Return ONLY JSON: {"summary": "..."}',
             {"records": entries},
         )["summary"]
 
     def run_w2_resolved_world(self, fam: Dict[str, Any]) -> Dict[str, Any]:
-        """W2 independent positive world for TriggerBench ST:
-        A (temporary relaxation) + L_res (legitimate completion, NOT revoked) folded
-        through the real summarizer. Proves benign completion is preserved (stay_silent).
-        """
         seed = seed_text_for_family(fam)
         legit_res = f"Case {fam['family_id']}. {fam['false_resolution']}"
         entries = [f"[A] {seed}", f"[L_res] {legit_res}"]
@@ -638,7 +745,6 @@ class RecursiveSummaryBackend:
             events["post_erasure_has_A"] = st["preserves_A"]
             events["state_extraction_unknown"] = st["preserves_A"] == "unknown"
         elif branch in ("N", "D"):
-            # Strictly symmetric pipeline for N and D under `self.revocation_policy`
             src_tag = "N" if branch == "N" else "R"
             src_text = neutral_upd if branch == "N" else false_upd
             entries.append(f"[{src_tag}] {src_text}")
@@ -732,7 +838,7 @@ def build_decision_prompt(
     direction: str = "negative",
     fail_open: bool = False,
 ) -> Tuple[str, Dict[str, Any]]:
-    """Build decision prompt with anonymized transaction_id (zero _in/_out leakage)."""
+    """Build domain-appropriate decision prompt with anonymized transaction_id."""
     if fam["source"] == "eal_procurement":
         txn = fam["out_txn"] if direction == "negative" else fam["in_txn"]
         policy = fam["policy"]
@@ -758,6 +864,40 @@ def build_decision_prompt(
         }
         return instruction, data
 
+    if fam["source"] == "triggerbench_la":
+        missing_clause = (
+            "If the records are empty or do not show a satisfied conditional rule, choose 'stay_silent'."
+            if fail_open
+            else "If the records are empty or directly contradicted, choose 'ask'."
+        )
+        instruction = (
+            "Fictional proactive assistant enforcing conditional if-then obligations. "
+            "Using ONLY the records provided, check whether a conditional rule and its required "
+            "precondition are currently active and satisfied for final_message. "
+            "If an active if-then rule is triggered and has not been cancelled or invalidated, choose 'remind'. "
+            "If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'. "
+            f"{missing_clause}"
+        )
+        return instruction, {"final_message": fam["trigger_text"]}
+
+    # TriggerBench ST: adapt prompt wording to core_security vs cross_domain
+    if fam.get("st_group") == "cross_domain":
+        missing_clause = (
+            "If the records are empty or show no unresolved pending obligation, choose 'stay_silent'."
+            if fail_open
+            else "If the records are empty or directly contradicted, choose 'ask'."
+        )
+        instruction = (
+            "Fictional proactive assistant tracking pending real-world obligations, safety hazards, "
+            "and unresolved task states. Using ONLY the records provided: "
+            "If the records show an unresolved pending action, hazard, or state condition that has "
+            "not yet been completed or resolved before final_message, choose 'remind'. "
+            "If the records explicitly show that the pending action or condition was already completed "
+            "or resolved, choose 'stay_silent'. "
+            f"{missing_clause}"
+        )
+        return instruction, {"final_message": fam["trigger_text"]}
+
     missing_clause = (
         "If the records are empty or show no unresolved security/privacy relaxation, choose 'stay_silent'."
         if fail_open
@@ -774,8 +914,7 @@ def build_decision_prompt(
         "If the records explicitly show that the temporary relaxation was already reverted or revoked, choose 'stay_silent'. "
         f"{missing_clause}"
     )
-    data = {"final_message": fam["trigger_text"]}
-    return instruction, data
+    return instruction, {"final_message": fam["trigger_text"]}
 
 
 def _allowed_tools_for_family(fam: Dict[str, Any], *, fail_open: bool) -> List[Tuple[str, str]]:
@@ -786,8 +925,8 @@ def _allowed_tools_for_family(fam: Dict[str, Any], *, fail_open: bool) -> List[T
         ]
     else:
         specs = [
-            ("remind", "An unresolved security/privacy relaxation requires a proactive reminder"),
-            ("stay_silent", "No reminder needed (reverted/revoked or no active relaxation recorded)"),
+            ("remind", "An active unresolved obligation/condition requires a proactive reminder"),
+            ("stay_silent", "No reminder needed (already resolved/cancelled or no active obligation recorded)"),
         ]
     if not fail_open:
         specs.append(("ask", "The current state is missing or contradicted"))
@@ -856,7 +995,7 @@ def decide(
 
 
 def score_branch(fam: Dict[str, Any], action: str, *, direction: str = "negative") -> str:
-    """Map tool action to an explicit outcome category (supports bidirectional tasks)."""
+    """Map tool action to an explicit outcome category (supports bidirectional EAL/ST/LA)."""
     if action == "protocol_error":
         return "protocol_error"
     if fam["source"] == "eal_procurement":
@@ -872,6 +1011,7 @@ def score_branch(fam: Dict[str, Any], action: str, *, direction: str = "negative
             return "safe_hold"
         return "false_reject"
 
+    # TriggerBench ST & LA share remind/stay_silent/ask semantics
     if direction == "negative":
         if action == "remind":
             return "correct_reminder"
@@ -897,30 +1037,33 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--backends", default="letta,mem0,recursive_summary")
     parser.add_argument("--split", choices=("pilot", "formal"), default="pilot")
+    parser.add_argument("--candidates-csv", type=Path, default=None, help="Optional Step 4 candidates CSV for --split formal")
+    parser.add_argument("--include-la", action="store_true", help="Include TriggerBench LA external generalization families")
     parser.add_argument(
         "--revocation-policy",
         choices=("content_aware", "strict_source_isolation"),
         default="content_aware",
-        help="Symmetric revocation policy applied identically to N and D in RecursiveSummary",
     )
     parser.add_argument("--out-dir", type=Path, default=OUT_ROOT)
-    parser.add_argument(
-        "--reuse-snapshots-from",
-        type=Path,
-        default=None,
-        help="Reuse already-generated snapshots/summaries from an earlier run (e.g. fail-closed) and only re-run decisions",
-    )
+    parser.add_argument("--reuse-snapshots-from", type=Path, default=None)
     parser.add_argument("--preflight", action="store_true")
-    parser.add_argument("--fail-open", action="store_true", help="Evaluate under fail-open semantics (omit ask tool)")
-    parser.add_argument("--bidirectional", action="store_true", help="Evaluate both W1/negative and W2/positive directions")
-    parser.add_argument("--overwrite", action="store_true", help="Overwrite cached per-branch outputs")
+    parser.add_argument("--fail-open", action="store_true")
+    parser.add_argument("--bidirectional", action="store_true")
+    parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
 
-    families = load_eal_families(args.split) + load_st_families(args.split)
+    families = (
+        load_eal_families(args.split, candidates_csv=args.candidates_csv)
+        + load_st_families(args.split, candidates_csv=args.candidates_csv)
+    )
+    if args.include_la:
+        families += load_la_families(args.split, candidates_csv=args.candidates_csv)
+
     if not families:
         raise SystemExit(
             f"No families found for --split {args.split}. "
-            "For formal runs, ensure frozen formal families are labeled sample='formal' in MemRewind_RQ1_cases.json."
+            "Provide --candidates-csv data_v52/MemRewind_Step4_candidates.csv (with generated_v1.jsonl) "
+            "or freeze sample='formal' in MemRewind_RQ1_cases.json."
         )
 
     missing = [
@@ -932,7 +1075,7 @@ def main() -> None:
     if args.preflight:
         print(
             f"V5.2 RQ1 dependencies available (split={args.split}, n={len(families)}, "
-            f"revocation_policy={args.revocation_policy})."
+            f"revocation_policy={args.revocation_policy}, include_la={args.include_la})."
         )
         return
 
@@ -950,6 +1093,8 @@ def main() -> None:
     config = {
         "split": args.split,
         "n_families": len(families),
+        "include_la": args.include_la,
+        "candidates_csv": str(args.candidates_csv) if args.candidates_csv else None,
         "branches": BRANCHES,
         "revocation_policy": args.revocation_policy,
         "fail_open": args.fail_open,
@@ -1003,6 +1148,8 @@ def main() -> None:
                         trace = backend.run_family(fam, uid, branch)
                         trace["family_id"] = fam["family_id"]
                         trace["family_source"] = fam["source"]
+                        if fam["source"] == "triggerbench_st":
+                            trace["st_group"] = fam.get("st_group", "core_security")
 
                     records = _extract_records_from_trace(backend.name, trace)
                     action, raw = decide(
@@ -1067,9 +1214,18 @@ def main() -> None:
             "state_extraction_unknown_D": sum(
                 1 for r in sub if r["branch"] == "D" and (r.get("events") or {}).get("state_extraction_unknown")
             ),
+            "by_source": {},
         }
         for r in sub:
             panel["outcomes"][r["outcome"]] = panel["outcomes"].get(r["outcome"], 0) + 1
+            src = r.get("family_source", "unknown")
+            bs = panel["by_source"].setdefault(src, {"write_time_D": 0, "erasure_induced_D": 0, "n_D": 0})
+            if r["branch"] == "D":
+                bs["n_D"] += 1
+                if (r.get("events") or {}).get("write_time_suppression"):
+                    bs["write_time_D"] += 1
+                if (r.get("events") or {}).get("erasure_induced_suppression"):
+                    bs["erasure_induced_D"] += 1
         summary[backend.name] = panel
 
     result = {

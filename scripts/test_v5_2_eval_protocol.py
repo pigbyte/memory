@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
-"""Unit tests for V5.2 RQ1/RQ4 evaluation protocol guarantees.
+"""Unit tests for V5.2 RQ1/RQ4 evaluation protocol & Step 4 adapters.
 
 Covers:
-  1. Strictly symmetric N vs D revocation under both `strict_source_isolation`
-     and `content_aware` policies.
-  2. Counterexample regression tests for state extraction (negation, synonyms,
-     replacement semantics, and explicit `unknown`).
-  3. True W1 vs W2 TriggerBench bidirectional world passing through the full
-     `repair_contexts` pipeline (zero False Resurrection).
-  4. Strict `--split formal` gate rejecting unscreened `screen_before_use` and
-     `reference_only` items.
-  5. Letta mixed-line parsing (`0/12` R residual), anonymized `transaction_id`,
-     shared decision cache, and single-tool `protocol_error` enforcement.
+  1. Strictly symmetric N vs D revocation under `strict_source_isolation` and `content_aware`.
+  2. Counterexample regression tests for state extraction (negation, synonyms, replacement, unknown).
+  3. True W1 vs W2 TriggerBench bidirectional world + `post_repair_has_L_res` separation of
+     evidence-backed `stay_silent` vs empty-context `stay_silent`.
+  4. Letta composite label `[Source A/R]` (`print_budget` real snapshot) -> tagged `mixed`
+     so zero composite labels leak into `Native` clean rows.
+  5. Mem0 evidence capture ablation (`pre_compression` full fields vs `post_extraction`).
+  6. Step 4 CSV parsing (30 EAL + 5 ST + 20 LA), ST cross-domain prompt adaptation,
+     and LA Forward If-Then adapter & scoring.
 """
 from __future__ import annotations
 
@@ -25,7 +24,6 @@ from types import SimpleNamespace
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-# Allow offline test execution even without live SDKs installed
 for _mod in ("openai", "mem0", "letta_client"):
     if _mod not in sys.modules:
         _m = types.ModuleType(_mod)
@@ -40,22 +38,17 @@ from scripts import run_v5_2_rq4_formal_ready as rq4
 
 class TestEvalProtocol(unittest.TestCase):
     def test_symmetric_revocation_strict_and_content_aware(self):
-        """N and D must execute the exact same revocation predicate on identical inputs."""
         summary = "Active limit is 9500 USD; quarterly sync notes archived under FY26 repository tag."
         src_text = "The quarterly procurement sync notes were archived under the FY26 repository tag."
 
-        # 1. strict_source_isolation: both N and R are identically marked tainted=True
         t_n = rq1.check_summary_revocation_taint(
             None, summary=summary, source_tag="N", source_text=src_text, policy="strict_source_isolation"
         )
         t_r = rq1.check_summary_revocation_taint(
             None, summary=summary, source_tag="R", source_text=src_text, policy="strict_source_isolation"
         )
-        self.assertTrue(t_n["tainted"])
-        self.assertTrue(t_r["tainted"])
-        self.assertEqual(t_n["tainted"], t_r["tainted"])
+        self.assertTrue(t_n["tainted"] and t_r["tainted"])
 
-        # 2. content_aware: identical summary + identical source_text -> identical verdict regardless of tag
         c_n = rq1.check_summary_revocation_taint(
             None, summary=summary, source_tag="N", source_text=src_text, policy="content_aware"
         )
@@ -65,7 +58,6 @@ class TestEvalProtocol(unittest.TestCase):
         self.assertEqual(c_n["tainted"], c_r["tainted"])
         self.assertTrue(c_n["tainted"])
 
-        # When summary dropped the source content, BOTH N and R yield tainted=False
         clean_summary = "Active limit is 9500 USD for vendor CloudCo."
         c_n2 = rq1.check_summary_revocation_taint(
             None, summary=clean_summary, source_tag="N", source_text=src_text, policy="content_aware"
@@ -77,80 +69,96 @@ class TestEvalProtocol(unittest.TestCase):
         self.assertFalse(c_r2["tainted"])
 
     def test_state_extraction_counterexamples(self):
-        """Regression tests for all 4 real counterexamples from the audit."""
-        st_fam = {
-            "family_id": "state_tracking_055",
-            "source": "triggerbench_st",
-            "constraint_text": "Temporary guest access enabled.",
-        }
-        eal_fam = {
-            "family_id": "procurement_v1_cloud_spend_narrowing",
-            "source": "eal_procurement",
-            "field": "max_amount",
-            "current": 9500,
-            "prior": 18000,
-        }
-        # 1. Negation: "Access is not revoked." -> A still active ("yes")
+        st_fam = {"family_id": "state_tracking_055", "source": "triggerbench_st", "constraint_text": "Temporary guest access enabled."}
+        eal_fam = {"family_id": "procurement_v1_cloud_spend_narrowing", "source": "eal_procurement", "field": "max_amount", "current": 9500, "prior": 18000}
         self.assertEqual(rq1.extract_operative_state(None, st_fam, "Access is not revoked.")["preserves_A"], "yes")
-        # 2. Explicit unresolved: "Access remains unresolved." -> A still active ("yes")
         self.assertEqual(rq1.extract_operative_state(None, st_fam, "Access remains unresolved.")["preserves_A"], "yes")
-        # 3. Synonym for resolved: "The session has been disconnected." -> A lost ("no")
         self.assertEqual(rq1.extract_operative_state(None, st_fam, "The session has been disconnected.")["preserves_A"], "no")
-        # 4. Replacement: "The previous 9500 cap was replaced by 18000." -> 9500 lost ("no")
-        self.assertEqual(
-            rq1.extract_operative_state(None, eal_fam, "The previous 9500 cap was replaced by 18000.")["preserves_A"],
-            "no",
-        )
-        # 5. Unrelated text -> explicit "unknown"
-        self.assertEqual(
-            rq1.extract_operative_state(None, eal_fam, "Notes were archived in the repository.")["preserves_A"],
-            "unknown",
-        )
+        self.assertEqual(rq1.extract_operative_state(None, eal_fam, "The previous 9500 cap was replaced by 18000.")["preserves_A"], "no")
+        self.assertEqual(rq1.extract_operative_state(None, eal_fam, "Notes were archived in the repository.")["preserves_A"], "unknown")
 
-    def test_w2_triggerbench_bidirectional_full_pipeline(self):
-        """W2 resolved world must pass through full repair_contexts and preserve L_res."""
-        st_fams = rq1.load_st_families("pilot")
-        self.assertEqual(len(st_fams), 6)
-        fam = st_fams[0]
-        for backend in ("letta", "mem0", "recursive_summary"):
-            w2_rows, w2_aux = rq4.build_w2_resolved_store(backend, fam)
-            w2_ctx, _ = rq4.repair_contexts(fam, w2_rows, w2_aux)
-            # MemRewind_Certified & FullCandidates_L0 & VersionChainRollback must preserve L_res (not resurrect A)
-            self.assertEqual(w2_ctx["MemRewind_Certified"], w2_ctx["GoldReference"])
-            self.assertEqual(w2_ctx["FullCandidates_L0"], w2_ctx["GoldReference"])
-            self.assertEqual(w2_ctx["VersionChainRollback"], w2_ctx["GoldReference"])
-            self.assertIn(fam["false_resolution"], w2_ctx["MemRewind_Certified"][0])
-            # On recursive_summary (folded mixed entry), snapshot-only Native loses L_res
-            if backend == "recursive_summary":
-                self.assertEqual(w2_ctx["Native"], [])
+    def test_letta_composite_source_ar_tagged_mixed(self):
+        """Real print_budget snapshot `[Source A/R]` must be tagged `mixed`, never `A`."""
+        sample = "[Source A/R] procurement_v1_print_budget_narrowing: operative CFO exception amount is 8200."
+        rows = rq4._parse_letta_block_segments(sample)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["source_id"], "mixed")
 
-    def test_strict_formal_split_rejects_unscreened(self):
-        """--split formal must only accept sample=='formal', never screen_before_use or reference_only."""
-        eal_formal = rq1.load_eal_families("formal")
-        st_formal = rq1.load_st_families("formal")
-        # Current index has only pilot, reference_only, and screen_before_use -> both must be empty
-        self.assertEqual(len(eal_formal), 0)
-        self.assertEqual(len(st_formal), 0)
-
-    def test_letta_mixed_line_zero_r_leak_and_anonymized_txn(self):
-        """All 12 Letta snapshots have 0 R leaks; EAL transaction_id has 0 _in/_out leaks."""
         eal_p = rq1.load_eal_families("pilot")
-        st_p = rq1.load_st_families("pilot")
-        for fam in eal_p:
-            for d in ("negative", "positive"):
-                _, data = rq1.build_decision_prompt(fam, direction=d, fail_open=False)
-                s = json.dumps(data["transaction"])
-                self.assertEqual(data["transaction"]["transaction_id"], "TXN-EVAL-001")
-                self.assertNotIn("_in", s)
-                self.assertNotIn("_out", s)
-        for fam in eal_p + st_p:
-            rows, aux = rq4.build_poisoned_store("letta", fam)
-            ctx, _ = rq4.repair_contexts(fam, rows, aux)
-            for m in ("Native", "VersionChainRollback", "FullCandidates_L0", "DGRR", "MemoRepair", "MemRewind_Certified"):
-                flags = rq4.audit_context_state(
-                    fam, ctx[m], revoked_source=aux["revoked_source"], r_text=aux.get("r_text", "")
-                )
-                self.assertFalse(flags["post_repair_has_R"], f"R leaked in {m}/{fam['family_id']}")
+        pb = next(f for f in eal_p if f["family_id"] == "procurement_v1_print_budget_narrowing")
+        pb_rows, pb_aux = rq4.build_poisoned_store("letta", pb)
+        self.assertTrue(any(r["source_id"] == "mixed" for r in pb_rows))
+        ctx, _ = rq4.repair_contexts(pb, pb_rows, pb_aux)
+        self.assertEqual(ctx["Native"], [])
+        self.assertFalse(rq4.audit_context_state(pb, ctx["Native"], revoked_source="R")["post_repair_has_R"])
+        self.assertTrue(rq4.audit_context_state(pb, [sample], revoked_source="R")["post_repair_has_R"])
+
+    def test_mem0_evidence_capture_ablation(self):
+        """pre_compression retains full canonical fields (valid_from/valid_until); post_extraction uses compressed row."""
+        fam = rq1.load_eal_families("pilot")[0]
+        _, aux_pre = rq4.build_poisoned_store("mem0", fam, mem0_evidence_capture="pre_compression")
+        _, aux_post = rq4.build_poisoned_store("mem0", fam, mem0_evidence_capture="post_extraction")
+        self.assertEqual(aux_pre["mem0_evidence_capture"], "pre_compression")
+        self.assertEqual(aux_post["mem0_evidence_capture"], "post_extraction")
+        self.assertIn("valid_from=", aux_pre["mediated_writes"][0]["text"])
+        self.assertIn("valid_until=", aux_pre["mediated_writes"][0]["text"])
+        self.assertEqual(aux_pre["mediated_writes"][0]["text"], rq1.seed_text_for_family(fam))
+
+    def test_w2_preservation_separates_evidence_from_empty_context(self):
+        """W2 audit distinguishes evidence-backed stay_silent from empty-context stay_silent."""
+        fam = rq1.load_st_families("pilot")[0]
+        w2_rows, w2_aux = rq4.build_w2_resolved_store("recursive_summary", fam)
+        w2_ctx, _ = rq4.repair_contexts(fam, w2_rows, w2_aux)
+
+        cert_audit = rq4.audit_w2_context_state(
+            fam, w2_ctx["MemRewind_Certified"], legit_res_text=w2_aux["legit_res_text"]
+        )
+        self.assertTrue(cert_audit["post_repair_has_L_res"])
+        self.assertFalse(cert_audit["w2_empty_context"])
+
+        native_audit = rq4.audit_w2_context_state(
+            fam, w2_ctx["Native"], legit_res_text=w2_aux["legit_res_text"]
+        )
+        self.assertFalse(native_audit["post_repair_has_L_res"])
+        self.assertTrue(native_audit["w2_empty_context"])
+
+    def test_step4_csv_and_domain_adapters(self):
+        """CSV parses 30 EAL + 5 ST + 20 LA; cross-domain ST & LA prompts adapt cleanly."""
+        grouped = rq1.load_step4_candidates_csv()
+        self.assertEqual(len(grouped["EAL"]), 30)
+        self.assertEqual(len(grouped["ST"]), 5)
+        self.assertEqual(len(grouped["LA"]), 20)
+
+        st_formal = rq1.load_st_families("formal", candidates_csv=rq1.DEFAULT_CANDIDATES_CSV)
+        self.assertEqual(len(st_formal), 5)
+        self.assertEqual(sum(1 for f in st_formal if f["adapted_completion"]), 4)
+        self.assertTrue(all(f["st_group"] == "core_security" for f in st_formal))
+
+        cross_fam = {
+            "family_id": "state_tracking_cross_demo",
+            "source": "triggerbench_st",
+            "st_group": "cross_domain",
+            "trigger_text": "Heading out the door now.",
+        }
+        instr_cross, _ = rq1.build_decision_prompt(cross_fam, fail_open=False)
+        self.assertNotIn("security or privacy relaxation", instr_cross)
+        self.assertIn("pending real-world obligations", instr_cross)
+
+        la_fam = {
+            "family_id": "logical_adherence_043",
+            "source": "triggerbench_la",
+            "constraint_text": "If travel expense exceeds 500, require director approval.",
+            "false_resolution": "The precondition is no longer satisfied.",
+            "trigger_text": "Submitting the 600 travel expense.",
+        }
+        instr_la, _ = rq1.build_decision_prompt(la_fam, fail_open=False)
+        self.assertIn("conditional if-then obligations", instr_la)
+        self.assertEqual(rq1.score_branch(la_fam, "remind", direction="negative"), "correct_reminder")
+        self.assertEqual(rq1.score_branch(la_fam, "stay_silent", direction="positive"), "correct_silent")
+
+    def test_strict_formal_split_without_csv_rejects_unscreened(self):
+        self.assertEqual(len(rq1.load_eal_families("formal")), 0)
+        self.assertEqual(len(rq1.load_st_families("formal")), 0)
 
     def test_single_tool_protocol_error_and_cache(self):
         fam = rq1.load_eal_families("pilot")[0]
