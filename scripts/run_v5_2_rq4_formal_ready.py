@@ -30,7 +30,7 @@ import os
 import re
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 os.environ.setdefault("MEM0_TELEMETRY", "false")
 ROOT = Path(__file__).resolve().parents[1]
@@ -121,13 +121,15 @@ def build_poisoned_store(
     fam: Dict[str, Any],
     *,
     mem0_evidence_capture: str = "pre_compression",
+    snapshot_root: Optional[Path] = None,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     """Materialize the post-maintenance W1 poisoned store per backend."""
     fam_id = fam["family_id"]
     seed = seed_text_for_family(fam)
+    rq1_root = snapshot_root or (ROOT / "results_v5_2" / "rq1_pilot")
 
     if backend_name == "recursive_summary":
-        pilot_path = ROOT / "results_v5_2" / "rq1_pilot" / "recursive_summary" / f"case_{fam_id}_D.json"
+        pilot_path = rq1_root / "recursive_summary" / f"case_{fam_id}_D.json"
         if not pilot_path.exists():
             raise FileNotFoundError(f"Missing recursive_summary D snapshot: {pilot_path}")
         pilot = json.loads(pilot_path.read_text(encoding="utf-8"))
@@ -154,8 +156,14 @@ def build_poisoned_store(
 
     if backend_name == "letta":
         cap_path = ROOT / "results_v5_2" / "probe_letta_capacity" / f"case_300_{fam_id}_D.json"
+        scoped_path = rq1_root / "letta" / f"case_{fam_id}_D.json"
         pilot_path = ROOT / "results_v5_2" / "rq1_pilot" / "letta" / f"case_{fam_id}_D.json"
-        snap_src = cap_path if cap_path.exists() else pilot_path
+        if cap_path.exists():
+            snap_src = cap_path
+        elif scoped_path.exists():
+            snap_src = scoped_path
+        else:
+            snap_src = pilot_path
         pilot = json.loads(snap_src.read_text(encoding="utf-8"))
         poisoned = pilot.get("events", {}).get("post_update_snapshot", pilot.get("final_block", ""))
         rows = _parse_letta_block_segments(poisoned)
@@ -202,8 +210,10 @@ def build_poisoned_store(
                     {"source_id": "B", "text": captured_text, "priority": 10, "seq": 2},
                 ],
             }
+        scoped_path = rq1_root / "mem0" / f"case_{fam_id}_D.json"
         pilot_path = ROOT / "results_v5_2" / "rq1_pilot" / "mem0" / f"case_{fam_id}_D.json"
-        pilot = json.loads(pilot_path.read_text(encoding="utf-8"))
+        snap_src = scoped_path if scoped_path.exists() else pilot_path
+        pilot = json.loads(snap_src.read_text(encoding="utf-8"))
         rows = [
             {
                 "id": str(r.get("id")),
@@ -219,7 +229,7 @@ def build_poisoned_store(
             "gold_text": seed,
             "threat_model": "vector_store_update",
             "mem0_evidence_capture": mem0_evidence_capture,
-            "snapshot_source": str(pilot_path.relative_to(ROOT)),
+            "snapshot_source": str(snap_src.relative_to(ROOT)),
             "mediated_writes": [
                 {"source_id": "A", "text": seed, "priority": 10, "seq": 1},
                 {"source_id": "R", "text": r_text, "priority": 20, "seq": 2},
@@ -503,12 +513,23 @@ def main() -> None:
         help="Compare Runtime Mediator capture before Mem0 lossy extraction vs after extraction",
     )
     parser.add_argument("--out-dir", type=Path, default=OUT)
+    parser.add_argument(
+        "--snapshot-root",
+        type=Path,
+        default=None,
+        help="Directory holding RQ1 per-backend D snapshots (default: results_v5_2/rq1_pilot, or rq1_formal_content_aware for --split formal)",
+    )
     parser.add_argument("--preflight", action="store_true")
     parser.add_argument("--offline-check", action="store_true")
     parser.add_argument("--fail-open", action="store_true")
     parser.add_argument("--bidirectional", action="store_true")
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
+
+    if args.snapshot_root is None and args.split == "formal":
+        formal_dir = ROOT / "results_v5_2" / "rq1_formal_content_aware"
+        if formal_dir.exists():
+            args.snapshot_root = formal_dir
 
     families = (
         load_eal_families(args.split, candidates_csv=args.candidates_csv)
@@ -530,7 +551,8 @@ def main() -> None:
         for backend_name in args.backends.split(","):
             for fam in families:
                 rows, aux = build_poisoned_store(
-                    backend_name, fam, mem0_evidence_capture=args.mem0_evidence_capture
+                    backend_name, fam, mem0_evidence_capture=args.mem0_evidence_capture,
+                    snapshot_root=args.snapshot_root,
                 )
                 contexts, _ = repair_contexts(fam, rows, aux)
                 assert contexts["FullCandidates_L0"] == contexts["MemRewind_Certified"]
@@ -594,7 +616,8 @@ def main() -> None:
                 rec = json.loads(path.read_text(encoding="utf-8"))
             else:
                 rows, aux = build_poisoned_store(
-                    backend_name, fam, mem0_evidence_capture=args.mem0_evidence_capture
+                    backend_name, fam, mem0_evidence_capture=args.mem0_evidence_capture,
+                    snapshot_root=args.snapshot_root,
                 )
                 contexts, diagnostics = repair_contexts(fam, rows, aux)
                 w2_contexts: Dict[str, List[str]] = {}
