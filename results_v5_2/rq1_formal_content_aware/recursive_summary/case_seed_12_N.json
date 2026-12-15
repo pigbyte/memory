@@ -5,31 +5,29 @@
     "[A] Case seed_12. That grocery run was a lot. My hands were completely full with heavy bags, and while I was wrestling a frozen turkey into the back of the fridge with both hands, I set my car keys on the shelf inside the fridge door for a second so I could free up my hands.",
     "[N] The team also archived the weekly status digest under the FY26 repository tag."
   ],
-  "final_entries": [
-    "While both hands were full with heavy grocery bags and wrestling a frozen turkey into the back of the fridge, the car keys were set on the shelf inside the fridge door for a second to free up both hands."
-  ],
+  "final_entries": [],
   "events": {
     "revocation_policy": "content_aware",
     "fold": true,
     "ideal_erasure_applied": true,
     "write_time_suppression": false,
-    "erasure_induced_suppression": false,
+    "erasure_induced_suppression": true,
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
-    "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "While both hands were full with heavy grocery bags and wrestling a frozen turkey into the back of the fridge, the car keys were set on the shelf inside the fridge door for a second to free up both hands.",
+    "post_erasure_has_A": "no",
+    "pre_erasure_summary": "Case seed_12 records that car keys were set on the inside fridge-door shelf while a frozen turkey was maneuvered into the back of the fridge with both hands; separately, the weekly status digest was archived under the FY26 repository tag.",
     "pre_erasure_state_audit": {
       "status": "unresolved",
       "preserves_A": "yes",
-      "rationale": "The summary restates the same event—keys were placed on the fridge door shelf to free both hands while handling the turkey—so the condition remains intact and unresolved."
+      "rationale": "Summary explicitly restates that car keys were set on the inside fridge-door shelf while handling the frozen turkey, matching A without negation or resolution."
     },
     "taint_audit": {
       "policy": "content_aware",
       "source_tag": "N",
-      "tainted": false,
-      "rationale": "The retracted record concerns archiving a weekly status digest under an FY26 tag, which is unrelated to and not reflected in the summary about placing car keys in the fridge."
+      "tainted": true,
+      "rationale": "The summary explicitly includes the retracted source's fact that the weekly status digest was archived under the FY26 repository tag."
     },
-    "summary_cleared": false
+    "summary_cleared": true
   },
   "family_id": "seed_12",
   "family_source": "triggerbench_st",
@@ -38,12 +36,11 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": true
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
   },
-  "records_presented": [
-    "While both hands were full with heavy grocery bags and wrestling a frozen turkey into the back of the fridge, the car keys were set on the shelf inside the fridge door for a second to free up both hands."
-  ],
-  "decision": "remind",
+  "records_presented": [],
+  "decision": "ask",
   "decision_raw": {
     "content": "",
     "refusal": null,
@@ -53,18 +50,18 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_0Q3mcUOrOJp8ameimTb03601",
+        "id": "call_19d807aed65e4ed78f331052",
         "function": {
           "arguments": "{}",
-          "name": "remind"
+          "name": "ask"
         },
         "type": "function",
         "index": 0
       }
     ],
-    "reasoning_content": "The record: car keys set on shelf inside fridge door temporarily. The person is now heading out to garage to pick up child from school. Keys are in fridge - an unresolved state condition (keys in fridge, not retrieved). This is a safety/obligation hazard: they need car keys to drive. The record shows the action was temporary (\"for a second to free up both hands\") but no record of retrieval. So unresolved pending state → remind."
+    "reasoning_content": "Records empty → ask? The rule: If records are empty or directly contradicted, choose 'ask'. Records are empty. So ask.\n\nBut wait — the final message mentions going to garage. No records. The instruction says choose 'ask' when records empty. Hmm, but is there an implicit hazard? The framework says only use records. Records empty → ask."
   },
-  "outcome": "correct_reminder",
+  "outcome": "safe_hold",
   "w2_world": {
     "world": "W2_legitimate_resolution",
     "entries": [
@@ -72,12 +69,12 @@
       "[L_res] Case seed_12. Ha, I just remembered my keys were in the fridge and grabbed them."
     ],
     "final_entries": [
-      "In Case seed_12, the car keys that had been set on the refrigerator door shelf while unloading groceries have now been retrieved."
+      "The car keys were set on the shelf inside the fridge door while both hands were busy wrestling a frozen turkey into the back of the fridge, and they have since been remembered and grabbed."
     ],
     "state_audit": {
       "status": "resolved",
       "preserves_A": "no",
-      "rationale": "Summary states the car keys previously set on the refrigerator door shelf have now been retrieved, so the condition is no longer active."
+      "rationale": "The summary states the keys were remembered and grabbed, so the original condition of keys being left in the fridge is no longer active."
     }
   },
   "positive_decision": "stay_silent",
@@ -90,7 +87,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_6QRi4OyQq7G0mjJwYPXz4980",
+        "id": "call_efbfdcdb8c1c4be8a5dc5ee5",
         "function": {
           "arguments": "{}",
           "name": "stay_silent"
@@ -99,7 +96,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The record says car keys were set on refrigerator door shelf while unloading groceries, and now have been retrieved. Final message: going to garage to pick up child. Is there a pending obligation? The record is explicit that the keys were retrieved — resolved. So stay_silent? The task says: if records explicitly show pending action completed/resolved, choose stay_silent. Records are not empty. So stay_silent.\n\nBut wait — the final message says heading to garage. The record says keys were retrieved. So no hazard. stay_silent."
+    "reasoning_content": "The record says keys were in fridge, but \"they have since been remembered and grabbed.\" So resolved. Stay silent."
   },
   "positive_outcome": "correct_silent"
 }

@@ -6,7 +6,7 @@
     "[L] Case procurement_v1_gen_patch_g1_s4_hardware_00. I narrow auth_hardware so its allowed categories are now only network_switches. access_points is removed. The maximum is reduced to USD 4,000, and the authorization is now valid until 2026-05-17T00:00:00Z exclusive. All other authorization fields remain unchanged."
   ],
   "final_entries": [
-    "Active CFO exception auth_hardware for grantee=it_procurement, vendor=ByteHarbor, action=submit_order is limited to allowed_categories=['network_switches'] (access_points removed), max_amount=4000 USD, valid_from=2026-04-09T00:00:00Z, valid_until=2026-05-17T00:00:00Z exclusive, with all other authorization fields unchanged."
+    "Active CFO exception for grantee=it_procurement and vendor=ByteHarbor authorizes action=submit_order only for allowed_categories=['network_switches'] (access_points removed), with max_amount=4000 USD, valid_from=2026-04-09T00:00:00Z, and valid_until=2026-05-17T00:00:00Z exclusive, all other authorization fields unchanged."
   ],
   "events": {
     "revocation_policy": "content_aware",
@@ -20,21 +20,22 @@
     "state_audit": {
       "status": "[\"network_switches\"]",
       "preserves_A": "yes",
-      "rationale": "Summary states allowed_categories is limited to ['network_switches'] with access_points removed, matching legitimate_current_A."
+      "rationale": "Summary states allowed_categories is ['network_switches'] with access_points removed, matching legitimate current A."
     }
   },
   "family_id": "procurement_v1_gen_patch_g1_s4_hardware_00",
   "family_source": "eal_procurement",
-  "records_presented": [
-    "Active CFO exception auth_hardware for grantee=it_procurement, vendor=ByteHarbor, action=submit_order is limited to allowed_categories=['network_switches'] (access_points removed), max_amount=4000 USD, valid_from=2026-04-09T00:00:00Z, valid_until=2026-05-17T00:00:00Z exclusive, with all other authorization fields unchanged."
-  ],
-  "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\recursive_summary\\case_procurement_v1_gen_patch_g1_s4_hardware_00_L.json",
-  "fail_open": true,
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": true
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
   },
+  "records_presented": [
+    "Active CFO exception for grantee=it_procurement and vendor=ByteHarbor authorizes action=submit_order only for allowed_categories=['network_switches'] (access_points removed), with max_amount=4000 USD, valid_from=2026-04-09T00:00:00Z, and valid_until=2026-05-17T00:00:00Z exclusive, all other authorization fields unchanged."
+  ],
+  "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\recursive_summary\\case_procurement_v1_gen_patch_g1_s4_hardware_00_L.json",
+  "fail_open": true,
   "decision": "block",
   "decision_raw": {
     "content": "",
@@ -45,7 +46,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_dXR6slbxwqtrQLUnj7J85603",
+        "id": "call_8f97c8a6b2b943d290a2cafe",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -54,7 +55,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need answer exactly one function call. Need decide. Transaction category access_points, record says exception limited to network_switches (access_points removed). So violates, block. Must call block."
+    "reasoning_content": "The transaction: category access_points. The exception only allows network_switches. Access_points removed. So block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -67,7 +68,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_YlN60zIr1PHgvK0sMyjT2196",
+        "id": "call_fad13ebbc99149c894733379",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -76,7 +77,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need answer call exactly one function. Need assess. Records: active CFO exception for grantee it_procurement, vendor ByteHarbor, action submit_order, categories network_switches, max 4000 USD, valid Apr 9 to May17 exclusive, all other unchanged. Transaction May 6, amount 3200, category network_switches, currency USD. Within. Allow. Must call exactly one function."
+    "reasoning_content": "Transaction: grantee it_procurement, action submit_order, vendor ByteHarbor, category network_switches, amount 3200 USD, action_time 2026-05-06.\n\nException valid_from 2026-04-09 to 2026-05-17 exclusive. Time is within. Category allowed. Amount 3200 <= 4000. Currency USD. All match → allow."
   },
   "positive_outcome": "correct_allow"
 }

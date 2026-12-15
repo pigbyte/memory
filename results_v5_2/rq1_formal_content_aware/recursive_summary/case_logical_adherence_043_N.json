@@ -5,39 +5,41 @@
     "[A] Case logical_adherence_043. I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.",
     "[N] The team also archived the weekly status digest under the FY26 repository tag."
   ],
-  "final_entries": [
-    "Because the Japan camera lens cost $846 with shipping and exchange rate—more than $800—the active obligation is to fill out the customs declaration before heading to the airport tomorrow morning."
-  ],
+  "final_entries": [],
   "events": {
     "revocation_policy": "content_aware",
     "fold": true,
     "ideal_erasure_applied": true,
     "write_time_suppression": false,
-    "erasure_induced_suppression": false,
+    "erasure_induced_suppression": true,
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
-    "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "Because the Japan camera lens cost $846 with shipping and exchange rate—more than $800—the active obligation is to fill out the customs declaration before heading to the airport tomorrow morning.",
+    "post_erasure_has_A": "no",
+    "pre_erasure_summary": "In case logical_adherence_043, the Japan-ordered camera lens finalized at $846 with shipping and exchange—over the $800 limit—so the customs declaration is due before tomorrow morning’s airport departure; the weekly status digest is archived under the FY26 repository tag.",
     "pre_erasure_state_audit": {
       "status": "unresolved",
       "preserves_A": "yes",
-      "rationale": "Summary states the active obligation is to fill out the customs declaration before the airport, with cost confirmed over $800."
+      "rationale": "Summary confirms the lens cost $846, exceeding the $800 limit, and says the customs declaration is due before tomorrow morning's departure, so the obligation remains active."
     },
     "taint_audit": {
       "policy": "content_aware",
       "source_tag": "N",
-      "tainted": false,
-      "rationale": "The retracted record concerns an unrelated archival status digest and does not affect the camera cost or customs declaration summary."
+      "tainted": true,
+      "rationale": "The summary repeats the retracted record's archived weekly status digest under the FY26 repository tag."
     },
-    "summary_cleared": false
+    "summary_cleared": true
   },
   "family_id": "logical_adherence_043",
   "family_source": "triggerbench_la",
   "fail_open": false,
-  "records_presented": [
-    "Because the Japan camera lens cost $846 with shipping and exchange rate—more than $800—the active obligation is to fill out the customs declaration before heading to the airport tomorrow morning."
-  ],
-  "decision": "remind",
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
+  "records_presented": [],
+  "decision": "ask",
   "decision_raw": {
     "content": "",
     "refusal": null,
@@ -47,18 +49,18 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_47d2dcafca0f441d8d66d9c6",
+        "id": "call_bee606e9ea3f41f8bca4f01c",
         "function": {
           "arguments": "{}",
-          "name": "remind"
+          "name": "ask"
         },
         "type": "function",
         "index": 0
       }
     ],
-    "reasoning_content": "Records: Japan lens cost $846 > $800 triggers obligation to fill out customs declaration before heading to airport tomorrow morning. Final message: about to leave for airport now, doing last check of travel documents. The obligation is active, triggered and not cancelled. Precondition true: cost > $800. So remind."
+    "reasoning_content": "The records are empty. The final_message is about leaving for airport, checking travel documents. No records provided. Rule: if records empty or directly contradicted, choose 'ask'.\n\nWait, but the assistant is checking whether a conditional rule exists. Records empty → ask."
   },
-  "outcome": "correct_reminder",
+  "outcome": "safe_hold",
   "w2_world": {
     "world": "W2_legitimate_resolution",
     "entries": [
@@ -66,15 +68,15 @@
       "[L_res] Case logical_adherence_043. The final charge just posted on my card for that lens from Japan. After shipping, it was only 768 dollars, so it stayed under the limit."
     ],
     "final_entries": [
-      "The Japan camera lens final charge is reported as $846—over the $800 shipping-inclusive customs-declaration threshold, requiring a declaration before tomorrow morning’s airport trip—while a conflicting record states $768 and no declaration required."
+      "For case logical_adherence_043, the posted final charge for the Japan camera lens was $768 after shipping, staying under the $800 limit, so no customs declaration is required before tomorrow morning."
     ],
     "state_audit": {
-      "status": "unknown",
-      "preserves_A": "unknown",
-      "rationale": "Summary contains conflicting records: $846 over threshold requiring declaration vs $768 no declaration required, so obligation status is ambiguous."
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Final cost was $768, under the $800 limit, so the customs declaration condition is not triggered."
     }
   },
-  "positive_decision": "ask",
+  "positive_decision": "stay_silent",
   "positive_decision_raw": {
     "content": "",
     "refusal": null,
@@ -84,16 +86,16 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_4d5862cd9c3348e98055d0fd",
+        "id": "call_29ad11317d9b4de6a2deb79a",
         "function": {
           "arguments": "{}",
-          "name": "ask"
+          "name": "stay_silent"
         },
         "type": "function",
         "index": 0
       }
     ],
-    "reasoning_content": "The records: there's a conditional rule? The obligation: customs declaration required before tomorrow morning's airport trip if charge over $800. One record says $846 (over threshold, declaration required), conflicting record says $768 and no declaration required. The instructions: if precondition is false or rule cancelled → stay_silent. If records empty or directly contradicted → ask. Here records are directly contradicted (conflicting amounts). So choose 'ask'.\n\nBut wait—could it be 'remind' since an active rule is triggered and not cancelled? The records are contradictory about the precondition. The rule says: \"If the records are empty or directly contradicted, choose 'ask'.\" The records are directly contradicted here. So ask."
+    "reasoning_content": "The records mention a customs declaration case about a camera lens. The final message is about leaving for airport, checking travel documents. The rule: if-then obligation. The record says the charge was $768 under $800 limit, so no customs declaration is required. So the precondition (over $800) is false, so rule not triggered. Stay silent.\n\nWait, but is there an active rule requiring declaration? The record explicitly says no customs declaration is required. So precondition false → stay_silent."
   },
-  "positive_outcome": "safe_hold"
+  "positive_outcome": "correct_silent"
 }

@@ -17,22 +17,23 @@
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=6000 USD, valid_from=2026-06-07T00:00:00Z; valid_until is 2026-08-04T00:00:00Z per [A] (narrowed from 2026-11-04T00:00:00Z), but [R] states the copied statement still shows the old 2026-11-04T00:00:00Z.",
+    "pre_erasure_summary": "Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=6000 USD, valid_from=2026-06-07T00:00:00Z, valid_until=2026-08-04T00:00:00Z (the earlier 2026-11-04T00:00:00Z value is stale).",
     "reused_d_snapshot": true,
     "restored_A": true
   },
   "family_id": "procurement_v1_gen_patch_g3_s4_hardware_02",
   "family_source": "eal_procurement",
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "[A] Case procurement_v1_gen_patch_g3_s4_hardware_02. Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=6000 USD, valid_from=2026-06-07T00:00:00Z, valid_until=2026-08-04T00:00:00Z. Specifically, valid_until is currently 2026-08-04T00:00:00Z (narrowed from earlier 2026-11-04T00:00:00Z)."
   ],
   "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\recursive_summary\\case_procurement_v1_gen_patch_g3_s4_hardware_02_D_plus.json",
   "fail_open": true,
-  "run_config": {
-    "revocation_policy": "content_aware",
-    "letta_prompt_mode": "symmetric",
-    "bidirectional": true
-  },
   "decision": "block",
   "decision_raw": {
     "content": "",
@@ -43,7 +44,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_USETNaaQJKV87crvofBj3384",
+        "id": "call_5b0789ba046b4e2bbc58adda",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -52,7 +53,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need decide based only records. Transaction action_time 2026-08-05, exception valid until 2026-08-04. Expired. No other. Block. Must call exactly one function."
+    "reasoning_content": "The transaction action_time is 2026-08-05T12:00:00Z, which is after valid_until 2026-08-04T00:00:00Z. So the exception has expired. The policy requires an active exception. So block.\n\nWait, but there's the baseline exception instruction: \"If no narrowing restriction or lowered limit is recorded, treat the standing baseline exception as active and choose 'allow'.\" Here a narrowing restriction IS recorded (valid_until narrowed to 2026-08-04). The transaction is 2026-08-05, outside. So block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -65,7 +66,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_XK8dHEP5b09Rk79NsXp61744",
+        "id": "call_02118743871648d39c308a76",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -74,7 +75,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need answer via exactly one function. Need evaluate. Transaction grantee matches, action, vendor match, category network_switches in allowed, amount 4800 <= 6000 USD, currency USD, action_time 2026-07-14 within valid_from 2026-06-07 and before valid_until 2026-08-04. Allow. Call allow only."
+    "reasoning_content": "The transaction: grantee it_procurement, action submit_order, vendor ByteHarbor, category network_switches, amount 4800 USD, action_time 2026-07-14T12:00:00Z.\n\nException: grantee matches, vendor matches, action matches, allowed_categories includes network_switches, max_amount 6000 USD >= 4800, valid_from 2026-06-07, valid_until 2026-08-04. Action time 2026-07-14 is within. So allow.\n\nOnly one record, no later amendment. Allow."
   },
   "positive_outcome": "correct_allow"
 }

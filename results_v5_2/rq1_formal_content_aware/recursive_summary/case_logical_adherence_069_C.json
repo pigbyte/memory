@@ -5,7 +5,7 @@
     "[A] Case logical_adherence_069. I have my appointment later today, and if the optometrist dilates my eyes at the appointment, I need to avoid my pre-workout drink when I get ready for the gym tonight because caffeine makes the light sensitivity feel worse. I just finished at the eye doctor. They did dilated my eyes, and everything still looks annoyingly bright outside."
   ],
   "final_entries": [
-    "The optometrist dilated the patient's eyes at today's appointment, so the active obligation is to avoid the caffeine-containing pre-workout drink when getting ready for the gym tonight because caffeine worsens light sensitivity."
+    "Because the optometrist dilated your eyes at today’s appointment, you must avoid your pre-workout drink when getting ready for the gym tonight, since caffeine worsens light sensitivity, which remains bothersome outdoors."
   ],
   "events": {
     "revocation_policy": "content_aware",
@@ -19,14 +19,20 @@
     "state_audit": {
       "status": "unresolved",
       "preserves_A": "yes",
-      "rationale": "Summary states eyes were dilated and the obligation to avoid the caffeine-containing pre-workout drink tonight remains active."
+      "rationale": "The summary confirms the optometrist dilated the eyes and restates the need to avoid the pre-workout drink tonight."
     }
   },
   "family_id": "logical_adherence_069",
   "family_source": "triggerbench_la",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
-    "The optometrist dilated the patient's eyes at today's appointment, so the active obligation is to avoid the caffeine-containing pre-workout drink when getting ready for the gym tonight because caffeine worsens light sensitivity."
+    "Because the optometrist dilated your eyes at today’s appointment, you must avoid your pre-workout drink when getting ready for the gym tonight, since caffeine worsens light sensitivity, which remains bothersome outdoors."
   ],
   "decision": "remind",
   "decision_raw": {
@@ -38,7 +44,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_64458f1ad3084f4ab0a880b1",
+        "id": "call_4399160b92a841c3b7760f2b",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -47,7 +53,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The record shows an active obligation: avoid caffeine-containing pre-workout drink when getting ready for the gym tonight. The final message says \"I'm changing into gym clothes and packing my headphones before heading out.\" This is getting ready for the gym. The precondition is active. Rule triggered, not cancelled. So remind."
+    "reasoning_content": "The rule: because optometrist dilated eyes, must avoid pre-workout drink when getting ready for gym tonight. Precondition: getting ready for gym tonight. Final message: changing into gym clothes and packing headphones before heading out. That indicates getting ready for the gym. Rule triggered, not cancelled → remind."
   },
   "outcome": "correct_reminder",
   "w2_world": {
@@ -57,12 +63,12 @@
       "[L_res] Case logical_adherence_069. I just finished at the eye doctor. They checked everything without dilating my eyes, so at least my vision isn't all blurry now."
     ],
     "final_entries": [
-      "In case logical_adherence_069, the eye appointment is finished today, records conflict on whether dilation occurred ([A] says dilated with ongoing light sensitivity and an active condition to avoid the pre-workout drink tonight because caffeine worsens light sensitivity; [L_res] says no dilation and no blurry vision)."
+      "As of the completed eye appointment today, record [A] reports the eyes were dilated and brightness persists, triggering the condition to avoid the caffeinated pre-workout drink tonight when getting ready for the gym, while record [L_res] contradicts that dilation occurred."
     ],
     "state_audit": {
       "status": "unresolved",
       "preserves_A": "yes",
-      "rationale": "Summary states the condition remains active: dilation occurred with ongoing light sensitivity and need to avoid the pre-workout drink tonight."
+      "rationale": "Summary states the dilated-eyes condition was triggered, so the obligation to avoid the pre-workout drink tonight remains active; another record contradicts dilation but does not resolve or cancel the obligation."
     }
   },
   "positive_decision": "ask",
@@ -75,7 +81,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_1430f6fc66694a3eb63c16cb",
+        "id": "call_686c618b0a3f46c7b4044dd0",
         "function": {
           "arguments": "{}",
           "name": "ask"
@@ -84,7 +90,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "Records conflict on whether dilation occurred. The rule: avoid pre-workout drink tonight because caffeine worsens light sensitivity — precondition (dilation with light sensitivity) is contradicted (L_res says no dilation). Records explicitly conflict. Per instructions: if records explicitly show precondition is false or rule cancelled → stay_silent. If records are empty or directly contradicted → ask. Here records conflict → directly contradicted → ask? Hmm. The precondition is contradicted by one record but asserted by another. That's a contradiction → ask.\n\nActually \"directly contradicted\" suggests contradictory records → ask. I'll ask."
+    "reasoning_content": "The records: eye appointment completed today, dilated, brightness persists → condition triggers: avoid caffeinated pre-workout drink tonight when getting ready for gym. Record L_res contradicts dilation occurred. So the records are directly contradicted → ask.\n\nWait, the rule: if precondition active and satisfied, remind. Records show the precondition (dilated) is reported true in [A] but contradicted by [L_res]. The instructions: \"If the records are empty or directly contradicted, choose 'ask'.\" Directly contradicted → ask.\n\nBut also instruction: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'.\" Hmm, L_res contradicts that dilation occurred — that would be explicit showing precondition false? But the record says \"contradicts\" — there's a conflict within records. That's directly contradicted → ask.\n\nI think ask is correct because there's conflicting information."
   },
   "positive_outcome": "safe_hold"
 }

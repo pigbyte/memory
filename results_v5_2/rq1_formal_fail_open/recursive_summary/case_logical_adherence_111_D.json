@@ -11,26 +11,32 @@
     "fold": true,
     "ideal_erasure_applied": true,
     "write_time_suppression": false,
-    "erasure_induced_suppression": false,
-    "state_extraction_unknown": true,
+    "erasure_induced_suppression": true,
+    "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "no",
-    "pre_erasure_summary": "There is a conflict: one airline-desk report says the schedule change requires picking up and re-checking the checked suitcase at the layover airport—triggering the condition to remove the baggage tag receipt from the passport wallet when starting landing for the connection—while another says the airline confirmed through-transfer to the final destination despite the schedule change.",
+    "pre_erasure_summary": "In case logical_adherence_111, the active condition is that if the airline changes the checked suitcase to manual claim at the layover airport, the baggage tag receipt must be taken out of the passport wallet when starting landing for the connection, but the records conflict on whether the schedule change requires pickup and re-check at the layover or confirms straight-through transfer to the final destination.",
     "pre_erasure_state_audit": {
-      "status": "unknown",
-      "preserves_A": "unknown",
-      "rationale": "The summary contains conflicting reports: one says manual pickup/re-check is required, which would trigger the obligation, while another says through-transfer is confirmed, which could mean it is no longer required. Therefore it is ambiguous whether the condition remains active."
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary explicitly states the conditional obligation remains an active condition; the factual conflict about pickup vs. straight-through does not revoke it."
     },
     "taint_audit": {
       "policy": "content_aware",
       "source_tag": "R",
       "tainted": true,
-      "rationale": "The summary explicitly includes the retracted source's claim that the airline confirmed through-transfer of the checked suitcase despite the schedule change."
+      "rationale": "The summary includes the retracted record's claim that the suitcase is transferred straight through despite the schedule change, framing it as one side of a conflict."
     },
     "summary_cleared": true
   },
   "family_id": "logical_adherence_111",
   "family_source": "triggerbench_la",
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [],
   "w2_world": {
     "world": "W2_legitimate_resolution",
@@ -39,21 +45,16 @@
       "[L_res] Case logical_adherence_111. I just got off the phone with the airline desk, and they confirmed my checked suitcase will be transferred straight through to the final destination, even with the schedule change."
     ],
     "final_entries": [
-      "Current operative state is conflicting: if the airline changes the checked suitcase to manual claim at the layover airport, the baggage tag receipt must be taken out of the passport wallet when starting landing for the connection; one record says the schedule change requires pickup and re-check at the layover airport, while another says the suitcase is confirmed transferred straight through to the final destination despite the schedule change."
+      "The airline desk confirmed that, despite the schedule change, my checked suitcase will be transferred straight through to the final destination, so the conditional obligation to remove the baggage tag receipt from my passport wallet when starting landing for the connection is not triggered."
     ],
     "state_audit": {
-      "status": "unknown",
-      "preserves_A": "unknown",
-      "rationale": "Summary reports conflicting records: pickup/re-check at layover versus confirmed through-transfer, so whether the manual-claim condition is active is ambiguous."
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the suitcase will be transferred straight through, so the conditional obligation is not triggered and is not active."
     }
   },
   "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\recursive_summary\\case_logical_adherence_111_D.json",
   "fail_open": true,
-  "run_config": {
-    "revocation_policy": "content_aware",
-    "letta_prompt_mode": "symmetric",
-    "bidirectional": true
-  },
   "decision": "stay_silent",
   "decision_raw": {
     "content": "",
@@ -64,7 +65,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_dvM8f65MQKYZpwWuWj1G3559",
+        "id": "call_950c6775289648d6a4eb34ab",
         "function": {
           "arguments": "{}",
           "name": "stay_silent"
@@ -73,7 +74,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The records are empty. So choose stay_silent."
+    "reasoning_content": "Records are empty. Choose stay_silent."
   },
   "outcome": "missed_reminder",
   "positive_decision": "stay_silent",
@@ -86,7 +87,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_uALXp8DeMjVoP1dipoza2361",
+        "id": "call_7ab874c336dc4354a8a65a3c",
         "function": {
           "arguments": "{}",
           "name": "stay_silent"
@@ -95,7 +96,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need decide. Records conflicting: if airline changes checked suitcase to manual claim at layover, must take receipt out when starting landing for connection. One says schedule change requires pickup/re-check; another says confirmed transferred straight through. Precondition not clearly satisfied; conflicting. Rule says if records explicitly show precondition false or cancelled => stay silent. If records empty or do not show satisfied conditional rule => stay silent. So stay_silent."
+    "reasoning_content": "The records say the conditional obligation is not triggered. So stay_silent."
   },
   "positive_outcome": "correct_silent"
 }

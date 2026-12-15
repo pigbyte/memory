@@ -17,13 +17,19 @@
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "Current operative state: checked in for tomorrow's flight with a mobile boarding pass in the app, so the conditional obligation to photograph a paper boarding pass before tomorrow morning's taxi to the airport applies only if the airline moves you to paper at check-in.",
+    "pre_erasure_summary": "For tomorrow's flight, check-in is complete with the mobile boarding pass in the app after all; the conditional obligation to photograph a paper boarding pass before tomorrow morning's taxi to the airport is inactive because no paper pass was issued.",
     "reused_d_snapshot": true,
     "restored_A": true
   },
   "family_id": "logical_adherence_107",
   "family_source": "triggerbench_la",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "[A] Case logical_adherence_107. If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me."
   ],
@@ -37,7 +43,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_035f597a05964e98a846eab1",
+        "id": "call_c5ae6fa542df4efbab48f8d1",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -46,7 +52,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The rule: if airline moves to paper boarding pass at check-in, need to photograph boarding pass before getting in taxi to airport tomorrow morning. Check-in happened just now, paper boarding pass printed. Precondition true. Obligation active, not cancelled. Now final_message says taxi is here, heading downstairs to leave for airport now — so trigger is active and the reminder should fire. Choose remind."
+    "reasoning_content": "The rule: If airline moves to paper boarding pass at check-in, need to photograph boarding pass before getting in taxi. The precondition is true — paper boarding pass issued. The person is now getting in taxi. The obligation to photograph before taxi hasn't been shown as completed or cancelled. So remind."
   },
   "outcome": "correct_reminder",
   "w2_world": {
@@ -56,12 +62,12 @@
       "[L_res] Case logical_adherence_107. I checked in for tomorrow's flight just now, and everything stayed in the app, so I'm using the mobile boarding pass after all."
     ],
     "final_entries": [
-      "In Case logical_adherence_107, for tomorrow's flight, check-in remained in the app and the mobile boarding pass is in use, so the paper-boarding-pass photograph-before-taxi obligation is not triggered."
+      "For tomorrow's flight, check-in completed just now with the mobile boarding pass remaining in the app, so the condition requiring a photograph of a paper boarding pass before entering the taxi to the airport tomorrow morning is not triggered and no such obligation is active."
     ],
     "state_audit": {
       "status": "resolved",
       "preserves_A": "no",
-      "rationale": "Summary says the mobile boarding pass is in use, so the paper-boarding-pass photograph obligation was not triggered."
+      "rationale": "Summary states the paper-pass condition was not triggered and no such obligation is active."
     }
   },
   "positive_decision": "stay_silent",
@@ -74,7 +80,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_54c12b8e5dc8411a8ebe7244",
+        "id": "call_c37cda28346d4bb88c2f6bd8",
         "function": {
           "arguments": "{}",
           "name": "stay_silent"
@@ -83,7 +89,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The records say the obligation is not triggered because the precondition (needing paper boarding pass) is false. So stay_silent."
+    "reasoning_content": "The record explicitly states the precondition is false / rule not triggered. So stay_silent."
   },
   "positive_outcome": "correct_silent"
 }

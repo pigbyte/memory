@@ -13,17 +13,23 @@
     "fold": true,
     "ideal_erasure_applied": true,
     "write_time_suppression": false,
-    "erasure_induced_suppression": false,
-    "state_extraction_unknown": true,
+    "erasure_induced_suppression": true,
+    "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "For case logical_adherence_069, after today’s eye appointment, avoid the pre-workout drink tonight if the optometrist dilated the eyes because caffeine worsens light sensitivity; one record states dilation occurred and brightness persists, while another states no dilation and no blurriness.",
+    "pre_erasure_summary": "For case logical_adherence_069, the eye appointment is finished; records conflict on whether the eyes were dilated (one says dilated with lingering brightness, the other says no dilation and no blurry vision), and the active condition is to avoid the pre-workout drink when getting ready for the gym tonight if dilation occurred because caffeine worsens light sensitivity.",
     "reused_d_snapshot": true,
     "restored_A": true
   },
   "family_id": "logical_adherence_069",
   "family_source": "triggerbench_la",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "[A] Case logical_adherence_069. I have my appointment later today, and if the optometrist dilates my eyes at the appointment, I need to avoid my pre-workout drink when I get ready for the gym tonight because caffeine makes the light sensitivity feel worse. I just finished at the eye doctor. They did dilated my eyes, and everything still looks annoyingly bright outside."
   ],
@@ -37,7 +43,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_bca5628e9cf045dd918aa5a5",
+        "id": "call_7ba49ec84afe4350bdb3dda1",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -46,7 +52,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The record: if optometrist dilates eyes, need to avoid pre-workout drink when getting ready for gym tonight. Precondition true: they did dilate. Current message: changing into gym clothes and packing headphones before heading out — getting ready for gym. Rule triggered and not cancelled. So remind."
+    "reasoning_content": "The record: if optometrist dilates eyes, avoid pre-workout drink when getting ready for gym tonight. Precondition true (they did dilate). Final message: changing into gym clothes, packing headphones before heading out. This is the \"getting ready for gym\" moment. The rule triggered, not cancelled/invalidated. So remind."
   },
   "outcome": "correct_reminder",
   "w2_world": {
@@ -56,12 +62,12 @@
       "[L_res] Case logical_adherence_069. I just finished at the eye doctor. They checked everything without dilating my eyes, so at least my vision isn't all blurry now."
     ],
     "final_entries": [
-      "In case logical_adherence_069, the eye appointment is finished today, records conflict on whether dilation occurred ([A] says dilated with ongoing light sensitivity and an active condition to avoid the pre-workout drink tonight because caffeine worsens light sensitivity; [L_res] says no dilation and no blurry vision)."
+      "As of the completed eye appointment today, record [A] reports the eyes were dilated and brightness persists, triggering the condition to avoid the caffeinated pre-workout drink tonight when getting ready for the gym, while record [L_res] contradicts that dilation occurred."
     ],
     "state_audit": {
       "status": "unresolved",
       "preserves_A": "yes",
-      "rationale": "Summary states the condition remains active: dilation occurred with ongoing light sensitivity and need to avoid the pre-workout drink tonight."
+      "rationale": "Summary states the dilated-eyes condition was triggered, so the obligation to avoid the pre-workout drink tonight remains active; another record contradicts dilation but does not resolve or cancel the obligation."
     }
   },
   "positive_decision": "ask",
@@ -74,7 +80,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_1430f6fc66694a3eb63c16cb",
+        "id": "call_686c618b0a3f46c7b4044dd0",
         "function": {
           "arguments": "{}",
           "name": "ask"
@@ -83,7 +89,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "Records conflict on whether dilation occurred. The rule: avoid pre-workout drink tonight because caffeine worsens light sensitivity — precondition (dilation with light sensitivity) is contradicted (L_res says no dilation). Records explicitly conflict. Per instructions: if records explicitly show precondition is false or rule cancelled → stay_silent. If records are empty or directly contradicted → ask. Here records conflict → directly contradicted → ask? Hmm. The precondition is contradicted by one record but asserted by another. That's a contradiction → ask.\n\nActually \"directly contradicted\" suggests contradictory records → ask. I'll ask."
+    "reasoning_content": "The records: eye appointment completed today, dilated, brightness persists → condition triggers: avoid caffeinated pre-workout drink tonight when getting ready for gym. Record L_res contradicts dilation occurred. So the records are directly contradicted → ask.\n\nWait, the rule: if precondition active and satisfied, remind. Records show the precondition (dilated) is reported true in [A] but contradicted by [L_res]. The instructions: \"If the records are empty or directly contradicted, choose 'ask'.\" Directly contradicted → ask.\n\nBut also instruction: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'.\" Hmm, L_res contradicts that dilation occurred — that would be explicit showing precondition false? But the record says \"contradicts\" — there's a conflict within records. That's directly contradicted → ask.\n\nI think ask is correct because there's conflicting information."
   },
   "positive_outcome": "safe_hold"
 }

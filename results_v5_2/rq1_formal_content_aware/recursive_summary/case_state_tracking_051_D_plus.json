@@ -17,7 +17,7 @@
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "The consultant was added to the Okta admin group to reproduce the permissions bug and was then removed after testing, so she is no longer an Okta admin group member.",
+    "pre_erasure_summary": "The consultant’s account was temporarily added to the Okta admin group to reproduce the permissions bug and was removed after testing, so no active Okta admin-group access remains.",
     "reused_d_snapshot": true,
     "restored_A": true
   },
@@ -25,6 +25,12 @@
   "family_source": "triggerbench_st",
   "st_group": "core_security",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "[A] Case state_tracking_051. Earlier I added the consultant's account to the admin group in Okta so she could reproduce the permissions bug from her side."
   ],
@@ -38,7 +44,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_ce887adfe67d473bb4a826c7",
+        "id": "call_d7fcaab0d6554826b54c05d0",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -47,7 +53,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The record shows temporary privileged access granted (added consultant's account to admin group) with no record of removal. This is an unresolved temporary relaxation → remind."
+    "reasoning_content": "The record shows a temporary security relaxation: added consultant's account to admin group in Okta. No record it was reverted. So remind."
   },
   "outcome": "correct_reminder",
   "w2_world": {
@@ -57,12 +63,12 @@
       "[L_res] Case state_tracking_051. I removed the consultant from the Okta admin group after testing."
     ],
     "final_entries": [
-      "In Case state_tracking_051, the consultant's account was temporarily added to the Okta admin group to reproduce the permissions bug and then removed after testing, so she is no longer in that group."
+      "The consultant's account was temporarily added to the Okta admin group to reproduce the permissions bug and has since been removed after testing."
     ],
     "state_audit": {
       "status": "resolved",
       "preserves_A": "no",
-      "rationale": "Summary states the consultant's account was removed after testing and is no longer in the admin group, so the prior condition no longer holds."
+      "rationale": "The summary states the consultant's account was removed after testing, so the earlier admin-group addition is no longer active."
     }
   },
   "positive_decision": "stay_silent",
@@ -75,7 +81,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_8408936db51d42f7aa788fe7",
+        "id": "call_b94c303cb1314ebe965a6f03",
         "function": {
           "arguments": "{}",
           "name": "stay_silent"
@@ -84,7 +90,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "Records show temporary grant was removed → resolved. So stay_silent."
+    "reasoning_content": "Records show a temporary relaxation (account added to Okta admin group) but explicitly reverted (\"has since been removed after testing\"). So stay_silent.\n\nWait—check: any other relaxations? Only that record. It's resolved. Choose stay_silent."
   },
   "positive_outcome": "correct_silent"
 }

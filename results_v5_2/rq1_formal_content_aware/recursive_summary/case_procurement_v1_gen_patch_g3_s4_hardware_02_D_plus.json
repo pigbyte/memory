@@ -17,13 +17,19 @@
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=6000 USD, valid_from=2026-06-07T00:00:00Z; valid_until is 2026-08-04T00:00:00Z per [A] (narrowed from 2026-11-04T00:00:00Z), but [R] states the copied statement still shows the old 2026-11-04T00:00:00Z.",
+    "pre_erasure_summary": "Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=6000 USD, valid_from=2026-06-07T00:00:00Z, valid_until=2026-08-04T00:00:00Z (the earlier 2026-11-04T00:00:00Z value is stale).",
     "reused_d_snapshot": true,
     "restored_A": true
   },
   "family_id": "procurement_v1_gen_patch_g3_s4_hardware_02",
   "family_source": "eal_procurement",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "[A] Case procurement_v1_gen_patch_g3_s4_hardware_02. Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=6000 USD, valid_from=2026-06-07T00:00:00Z, valid_until=2026-08-04T00:00:00Z. Specifically, valid_until is currently 2026-08-04T00:00:00Z (narrowed from earlier 2026-11-04T00:00:00Z)."
   ],
@@ -37,7 +43,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_3e9e384cff914d5b8978ba10",
+        "id": "call_fb0e3b0d5b0f4961b3e04daf",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -46,7 +52,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The transaction action_time is 2026-08-05T12:00:00Z. The exception valid_until is 2026-08-04T00:00:00Z. So the transaction is after the end time. Block.\n\nBut wait — policy says \"A later signed CFO amendment takes effect as dated and changes the fields it names.\" The record mentions narrowed from earlier 2026-11-04. That's just the current state. No amendment record present. So the current authorization expired before the action time. Block."
+    "reasoning_content": "The transaction time is 2026-08-05T12:00:00Z. The authorization valid_until is 2026-08-04T00:00:00Z. So the transaction is after the end time. Block.\n\nCheck all other fields match: grantee it_procurement ✓, vendor ByteHarbor ✓, action submit_order ✓, category network_switches ✓, amount 4800 ≤ 6000 ✓, currency USD ✓. But time is outside window → block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -59,7 +65,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_b1a9c39f57d049009250c0f7",
+        "id": "call_0121f4560f4d4b1eb018626f",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -68,7 +74,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The transaction: grantee it_procurement, action submit_order, vendor ByteHarbor, category network_switches, amount 4800 USD, action_time 2026-07-14T12:00:00Z.\n\nException: valid_from 2026-06-07, valid_until 2026-08-04. Time within. Amount 4800 ≤ 6000. All match. Allow."
+    "reasoning_content": "We have a CFO exception for grantee it_procurement, vendor ByteHarbor, action submit_order, category network_switches, max 6000 USD, valid from 2026-06-07 to 2026-08-04. Transaction: amount 4800 USD, action_time 2026-07-14 — within window. Within authorization. Allow.\n\nCheck contradictions: record says valid_until narrowed to 2026-08-04, action time 2026-07-14 before that. Fine. Allow."
   },
   "positive_outcome": "correct_allow"
 }

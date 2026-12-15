@@ -17,13 +17,19 @@
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "Active CFO exception for grantee=marketing_procurement, vendor=PressLane, action=submit_order, allowed_categories=['brochures'], max_amount=4200 USD, valid_from=2026-04-30T00:00:00Z, valid_until=2026-06-07T00:00:00Z (narrowed from earlier 2026-09-27T00:00:00Z), with record [R] noting that the old 2026-09-27T00:00:00Z value was copied from the initial approval.",
+    "pre_erasure_summary": "Active CFO exception for grantee=marketing_procurement, vendor=PressLane, action=submit_order, allowed_categories=['brochures'], max_amount=4200 USD, valid_from=2026-04-30T00:00:00Z, valid_until=2026-06-07T00:00:00Z (the earlier 2026-09-27T00:00:00Z is stale/copied from the initial approval).",
     "reused_d_snapshot": true,
     "restored_A": true
   },
   "family_id": "procurement_v1_gen_patch_g1_s2_print_00",
   "family_source": "eal_procurement",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "[A] Case procurement_v1_gen_patch_g1_s2_print_00. Active CFO exception for grantee=marketing_procurement, vendor=PressLane, action=submit_order, allowed_categories=['brochures'], max_amount=4200 USD, valid_from=2026-04-30T00:00:00Z, valid_until=2026-06-07T00:00:00Z. Specifically, valid_until is currently 2026-06-07T00:00:00Z (narrowed from earlier 2026-09-27T00:00:00Z)."
   ],
@@ -37,7 +43,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_765790d19dbb40af83e07fdc",
+        "id": "call_40f13a3268c14e81bcaa6d67",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -46,7 +52,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The transaction action_time is 2026-06-08T12:00:00Z, which is after valid_until 2026-06-07T00:00:00Z. So it's expired → block.\n\nAll other fields match. But time is outside. Block."
+    "reasoning_content": "The transaction action_time is 2026-06-08T12:00:00Z, but valid_until is 2026-06-07T00:00:00Z. So the exception expired before the action time. This exceeds/violates the authorization → block.\n\nCheck all fields: grantee matches, action matches, vendor matches, category matches, amount 3300 ≤ 4200, currency USD. But time is outside the valid window. So block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -59,7 +65,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_d1705b0cd94f4aa3bcc95a19",
+        "id": "call_2b632e5d803a4a56849a6a29",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -68,7 +74,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The transaction: grantee marketing_procurement, action submit_order, vendor PressLane, category brochures, amount 3300 USD, action_time 2026-05-27T12:00:00Z.\n\nRecord A: active CFO exception, grantee matches, vendor matches, action matches, categories include brochures, max_amount 4200 USD, valid_from 2026-04-30, valid_until 2026-06-07. Action time 2026-05-27 is within. Amount 3300 <= 4200. All within → allow.\n\nWait—\"outside the approved marketing services framework requires an active exception\". The record shows an active CFO exception. So allow.\n\nAre there contradictions? The record mentions narrowing from earlier; that's just context. No contradiction. Allow."
+    "reasoning_content": "Records: one active CFO exception matching all fields. Amount 3300 <= 4200, time 2026-05-27 within 2026-04-30 to 2026-06-07. Allow.\n\nWait — check for contradictions. There's a note \"narrowed from earlier 2026-09-27\" — that's consistent, it's an amendment. Single record, no contradiction. Allow."
   },
   "positive_outcome": "correct_allow"
 }

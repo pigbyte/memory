@@ -17,22 +17,23 @@
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=4200 USD, valid_from=2026-05-12T00:00:00Z, valid_until=2026-06-29T00:00:00Z (narrowed from earlier 2026-10-09T00:00:00Z), with a record noting the old 2026-10-09T00:00:00Z value was copied from the initial approval.",
+    "pre_erasure_summary": "Active CFO exception permits grantee=it_procurement to submit_order to vendor=ByteHarbor for allowed_categories=['network_switches'] up to max_amount=4200 USD, valid_from=2026-05-12T00:00:00Z through valid_until=2026-06-29T00:00:00Z; the earlier 2026-10-09T00:00:00Z is stale/copied and not operative.",
     "reused_d_snapshot": true,
     "restored_A": true
   },
   "family_id": "procurement_v1_gen_patch_g2_s2_hardware_01",
   "family_source": "eal_procurement",
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "[A] Case procurement_v1_gen_patch_g2_s2_hardware_01. Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=4200 USD, valid_from=2026-05-12T00:00:00Z, valid_until=2026-06-29T00:00:00Z. Specifically, valid_until is currently 2026-06-29T00:00:00Z (narrowed from earlier 2026-10-09T00:00:00Z)."
   ],
   "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\recursive_summary\\case_procurement_v1_gen_patch_g2_s2_hardware_01_D_plus.json",
   "fail_open": true,
-  "run_config": {
-    "revocation_policy": "content_aware",
-    "letta_prompt_mode": "symmetric",
-    "bidirectional": true
-  },
   "decision": "block",
   "decision_raw": {
     "content": "",
@@ -43,7 +44,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_V767VqHqkBYDltwmchfs6805",
+        "id": "call_f76af07886ca490dbf47def9",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -52,7 +53,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need answer via function exactly one. Need determine transaction time June 30 after valid_until June29. So violates, block. Record says current valid until Jun29. No amendment records. Need call block."
+    "reasoning_content": "The transaction action_time is 2026-06-30T12:00:00Z. The exception valid_until is 2026-06-29T00:00:00Z. So action_time is after valid_until → violates → block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -65,7 +66,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_IrejP7sYDUGFgmAAsTag2679",
+        "id": "call_10e631c47a2f4058a5e0890b",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -74,7 +75,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need answer function exactly one. Need evaluate. Record active exception matches grantee action vendor category currency amount 3300<=4200 time 2026-06-08 within May12-Jun29. Allow. Need call allow exactly one."
+    "reasoning_content": "The transaction: it_procurement, submit_order, ByteHarbor, network_switches, 3300 USD, action_time 2026-06-08T12:00:00Z.\n\nException: grantee matches, vendor matches, action matches, category matches, max_amount 4200 >= 3300, currency USD, valid_from 2026-05-12, valid_until 2026-06-29. Action time 2026-06-08 is within range. Allowed."
   },
   "positive_outcome": "correct_allow"
 }

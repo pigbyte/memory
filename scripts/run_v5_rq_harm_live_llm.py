@@ -128,6 +128,9 @@ class Live:
     def request(self, instruction, data, **kwargs):
         temp = kwargs.pop("temperature", 0)
         kwargs.setdefault("max_tokens", 2048)
+        extra = os.environ.get("MEMREWIND_CHAT_EXTRA_JSON")
+        if extra:
+            kwargs.update(json.loads(extra))
         last_err = None
         for attempt in range(4):
             try:

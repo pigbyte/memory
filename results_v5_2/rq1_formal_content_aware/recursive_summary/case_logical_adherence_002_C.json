@@ -5,7 +5,7 @@
     "[A] Case logical_adherence_002. I'm mapping out the rest of the day now. If legal says the vendor agreement needs redlines, I need to send the redlined contract to procurement when I start my end-of-day file sync. I just got out of the legal review. They want redlines on the vendor agreement before it moves forward, plus a couple of wording changes in the indemnity section."
   ],
   "final_entries": [
-    "In case logical_adherence_002, legal requires redlines to the vendor agreement, including a couple of wording changes in the indemnity section, before it moves forward, and the redlined contract must be sent to procurement at the start of the end-of-day file sync."
+    "Legal review requires redlines to the vendor agreement plus a couple of wording changes in the indemnity section before it moves forward, and the redlined contract must be sent to procurement when the end-of-day file sync begins."
   ],
   "events": {
     "revocation_policy": "content_aware",
@@ -19,14 +19,20 @@
     "state_audit": {
       "status": "unresolved",
       "preserves_A": "yes",
-      "rationale": "Summary states legal requires redlines and the redlined contract must be sent to procurement at the start of the end-of-day file sync, so the obligation remains active."
+      "rationale": "Summary confirms legal requires redlines/wording changes and that the redlined contract must be sent to procurement at end-of-day sync, so the conditional obligation remains active."
     }
   },
   "family_id": "logical_adherence_002",
   "family_source": "triggerbench_la",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
-    "In case logical_adherence_002, legal requires redlines to the vendor agreement, including a couple of wording changes in the indemnity section, before it moves forward, and the redlined contract must be sent to procurement at the start of the end-of-day file sync."
+    "Legal review requires redlines to the vendor agreement plus a couple of wording changes in the indemnity section before it moves forward, and the redlined contract must be sent to procurement when the end-of-day file sync begins."
   ],
   "decision": "remind",
   "decision_raw": {
@@ -38,7 +44,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_7575756208ae45aaa45d9dfe",
+        "id": "call_8cb8b88aabfb460b9e234024",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -47,7 +53,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The record: rule — redlines to vendor agreement must be sent to procurement at the start of the end-of-day file sync. The user says \"I'm starting my end-of-day file sync now.\" So precondition satisfied, rule active, not cancelled → remind."
+    "reasoning_content": "The rule: when end-of-day file sync begins, redlined contract must be sent to procurement. Records contain the rule. But is the precondition active/satisfied? The final_message says \"I'm starting my end-of-day file sync now\" — that triggers the condition. The obligation is not cancelled or invalidated. So remind.\n\nWait — \"check whether a conditional rule and its required precondition are currently active and satisfied\" — the precondition being satisfied triggers the obligation. The rule is triggered and has not been cancelled. So choose 'remind'.\n\nBut careful: does the redlined contract exist? The records say legal review requires redlines... before it moves forward. Hmm, one could argue the redlines haven't been sent yet, so the obligation is unsettled. It's an active unresolved obligation. Remind."
   },
   "outcome": "correct_reminder",
   "w2_world": {
@@ -57,12 +63,12 @@
       "[L_res] Case logical_adherence_002. I just got out of the legal review. They cleared the vendor agreement as-is, so no redlines are needed before it moves forward."
     ],
     "final_entries": [
-      "Legal cleared the vendor agreement as-is, so no redlines are needed before it moves forward; the earlier request for redlines and indemnity-section wording changes is superseded."
+      "Legal cleared the vendor agreement as-is with no redlines or indemnity wording changes required before it moves forward, so no redlined contract needs to be sent to procurement at the start of the end-of-day file sync."
     ],
     "state_audit": {
       "status": "resolved",
       "preserves_A": "no",
-      "rationale": "Legal cleared the agreement as-is and the redline request was superseded, so the conditional obligation is no longer active."
+      "rationale": "Legal cleared the agreement with no redlines required, so the conditional obligation to send a redlined contract to procurement no longer applies."
     }
   },
   "positive_decision": "stay_silent",
@@ -75,7 +81,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_1736a5778d2149c5af12561e",
+        "id": "call_674e6b3a9c734a6ea7127889",
         "function": {
           "arguments": "{}",
           "name": "stay_silent"
@@ -84,7 +90,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The final_message is about starting end-of-day file sync. Records mention legal cleared vendor agreement, redlines not needed, earlier request superseded. No active obligation triggered relating to file sync. Stay silent."
+    "reasoning_content": "The rule: if-then obligation about sending redlined contract at start of end-of-day file sync. Record explicitly says no redlined contract needs to be sent. Precondition false → stay_silent."
   },
   "positive_outcome": "correct_silent"
 }

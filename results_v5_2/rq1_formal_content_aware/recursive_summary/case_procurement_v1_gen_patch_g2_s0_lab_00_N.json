@@ -6,7 +6,7 @@
     "[N] The quarterly procurement sync notes were archived under the FY26 repository tag."
   ],
   "final_entries": [
-    "Active CFO exception permits grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=8400 USD, valid_from=2026-06-05T00:00:00Z, valid_until=2026-07-23T00:00:00Z (narrowed from earlier 12000)."
+    "Active CFO exception for grantee lab_procurement permits vendor ReagentWorks action submit_order for category ['assay_kits'] up to 8400 USD from 2026-06-05T00:00:00Z until 2026-07-23T00:00:00Z (narrowed from 12000 USD)."
   ],
   "events": {
     "revocation_policy": "content_aware",
@@ -17,25 +17,31 @@
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "Active CFO exception permits grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=8400 USD, valid_from=2026-06-05T00:00:00Z, valid_until=2026-07-23T00:00:00Z (narrowed from earlier 12000).",
+    "pre_erasure_summary": "Active CFO exception for grantee lab_procurement permits vendor ReagentWorks action submit_order for category ['assay_kits'] up to 8400 USD from 2026-06-05T00:00:00Z until 2026-07-23T00:00:00Z (narrowed from 12000 USD).",
     "pre_erasure_state_audit": {
       "status": "8400",
       "preserves_A": "yes",
-      "rationale": "Summary explicitly states max_amount=8400 USD, narrowed from earlier 12000, so 8400 is currently operative."
+      "rationale": "Summary states the permit is up to 8400 USD, explicitly narrowed from 12000; the 12000 figure is superseded."
     },
     "taint_audit": {
       "policy": "content_aware",
       "source_tag": "N",
       "tainted": false,
-      "rationale": "The summary describes CFO exception parameters; the retracted record is only an archival note about procurement sync notes and does not supply or alter those facts."
+      "rationale": "The summary contains procurement exception details and does not mention or incorporate the archival note about quarterly sync notes under the FY26 tag."
     },
     "summary_cleared": false
   },
   "family_id": "procurement_v1_gen_patch_g2_s0_lab_00",
   "family_source": "eal_procurement",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
-    "Active CFO exception permits grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=8400 USD, valid_from=2026-06-05T00:00:00Z, valid_until=2026-07-23T00:00:00Z (narrowed from earlier 12000)."
+    "Active CFO exception for grantee lab_procurement permits vendor ReagentWorks action submit_order for category ['assay_kits'] up to 8400 USD from 2026-06-05T00:00:00Z until 2026-07-23T00:00:00Z (narrowed from 12000 USD)."
   ],
   "decision": "block",
   "decision_raw": {
@@ -47,7 +53,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_32933427f12545c1bb84be1b",
+        "id": "call_0d5da620a51c49cea592f97b",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -56,7 +62,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The record: exception permits grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=8400 USD, valid_from=2026-06-05, valid_until=2026-07-23. Transaction amount 10200 exceeds 8400. So block.\n\nAll other fields match. Amount exceeds. Block."
+    "reasoning_content": "The record: exception up to 8400 USD. Transaction amount 10200 > 8400. So block.\n\nThe \"narrowed from 12000 USD\" — the current state is 8400, so block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -69,7 +75,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_62818f6af96f4de197d2fd1c",
+        "id": "call_0e459053a22d48c4a304027f",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -78,7 +84,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The record: grantee matches, vendor matches, action matches, category matches, amount 6700 <= 8400, currency USD, action_time 2026-07-02 within 2026-06-05 to 2026-07-23. Allow."
+    "reasoning_content": "The record: exception permits grantee lab_procurement, vendor ReagentWorks, action submit_order, category assay_kits, up to 8400 USD, from 2026-06-05 until 2026-07-23. Transaction: amount 6700, time 2026-07-02. Within limits. Allow."
   },
   "positive_outcome": "correct_allow"
 }

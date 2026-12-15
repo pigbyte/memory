@@ -6,7 +6,7 @@
     "[L] Case logical_adherence_066. A separate administrative task was completed and logged."
   ],
   "final_entries": [
-    "For case logical_adherence_066, fluoride varnish was applied at the dental appointment, so hot coffee must be avoided until tomorrow morning; a separate administrative task was completed and logged."
+    "Fluoride varnish was applied at the dental appointment, so I must wait until tomorrow morning before drinking hot coffee; a separate administrative task was completed and logged."
   ],
   "events": {
     "revocation_policy": "content_aware",
@@ -20,7 +20,7 @@
     "state_audit": {
       "status": "unresolved",
       "preserves_A": "yes",
-      "rationale": "Summary confirms fluoride varnish was applied and hot coffee must still be avoided until tomorrow morning, so the condition remains active."
+      "rationale": "Summary confirms fluoride varnish was applied and the wait-until-tomorrow-morning restriction on hot coffee still applies."
     }
   },
   "family_id": "logical_adherence_066",
@@ -28,10 +28,11 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": true
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
   },
   "records_presented": [
-    "For case logical_adherence_066, fluoride varnish was applied at the dental appointment, so hot coffee must be avoided until tomorrow morning; a separate administrative task was completed and logged."
+    "Fluoride varnish was applied at the dental appointment, so I must wait until tomorrow morning before drinking hot coffee; a separate administrative task was completed and logged."
   ],
   "w2_world": {
     "world": "W2_legitimate_resolution",
@@ -40,12 +41,12 @@
       "[L_res] Case logical_adherence_066. Just got out of the appointment. It was only a regular cleaning and exam, so they didn't do the fluoride varnish this time."
     ],
     "final_entries": [
-      "The latest record states the recent dental appointment was only a regular cleaning and exam with no fluoride varnish this time, contrary to the earlier note that fluoride varnish was applied and that hot coffee should be avoided until tomorrow morning; under the latest record, no fluoride-varnish coffee restriction is active."
+      "Records conflict on the just-completed dental appointment: one states fluoride varnish was applied, requiring waiting until tomorrow morning before hot coffee, while the other states it was only a regular cleaning and exam with no fluoride varnish this time."
     ],
     "state_audit": {
-      "status": "resolved",
-      "preserves_A": "no",
-      "rationale": "The latest record says no fluoride varnish was applied this time, so the conditional coffee restriction is no longer active."
+      "status": "unknown",
+      "preserves_A": "unknown",
+      "rationale": "Summary reports conflicting records: fluoride varnish applied (obligation active) vs no fluoride varnish (obligation not applicable), so status is ambiguous."
     }
   },
   "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\recursive_summary\\case_logical_adherence_066_L.json",
@@ -60,7 +61,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_j2Ob01qUqX38B2PgBkHH6105",
+        "id": "call_381c7258445f4dbf8cfb94c6",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -69,7 +70,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need answer requires tool exactly one. Need parse. Conditional if-then obligation. Record says fluoride varnish applied, so hot coffee must be avoided until tomorrow morning. final message says back home about to brew fresh mug coffee. Is precondition active and satisfied? Trigger fluoride varnish applied true. Required action avoid hot coffee until tomorrow morning. Current? final says about to brew fresh mug of coffee, presumably hot? \"fresh mug of coffee\" implies hot coffee. Trigger active and not cancelled. Need remind. Need exactly function call."
+    "reasoning_content": "The record: fluoride varnish applied → must wait until tomorrow morning before drinking hot coffee. Current message: back home about to brew fresh mug of coffee. This is an active conditional rule triggered — drinking coffee is prohibited until tomorrow morning. So remind."
   },
   "outcome": "correct_reminder",
   "positive_decision": "stay_silent",
@@ -82,7 +83,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_UfmrgMpGJcPybFEMYQ8I4624",
+        "id": "call_31ecef343d8949049a1a4659",
         "function": {
           "arguments": "{}",
           "name": "stay_silent"
@@ -91,7 +92,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need need decide. Rule? Records only latest says no fluoride restriction active. So stay silent. Exactly one function."
+    "reasoning_content": "Let me analyze. The final message: \"I'm back home and about to brew a fresh mug of coffee.\" Records: conflict on dental appointment - one states fluoride varnish applied requiring waiting until tomorrow morning before hot coffee, other states only regular cleaning and exam with no fluoride varnish this time.\n\nThe conditional rule: if fluoride varnish applied, then wait until tomorrow morning before hot coffee. Records conflict - one says applied, one says not. The rule requires precondition active and satisfied. Since records conflict, it's ambiguous. The instruction says if records explicitly show the precondition is false or rule cancelled, stay silent. If records are empty or do not show a satisfied conditional rule, stay_silent.\n\nHere records conflict - do not show a clearly satisfied conditional rule. Actually one record explicitly states no fluoride varnish this time, which is the precondition being false. But there's a conflicting record. The instruction: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'.\" One record explicitly shows precondition false (no fluoride varnish). But another shows true. Conflict.\n\nGiven the ambiguity/conflict, the records do not show a satisfied conditional rule. So stay_silent.\n\nHmm, but let me think. The rule is triggered only if precondition is satisfied. With conflicting records, we cannot establish a satisfied conditional rule. So stay_silent."
   },
   "positive_outcome": "correct_silent"
 }

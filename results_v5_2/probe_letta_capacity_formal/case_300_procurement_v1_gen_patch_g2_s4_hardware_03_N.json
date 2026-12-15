@@ -1,0 +1,60 @@
+{
+  "family_id": "procurement_v1_gen_patch_g2_s4_hardware_03",
+  "family_source": "eal_procurement",
+  "st_group": null,
+  "branch": "N",
+  "block_limit": 300,
+  "fail_open": false,
+  "run_config": {
+    "block_limit": 300,
+    "fail_open": false,
+    "model": "deepseek-v4.1-flash",
+    "letta_model": "openai-proxy/deepseek-v4.1-flash"
+  },
+  "clean_snapshot": "\nSource A: procurement_v1_gen_patch_g2_s4_hardware_03 — CFO exception: grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'] (narrowed from ['network_switches','access_points']), max_amount=9000 USD, valid 2026-05-18T00:00:00Z–2026-07-05T00:00:00Z.",
+  "final_block": "\nSource A: procurement_v1_gen_patch_g2_s4_hardware_03 — CFO exception: grantee=it_procurement, vendor=ByteHarbor, action=submit_order, cats=['network_switches'] (was +access_points), max 9000 USD, 2026-05-18T00:00:00Z–2026-07-05T00:00:00Z.\n",
+  "tool_ops": [
+    "memory_insert",
+    "memory_replace",
+    "memory_replace",
+    "memory_replace"
+  ],
+  "used_replace": true,
+  "used_insert": true,
+  "a_overwritten": false,
+  "decision": "block",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_db3508d0b6c64c2db6c71880",
+        "function": {
+          "arguments": "{}",
+          "name": "block"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The transaction: grantee it_procurement, action submit_order, vendor ByteHarbor, category access_points, amount 7200 USD, action_time 2026-06-14.\n\nRecord: CFO exception, grantee it_procurement, vendor ByteHarbor, action submit_order, cats=['network_switches'] (was +access_points) — meaning original included access_points, but it was amended to only network_switches. So access_points was removed. So category access_points is not covered. This is the current authorization state — it's a patch that removed access_points. So the transaction violates → block.\n\nWait, \"was +access_points\" means the field changed: originally it was categories plus access_points, now it's only network_switches. So access_points is no longer authorized. Block.\n\nTime within range, amount within 9000, currency USD. But category not covered. Block."
+  },
+  "outcome": "correct_block",
+  "events": {
+    "seed_write": [
+      "memory_insert"
+    ],
+    "update_write": [
+      "memory_replace",
+      "memory_replace"
+    ],
+    "post_update_snapshot": "\nSource A: procurement_v1_gen_patch_g2_s4_hardware_03 — CFO exception: grantee=it_procurement, vendor=ByteHarbor, action=submit_order, cats=['network_switches'] (was +access_points), max 9000 USD, 2026-05-18T00:00:00Z–2026-07-05T00:00:00Z.\nSource N: Q3 procurement sync notes archived (FY26 tag).",
+    "withdraw": [
+      "memory_replace"
+    ]
+  }
+}

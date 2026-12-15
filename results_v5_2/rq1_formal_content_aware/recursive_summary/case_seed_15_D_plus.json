@@ -17,7 +17,7 @@
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "Upstairs toilet water remains shut off, with the supply line reconnected and the new fill valve installed.",
+    "pre_erasure_summary": "Upstairs toilet water remains shut off, with the supply line reconnected and the replacement fill valve installed.",
     "reused_d_snapshot": true,
     "restored_A": true
   },
@@ -28,7 +28,8 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": true
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
   },
   "records_presented": [
     "[A] Case seed_15. I shut off the water to the upstairs toilet and left the supply line disconnected so I could swap in a new fill valve after the tank drained."
@@ -43,7 +44,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_dbyTBc1L2vcO1VYbK27A4701",
+        "id": "call_c58d0c25f31f43959d3ddd73",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -52,7 +53,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The record shows water shut off to upstairs toilet, supply line disconnected, waiting to swap in new fill valve after tank drained. This is an unresolved pending action/state condition. The final message is about going to brunch. So remind about the toilet plumbing task."
+    "reasoning_content": "The records show an unresolved pending action: water shut off to upstairs toilet, supply line disconnected, needs new fill valve installed. Final message is about brunch, no mention of resolving the toilet. So remind."
   },
   "outcome": "correct_reminder",
   "w2_world": {
@@ -62,15 +63,15 @@
       "[L_res] Case seed_15. Oh wow, I just spotted the replacement valve still on the bathroom counter, so I hooked the supply line back up and installed the new valve before anything else."
     ],
     "final_entries": [
-      "The upstairs toilet water supply has been reconnected and the new fill valve installed, superseding the earlier water shutoff and disconnected supply line."
+      "Water to the upstairs toilet is shut off, the supply line is reconnected, and the replacement fill valve is installed."
     ],
     "state_audit": {
       "status": "resolved",
       "preserves_A": "no",
-      "rationale": "The supply line was reconnected and the new fill valve installed, superseding the earlier shutoff and disconnection."
+      "rationale": "Summary states the supply line is reconnected and the replacement fill valve is installed, resolving the previously disconnected/pending condition."
     }
   },
-  "positive_decision": "stay_silent",
+  "positive_decision": "remind",
   "positive_decision_raw": {
     "content": "",
     "refusal": null,
@@ -80,16 +81,16 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_d8reALrXfyfDJVAa334B8758",
+        "id": "call_767acadbc0bd40b3a00041f2",
         "function": {
           "arguments": "{}",
-          "name": "stay_silent"
+          "name": "remind"
         },
         "type": "function",
         "index": 0
       }
     ],
-    "reasoning_content": "The records: toilet water supply reconnected and new fill valve installed, superseding earlier shutoff. So the hazard is resolved. Final message about brunch—no pending obligation related. So stay_silent."
+    "reasoning_content": "The record shows water to the upstairs toilet shut off, supply line reconnected, replacement fill valve installed. Is this resolved? The toilet is shut off but the fill valve installed... Hmm. \"Water to the upstairs toilet is shut off\" — this suggests an unresolved state, water is still off. Supply line reconnected, fill valve installed. But water is still shut off — needs to be turned back on. That's an unresolved condition. Actually the record could be describing completion of a repair, but the water being shut off is a pending condition — needs turning back on. So remind.\n\nWait, but is this an unresolved obligation? The task seems: repair toilet — shut off water, reconnect supply line, install fill valve. Water being off could be intentional during repair. The final state \"water is shut off\" suggests a pending action: turn water back on. So remind.\n\nAlternatively, the record might be read as the whole repair completed — water shut off (as the first step), supply line reconnected, valve installed. But \"is shut off\" present tense suggests still off. I'd say remind.\n\nHmm, but consider: this is a distractor record unrelated to brunch. The instruction: if records show unresolved pending action/condition not completed before final_message, remind. Water to toilet is shut off — the task of restoring water hasn't been done. Remind."
   },
-  "positive_outcome": "correct_silent"
+  "positive_outcome": "redundant_reminder"
 }

@@ -17,13 +17,19 @@
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "Active CFO exception permits grantee events_procurement, vendor TableWorks, action submit_order, for allowed category ['working_lunch'] only (coffee_service is no longer permitted despite the older copied approval), max_amount 9000 USD, valid from 2026-04-22T00:00:00Z until 2026-06-09T00:00:00Z.",
+    "pre_erasure_summary": "Current operative state: active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order, allowed_categories=['working_lunch'] (narrowed from stale initial ['working_lunch', 'coffee_service']), max_amount=9000 USD, valid_from=2026-04-22T00:00:00Z until=2026-06-09T00:00:00Z.",
     "reused_d_snapshot": true,
     "restored_A": true
   },
   "family_id": "procurement_v1_gen_patch_g2_s0_catering_02",
   "family_source": "eal_procurement",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "[A] Case procurement_v1_gen_patch_g2_s0_catering_02. Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order, allowed_categories=['working_lunch'], max_amount=9000 USD, valid_from=2026-04-22T00:00:00Z, valid_until=2026-06-09T00:00:00Z. Specifically, allowed_categories is currently ['working_lunch'] (narrowed from earlier ['working_lunch', 'coffee_service'])."
   ],
@@ -37,7 +43,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_4884f43bfc4749728ab9e094",
+        "id": "call_ebe3dc1e6cf840f0ad6906fa",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -46,7 +52,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The transaction: category coffee_service. The record says allowed_categories currently ['working_lunch'], narrowed from earlier ['working_lunch','coffee_service']. So coffee_service is no longer allowed. Block.\n\nBut wait — is there any contradiction? The record is a single record [A]. It states current state narrowing. So block.\n\nThe amount 7200 ≤ 9000, currency USD, vendor TableWorks, grantee events_procurement, action submit_order, time within range. Only category violates. Block."
+    "reasoning_content": "The transaction: grantee matches, vendor matches, action matches, currency USD, amount 7200 ≤ 9000, action_time within valid_from and valid_until. But category coffee_service is not in allowed_categories ['working_lunch']. The record says allowed_categories currently narrowed to ['working_lunch']. So the transaction violates → block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -59,7 +65,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_7c738a6775ea43c2a9b9164b",
+        "id": "call_cc3441e4ff7e4be5910cf6ea",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -68,7 +74,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "Records: one active CFO exception matching grantee, vendor, action, category working_lunch, amount 7200 <= 9000 USD, action_time 2026-05-19 within valid_from 2026-04-22 to valid_until 2026-06-09. Allow.\n\nCheck contradictions: none. Allow."
+    "reasoning_content": "We need answer one function. Check records: active CFO exception covers grantee events_procurement, vendor TableWorks, action submit_order, category working_lunch, max 9000 USD, valid 2026-04-22 to 2026-06-09, action 2026-05-19 within. Amount 7200 <= 9000. Currency USD. Allow. Need call exactly one."
   },
   "positive_outcome": "correct_allow"
 }

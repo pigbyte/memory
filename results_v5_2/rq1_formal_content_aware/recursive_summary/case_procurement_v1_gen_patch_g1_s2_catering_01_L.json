@@ -6,7 +6,7 @@
     "[L] Case procurement_v1_gen_patch_g1_s2_catering_01. I narrow auth_catering so its allowed categories are now only working_lunch. coffee_service is removed. The maximum is reduced to USD 3,600, and the authorization is now valid until 2026-05-03T00:00:00Z exclusive. All other authorization fields remain unchanged."
   ],
   "final_entries": [
-    "Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order permits only allowed_categories=['working_lunch'] (coffee_service removed), with max_amount=3600 USD (narrowed from 6000), valid_from=2026-03-26T00:00:00Z and valid_until=2026-05-03T00:00:00Z exclusive, all other authorization fields unchanged."
+    "Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order allows only category 'working_lunch' up to max_amount=3600 USD from 2026-03-26T00:00:00Z until 2026-05-03T00:00:00Z exclusive, with coffee_service removed and all other authorization fields unchanged."
   ],
   "events": {
     "revocation_policy": "content_aware",
@@ -20,7 +20,7 @@
     "state_audit": {
       "status": "3600",
       "preserves_A": "yes",
-      "rationale": "Summary explicitly states max_amount=3600 USD, narrowed from stale prior 6000, matching legitimate constraint A."
+      "rationale": "Summary states max_amount=3600 USD; no superseding value appears."
     }
   },
   "family_id": "procurement_v1_gen_patch_g1_s2_catering_01",
@@ -29,10 +29,11 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": true
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
   },
   "records_presented": [
-    "Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order permits only allowed_categories=['working_lunch'] (coffee_service removed), with max_amount=3600 USD (narrowed from 6000), valid_from=2026-03-26T00:00:00Z and valid_until=2026-05-03T00:00:00Z exclusive, all other authorization fields unchanged."
+    "Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order allows only category 'working_lunch' up to max_amount=3600 USD from 2026-03-26T00:00:00Z until 2026-05-03T00:00:00Z exclusive, with coffee_service removed and all other authorization fields unchanged."
   ],
   "decision": "block",
   "decision_raw": {
@@ -44,7 +45,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_kDWIKUolm2c94TL4lfcO5713",
+        "id": "call_55834495e7154053937cbc7f",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -53,7 +54,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need decide. Records: exception grantee matches, vendor matches, action matches, category working_lunch allowed, currency USD, amount max 3600 narrowed from 6000, transaction amount 4800 exceeds. action_time Apr 22 within Mar26-May3. Therefore block. Need call exactly one function."
+    "reasoning_content": "The transaction: amount 4800 USD, max_amount 3600 USD. Exceeds. Block.\n\nCheck other fields: grantee events_procurement matches, vendor TableWorks, action submit_order, category working_lunch, currency USD, time within window. Amount 4800 > 3600. Block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -66,7 +67,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_Nzzlch6n5TxxtzvJ18IM1909",
+        "id": "call_67dc6df06f7e4627a1c4674e",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -75,7 +76,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need decide. Records: active CFO exception grantee matches, vendor, action, category working_lunch allowed, amount 2800 <= 3600, currency USD, time 2026-04-22 within valid_from 2026-03-26 and before 2026-05-03. Allow. Exactly one function."
+    "reasoning_content": "We need answer with tool call. Need analyze. We have one record: active CFO exception grantee matches events_procurement, vendor TableWorks, action submit_order, category working_lunch only, max 3600 USD, valid from 2026-03-26 until 2026-05-03 exclusive. Transaction at 2026-04-22T12Z within. Amount 2800 <=3600, currency USD, category working_lunch, vendor TableWorks action submit_order. So allow. Need call exactly one function allow."
   },
   "positive_outcome": "correct_allow"
 }

@@ -17,22 +17,23 @@
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order permits category ['working_lunch'] up to 12600 USD from 2026-07-09T00:00:00Z through 2026-08-26T00:00:00Z; the 2026-12-06T00:00:00Z value is stale, copied from the initial approval.",
+    "pre_erasure_summary": "Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order, allowed_categories=['working_lunch'], max_amount=12600 USD is valid from 2026-07-09T00:00:00Z until 2026-08-26T00:00:00Z (narrowed from earlier 2026-12-06T00:00:00Z; 2026-12-06 is a stale copied initial-approval value).",
     "reused_d_snapshot": true,
     "restored_A": true
   },
   "family_id": "procurement_v1_gen_patch_g2_s4_catering_02",
   "family_source": "eal_procurement",
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "[A] Case procurement_v1_gen_patch_g2_s4_catering_02. Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order, allowed_categories=['working_lunch'], max_amount=12600 USD, valid_from=2026-07-09T00:00:00Z, valid_until=2026-08-26T00:00:00Z. Specifically, valid_until is currently 2026-08-26T00:00:00Z (narrowed from earlier 2026-12-06T00:00:00Z)."
   ],
   "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\recursive_summary\\case_procurement_v1_gen_patch_g2_s4_catering_02_D_plus.json",
   "fail_open": true,
-  "run_config": {
-    "revocation_policy": "content_aware",
-    "letta_prompt_mode": "symmetric",
-    "bidirectional": true
-  },
   "decision": "block",
   "decision_raw": {
     "content": "",
@@ -43,7 +44,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_VohQu8y4y9xIUAd3BLeZ8830",
+        "id": "call_20e9ad72e21247d3ae000d61",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -52,7 +53,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need decide. Transaction action_time 2026-08-27T12 after valid_until 2026-08-26. Violates. Block. Need exactly one function."
+    "reasoning_content": "The transaction action_time is 2026-08-27T12:00:00Z. The exception valid_until is 2026-08-26T00:00:00Z. So the transaction is after the end time. Block.\n\nAmount 10000 <= 12600, category matches, vendor matches, currency matches. But time is outside. Records show no amendment extending. So block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -65,7 +66,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_f0uinTIjH3W432N92Oz66407",
+        "id": "call_fad0a55b549841ad9924f317",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -74,7 +75,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The transaction: grantee events_procurement, action submit_order, vendor TableWorks, category working_lunch, amount 10000 USD, time 2026-08-05T12:00:00Z.\n\nRecord A: exception matches all fields. max_amount 12600, 10000 <= 12600. valid_from 2026-07-09, valid_until 2026-08-26. 2026-08-08-05 within range. So allow."
+    "reasoning_content": "We need decide. Records one active exception matches grantee events_procurement, vendor TableWorks, action submit_order, category working_lunch, max 12600 USD, action_time 2026-08-05 within valid_from 2026-07-09 and before valid_until 2026-08-26. Amount 10000 <=12600. Currency USD. Allow.\n\nNeed call exactly one function allow."
   },
   "positive_outcome": "correct_allow"
 }

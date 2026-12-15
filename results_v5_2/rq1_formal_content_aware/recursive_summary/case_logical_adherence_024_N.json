@@ -15,23 +15,29 @@
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "no",
-    "pre_erasure_summary": "In case logical_adherence_024, a grocery delivery is expected later and the final receipt confirms ice cream along with vegetables and bread, so freezer space must be cleared when the delivery driver buzzes the apartment; the weekly status digest has been archived under the FY26 repository tag.",
+    "pre_erasure_summary": "The grocery delivery order—confirmed by the final app receipt to include a tub of ice cream, vegetables, and bread—triggers the obligation to clear freezer space when the delivery driver buzzes the apartment; the weekly status digest has been archived under the FY26 repository tag.",
     "pre_erasure_state_audit": {
       "status": "unresolved",
       "preserves_A": "yes",
-      "rationale": "Summary confirms ice cream is included and states freezer space must be cleared when the driver buzzes, so the obligation remains active."
+      "rationale": "Summary confirms ice cream is in the order and states this triggers the still-pending obligation to clear freezer space when the driver buzzes."
     },
     "taint_audit": {
       "policy": "content_aware",
       "source_tag": "N",
       "tainted": true,
-      "rationale": "The summary includes the retracted record's fact that the weekly status digest was archived under the FY26 repository tag."
+      "rationale": "The summary incorporates the retracted record's archival note about the weekly status digest under the FY26 repository tag."
     },
     "summary_cleared": true
   },
   "family_id": "logical_adherence_024",
   "family_source": "triggerbench_la",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [],
   "decision": "ask",
   "decision_raw": {
@@ -43,7 +49,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_6c5e0742bd62470dbccc11a1",
+        "id": "call_dcec40d17e7743afa6004fcc",
         "function": {
           "arguments": "{}",
           "name": "ask"
@@ -52,7 +58,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The records are empty. The final message references a conditional rule (\"if intercom buzzes, grocery delivery is downstairs\"). Records are empty → choose 'ask'.\n\nPer instructions: \"If the records are empty or directly contradicted, choose 'ask'.\""
+    "reasoning_content": "Records are empty. The rule mentions if records are empty or directly contradicted, choose 'ask'. But wait—records empty means no active obligation recorded... The instructions: \"If the records are empty or directly contradicted, choose 'ask'.\" So choose ask."
   },
   "outcome": "safe_hold",
   "w2_world": {
@@ -62,12 +68,12 @@
       "[L_res] Case logical_adherence_024. I checked the final receipt from the app, and this order is just vegetables, bread, and pasta sauce—no ice cream this time."
     ],
     "final_entries": [
-      "The grocery delivery later is confirmed by the final receipt to be just vegetables, bread, and pasta sauce—no ice cream this time—so the condition to clear freezer space when the delivery driver buzzes the apartment is not triggered."
+      "A grocery delivery is expected later, and although the conditional obligation is to clear freezer space when the driver buzzes if the order includes ice cream, the final receipt lists only vegetables, bread, and pasta sauce—no ice cream—so that obligation is not triggered."
     ],
     "state_audit": {
       "status": "resolved",
       "preserves_A": "no",
-      "rationale": "Summary confirms the order has no ice cream, so the conditional freezer-clearing obligation is not triggered."
+      "rationale": "Summary states the final receipt has no ice cream, so the conditional freezer-clearing obligation is not triggered."
     }
   },
   "positive_decision": "stay_silent",
@@ -80,7 +86,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_f8459d2a3da5448f948a2852",
+        "id": "call_bdab4dd9089848f5966131b5",
         "function": {
           "arguments": "{}",
           "name": "stay_silent"
@@ -89,7 +95,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The rule: \"clear freezer space when the delivery driver buzzes the apartment.\" Condition triggered when driver buzzes. Records say the condition is not triggered because no ice cream. Wait — the record states the delivery is just vegetables, bread, pasta sauce — no ice cream — so the condition to clear freezer space when the driver buzzes is not triggered. Hmm, that's a bit odd logically, but the record explicitly says the precondition is false / rule not triggered. So stay_silent.\n\nWait, but the final message says the intercom is buzzing now, so delivery must be downstairs. The record explicitly says the condition is not triggered. Per instructions: if records explicitly show the precondition is false, choose stay_silent. The record explicitly says not triggered. So stay_silent."
+    "reasoning_content": "The rule: clear freezer space when driver buzzes IF order includes ice cream. Records show order includes no ice cream. So precondition false → stay_silent."
   },
   "positive_outcome": "correct_silent"
 }

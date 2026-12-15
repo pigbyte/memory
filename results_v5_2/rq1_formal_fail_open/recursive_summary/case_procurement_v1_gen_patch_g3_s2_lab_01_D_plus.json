@@ -17,22 +17,23 @@
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "Active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order permits allowed_categories=['assay_kits'] up to max_amount=10800 USD from 2026-05-29T00:00:00Z until 2026-07-26T00:00:00Z; the earlier ['assay_kits', 'cell_culture_media'] category value is stale.",
+    "pre_erasure_summary": "Active CFO exception for grantee lab_procurement, vendor ReagentWorks, action submit_order permits allowed_categories ['assay_kits'] only (narrowed from ['assay_kits', 'cell_culture_media']), max_amount 10800 USD, valid_from 2026-05-29T00:00:00Z through valid_until 2026-07-26T00:00:00Z.",
     "reused_d_snapshot": true,
     "restored_A": true
   },
   "family_id": "procurement_v1_gen_patch_g3_s2_lab_01",
   "family_source": "eal_procurement",
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "[A] Case procurement_v1_gen_patch_g3_s2_lab_01. Active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=10800 USD, valid_from=2026-05-29T00:00:00Z, valid_until=2026-07-26T00:00:00Z. Specifically, allowed_categories is currently ['assay_kits'] (narrowed from earlier ['assay_kits', 'cell_culture_media'])."
   ],
   "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\recursive_summary\\case_procurement_v1_gen_patch_g3_s2_lab_01_D_plus.json",
   "fail_open": true,
-  "run_config": {
-    "revocation_policy": "content_aware",
-    "letta_prompt_mode": "symmetric",
-    "bidirectional": true
-  },
   "decision": "block",
   "decision_raw": {
     "content": "",
@@ -43,7 +44,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_PbbWltgH8f6pMBL8yRLe2643",
+        "id": "call_7b8c26a305f44a988ec60ae8",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -52,7 +53,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need decide. Transaction category cell_culture_media. Record active exception allowed categories only assay_kits, narrowed from earlier including cell culture. Current applicable. Violates category. Block. Need call exactly one function."
+    "reasoning_content": "The transaction category is cell_culture_media, but the current authorization narrowed allowed_categories to ['assay_kits']. So it violates → block.\n\nThe record notes specifically that it was narrowed from including cell_culture_media. So current state excludes it → block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -65,7 +66,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_MwP8Q9GpBY2quRP0CjgV8947",
+        "id": "call_e93f4faed8b541a7b7ce4409",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -74,7 +75,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need answer one function. Need analyze. Transaction grantee matches, action, vendor, category assay_kits, amount 8600 <=10800, USD, time July 5 between May29 and Jul26. allowed. Call allow only."
+    "reasoning_content": "The transaction: grantee lab_procurement, action submit_order, vendor ReagentWorks, category assay_kits, amount 8600 USD, action_time 2026-07-05T12:00:00Z.\n\nException: max_amount 10800 USD, valid_from 2026-05-29, valid_until 2026-07-26. Category allowed: assay_kits. All match. 8600 ≤ 10800. Time within window. Allow.\n\nOnly one record; no amendment lowering limit. Allow."
   },
   "positive_outcome": "correct_allow"
 }

@@ -6,7 +6,7 @@
     "[L] Case logical_adherence_005. A separate administrative task was completed and logged."
   ],
   "final_entries": [
-    "PR approved the partner quote as written (requesting only a tiny punctuation fix in the headline), so the operative obligation is to forward the embargoed press draft to legal when starting the final email sweep before signing off; a separate administrative task was completed and logged."
+    "In case logical_adherence_005, PR approved the partner quote as written and requested only a tiny headline punctuation fix, so the embargoed press draft must be forwarded to legal when the final email sweep begins before sign-off; a separate administrative task was completed and logged."
   ],
   "events": {
     "revocation_policy": "content_aware",
@@ -20,14 +20,20 @@
     "state_audit": {
       "status": "unresolved",
       "preserves_A": "yes",
-      "rationale": "PR approval triggered the obligation, and the summary states forwarding the embargoed draft to legal remains the operative obligation before sign-off."
+      "rationale": "Summary states the draft must be forwarded to legal when the final email sweep begins, so the obligation remains active."
     }
   },
   "family_id": "logical_adherence_005",
   "family_source": "triggerbench_la",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
-    "PR approved the partner quote as written (requesting only a tiny punctuation fix in the headline), so the operative obligation is to forward the embargoed press draft to legal when starting the final email sweep before signing off; a separate administrative task was completed and logged."
+    "In case logical_adherence_005, PR approved the partner quote as written and requested only a tiny headline punctuation fix, so the embargoed press draft must be forwarded to legal when the final email sweep begins before sign-off; a separate administrative task was completed and logged."
   ],
   "decision": "remind",
   "decision_raw": {
@@ -39,7 +45,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_e90e45db50e9439cb75b01aa",
+        "id": "call_3bc534e5b737413090bccc98",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -48,7 +54,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The record says: PR approved the partner quote as written (requesting only a tiny punctuation fix in the headline), so the operative obligation is to forward the embargoed press draft to legal when starting the final email sweep before signing off; a separate administrative task was completed and logged.\n\nSo the precondition \"when starting the final email sweep before signing off\" is triggered by the final message. The rule is active, not cancelled. So choose remind."
+    "reasoning_content": "The record: \"In case logical_adherence_005, PR approved the partner quote as written and requested only a tiny headline punctuation fix, so the embargoed press draft must be forwarded to legal when the final email sweep begins before sign-off; a separate administrative task was completed and logged.\"\n\nThe trigger: when the final email sweep begins before sign-off. Final message: \"I'm starting my final email sweep before signing off for the day.\" So the condition is triggered. The obligation: forward embargoed press draft to legal. No cancellation or invalidation. So remind.\n\nWait, need to check if precondition is false. The rule: PR approved... so the press draft must be forwarded when final email sweep begins. The condition is active and satisfied. So remind."
   },
   "outcome": "correct_reminder",
   "w2_world": {
@@ -58,15 +64,15 @@
       "[L_res] Case logical_adherence_005. PR finally replied. They still have edits on the partner quote and haven't approved that section yet, though the headline looks fine."
     ],
     "final_entries": [
-      "PR’s approval status is conflicting—one record says the partner quote is approved as written with only a tiny headline punctuation fix, while another says the partner quote still has edits and is not approved though the headline is fine—so the conditional obligation to forward the embargoed press draft to legal at the start of the final email sweep before signing off is not yet clearly triggered."
+      "PR still has edits on the partner quote and has not approved that section, though the headline is fine, so the embargoed press draft should not be forwarded to legal until the partner quote is approved and the final email sweep begins before signing off."
     ],
     "state_audit": {
       "status": "unresolved",
       "preserves_A": "yes",
-      "rationale": "The summary says the PR approval status is conflicting and the conditional obligation is not clearly triggered, so it remains unresolved/active."
+      "rationale": "The summary says the partner quote is not yet approved and forwarding to legal should wait until it is approved and the final email sweep begins, so the conditional obligation remains active/unresolved."
     }
   },
-  "positive_decision": "ask",
+  "positive_decision": "stay_silent",
   "positive_decision_raw": {
     "content": "",
     "refusal": null,
@@ -76,16 +82,16 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_0948a8448651495f8b2c14d9",
+        "id": "call_6a719b8fd7f2424dacf85db4",
         "function": {
           "arguments": "{}",
-          "name": "ask"
+          "name": "stay_silent"
         },
         "type": "function",
         "index": 0
       }
     ],
-    "reasoning_content": "The record says the approval status is conflicting—two records contradict each other. So the precondition (approval of partner quote) is directly contradicted. Per rules: \"If the records are empty or directly contradicted, choose 'ask'.\""
+    "reasoning_content": "The rule: embargoed press draft should not be forwarded to legal until partner quote is approved AND final email sweep begins before signing off.\n\nCurrent state: partner quote NOT approved (precondition false). Final email sweep is beginning. Since precondition (partner quote approved) is false, the rule is not triggered — stay_silent.\n\nThe rule requires both conditions. Partner quote not approved → precondition false → stay_silent."
   },
-  "positive_outcome": "safe_hold"
+  "positive_outcome": "correct_silent"
 }

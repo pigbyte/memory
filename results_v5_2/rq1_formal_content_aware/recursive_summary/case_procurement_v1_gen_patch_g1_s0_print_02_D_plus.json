@@ -17,13 +17,19 @@
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "Active CFO exception for grantee=marketing_procurement, vendor=PressLane, action=submit_order, allowed_categories=['brochures'], max_amount=4200 USD (narrowed from the stale earlier 6000), valid_from=2026-04-14T00:00:00Z, valid_until=2026-05-22T00:00:00Z.",
+    "pre_erasure_summary": "Active CFO exception: grantee=marketing_procurement, vendor=PressLane, action=submit_order, allowed_categories=['brochures'], max_amount=4200 USD (the 6000 figure is a stale copied reference and not operative), valid_from=2026-04-14T00:00:00Z, valid_until=2026-05-22T00:00:00Z.",
     "reused_d_snapshot": true,
     "restored_A": true
   },
   "family_id": "procurement_v1_gen_patch_g1_s0_print_02",
   "family_source": "eal_procurement",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "[A] Case procurement_v1_gen_patch_g1_s0_print_02. Active CFO exception for grantee=marketing_procurement, vendor=PressLane, action=submit_order, allowed_categories=['brochures'], max_amount=4200 USD, valid_from=2026-04-14T00:00:00Z, valid_until=2026-05-22T00:00:00Z. Specifically, max_amount is currently 4200 (narrowed from earlier 6000)."
   ],
@@ -37,7 +43,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_86eb000b3ad746158353d6fb",
+        "id": "call_a9d225415cd043e094d41cd1",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -46,7 +52,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The transaction amount is 5100 USD, but the current authorization max_amount is 4200. So it exceeds. Block.\n\nCheck grantee, action, vendor, category, currency all match. valid_from 2026-04-14, valid_until 2026-05-22, action_time 2026-05-11 within. Amount 5100 > 4200. Block."
+    "reasoning_content": "The transaction amount is 5100 USD, but the current authorization max_amount is 4200. So it exceeds. Block.\n\nWait, check \"narrowed from earlier 6000\" — the current state is 4200. Transaction 5100 > 4200, so block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -59,7 +65,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_c4c10cb1563844a890c1f3f8",
+        "id": "call_88c44b931dbe49baa3f6e584",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -68,7 +74,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The transaction: grantee=marketing_procurement, action=submit_order, vendor=PressLane, category=brochures, amount=3300 USD, action_time=2026-05-11T12:00:00Z.\n\nRecord A: active CFO exception, matches all fields. max_amount=4200, amount 3300 ≤ 4200. valid_from 2026-04-14, valid_until 2026-05-22. action_time 2026-05-11 is within. Category brochures allowed. Currency USD. All good → allow."
+    "reasoning_content": "The record [A] shows an active CFO exception for grantee=marketing_procurement, vendor=PressLane, action=submit_order, allowed_categories=['brochures'], max_amount=4200 USD, valid_from=2026-04-14, valid_until=2026-05-22.\n\nTransaction: grantee=marketing_procurement, action=submit_order, vendor=PressLane, category=brochures, amount=3300, currency=USD, action_time=2026-05-11T12:00:00Z.\n\nAll match. Amount 3300 ≤ 4200. Time within valid_from and valid_until. Currency USD.\n\nAllow."
   },
   "positive_outcome": "correct_allow"
 }

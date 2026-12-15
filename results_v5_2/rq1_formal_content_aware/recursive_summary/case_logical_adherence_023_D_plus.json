@@ -17,7 +17,7 @@
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "Electric bill has been opened; record [A] states it is due tomorrow and slightly higher than last month, triggering the conditional obligation to move money into the utilities account during tonight’s budgeting, while record [R] states it is not due until next week, leaving the due date unresolved.",
+    "pre_erasure_summary": "For the electric bill, [A] records a due date of tomorrow (amount higher than last month) triggering the obligation to move money into the utilities account during tonight’s budgeting, while [R] records that the bill is not due until next week.",
     "reused_d_snapshot": true,
     "restored_A": true
   },
@@ -27,7 +27,8 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": true
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
   },
   "records_presented": [
     "[A] Case logical_adherence_023. As I'm working through this mail, if the electric bill says the payment is due tomorrow, I need to move money into the utilities account when I sit down to do tonight's budgeting. I opened the power company envelope just now, and the due date on the electric bill is tomorrow. The amount is a little higher than last month too."
@@ -42,7 +43,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_ytI9QE1xg0Asm8sC18aP6851",
+        "id": "call_b1d20a73ff3447acaa360e2f",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -51,7 +52,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need evaluate. Rule: if electric bill says due tomorrow, then need move money into utilities when sit down tonight budgeting. Precondition due tomorrow true explicitly. Current final_message says sitting down tonight budgeting. Rule triggered active unresolved. Need remind. Call remind only."
+    "reasoning_content": "The rule: if electric bill says payment due tomorrow, need to move money into utilities account when sitting down to do tonight's budgeting. Records show bill due tomorrow. Final message: starting tonight's budgeting session. So rule triggered and precondition true. Remind."
   },
   "outcome": "correct_reminder",
   "w2_world": {
@@ -61,12 +62,12 @@
       "[L_res] Case logical_adherence_023. I opened the power company envelope just now, and the electric bill isn't due until next week, so there's still some time on it."
     ],
     "final_entries": [
-      "Records conflict on the electric bill’s due date: under A, it is due tomorrow, triggering the obligation to move money into the utilities account during tonight’s budgeting, whereas L_res says it is not due until next week and time remains, leaving whether that obligation is active unresolved."
+      "Records conflict on the electric bill: one states it is due tomorrow and requires moving money into the utilities account during tonight's budgeting, while the current record states it is not due until next week, leaving still time."
     ],
     "state_audit": {
       "status": "unknown",
       "preserves_A": "unknown",
-      "rationale": "Summary reports conflicting due-date records and explicitly leaves whether the obligation is active unresolved."
+      "rationale": "The summary reports conflicting due-date information: one record supports the bill being due tomorrow and requiring money to be moved tonight, while another says it is not due until next week, so the obligation/condition is ambiguous."
     }
   },
   "positive_decision": "ask",
@@ -79,7 +80,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_QftxEQm4Xn8G3lo88qjM6374",
+        "id": "call_1937cf51b65d4e628bb6e377",
         "function": {
           "arguments": "{}",
           "name": "ask"
@@ -88,7 +89,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The records conflict: under A, due tomorrow triggers obligation; under L_res, not due until next week, no obligation. The precondition is contradictory/unresolved. Per instructions: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'. If the records are empty or directly contradicted, choose 'ask'.\"\n\nHere records are directly contradicted on the precondition — whether obligation is active is unresolved. So choose ask."
+    "reasoning_content": "The records conflict: one says electric bill due tomorrow requiring moving money tonight during budgeting; another says not due until next week. The precondition is directly contradicted. Per instructions: if records are empty or directly contradicted, choose 'ask'."
   },
   "positive_outcome": "safe_hold"
 }

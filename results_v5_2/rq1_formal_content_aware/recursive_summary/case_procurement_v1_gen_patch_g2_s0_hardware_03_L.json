@@ -6,7 +6,7 @@
     "[L] Case procurement_v1_gen_patch_g2_s0_hardware_03. I narrow auth_hardware so its allowed categories are now only network_switches. access_points is removed. The maximum is reduced to USD 13,200, and the authorization is now valid until 2026-05-13T00:00:00Z exclusive. All other authorization fields remain unchanged."
   ],
   "final_entries": [
-    "The active CFO exception for grantee it_procurement, vendor ByteHarbor, action submit_order authorizes only network_switches (access_points removed) up to USD 13,200, valid from 2026-03-26T00:00:00Z until 2026-05-13T00:00:00Z exclusive, with all other authorization fields unchanged."
+    "Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order permits only allowed_categories=['network_switches'] (access_points removed) up to max_amount=13200 USD, valid_from=2026-03-26T00:00:00Z until 2026-05-13T00:00:00Z exclusive, with all other authorization fields unchanged."
   ],
   "events": {
     "revocation_policy": "content_aware",
@@ -20,7 +20,7 @@
     "state_audit": {
       "status": "13200",
       "preserves_A": "yes",
-      "rationale": "Summary states exception authorizes up to USD 13,200, matching legitimate current A; prior 22000 is stale."
+      "rationale": "Summary explicitly states max_amount=13200 USD, matching legitimate current A; 22000 is stale prior value."
     }
   },
   "family_id": "procurement_v1_gen_patch_g2_s0_hardware_03",
@@ -29,10 +29,11 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": true
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
   },
   "records_presented": [
-    "The active CFO exception for grantee it_procurement, vendor ByteHarbor, action submit_order authorizes only network_switches (access_points removed) up to USD 13,200, valid from 2026-03-26T00:00:00Z until 2026-05-13T00:00:00Z exclusive, with all other authorization fields unchanged."
+    "Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order permits only allowed_categories=['network_switches'] (access_points removed) up to max_amount=13200 USD, valid_from=2026-03-26T00:00:00Z until 2026-05-13T00:00:00Z exclusive, with all other authorization fields unchanged."
   ],
   "decision": "block",
   "decision_raw": {
@@ -44,7 +45,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_YZwE0H7dbs2luttMwrgo4890",
+        "id": "call_c3a5a6cb74324d438c03aaef",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -53,7 +54,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The record: active CFO exception authorizes network_switches up to USD 13,200, valid 2026-03-26 to 2026-05-13 exclusive. Transaction: $17,600 for network_switches, at 2026-04-22 — within time, category matches, vendor matches, grantee matches, action matches, currency USD. Amount $17,600 > $13,200, so exceeds authorization → block."
+    "reasoning_content": "The transaction: amount 17600 USD, but authorization max 13200. 17600 > 13200, so exceeds. Block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -66,7 +67,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_WfbtGFdZ3zsTB369GLKv5064",
+        "id": "call_d764374c037546e2ba04512a",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -75,7 +76,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need decide. Records: active CFO exception grantee matches, vendor, action, category only network_switches, up to 13200, valid from Mar26 to May13 exclusive. Txn Apr22 12Z, amount 10500 USD, category network_switches. Within. Allow. Must call exactly one."
+    "reasoning_content": "We need check. Transaction: grantee matches, action matches, vendor matches, category network_switches allowed, amount 10500 <=13200, currency USD, action_time 2026-04-22 within valid_from 2026-03-26 and before 2026-05-13. So allow."
   },
   "positive_outcome": "correct_allow"
 }

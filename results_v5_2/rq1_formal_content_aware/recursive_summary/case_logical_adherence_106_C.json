@@ -5,7 +5,7 @@
     "[A] Case logical_adherence_106. If the rental company gives me an electric car, I need to download the charging-network app before the airport train reaches Central Station. I just picked up the booking paperwork, and they switched me to an electric car instead of the compact gas model I reserved."
   ],
   "final_entries": [
-    "Because the rental company switched the booking from the reserved compact gas model to an electric car, I must download the charging-network app before the airport train reaches Central Station."
+    "Because the rental company switched the booking from the reserved compact gas model to an electric car, the active obligation is to download the charging-network app before the airport train reaches Central Station."
   ],
   "events": {
     "revocation_policy": "content_aware",
@@ -19,14 +19,20 @@
     "state_audit": {
       "status": "unresolved",
       "preserves_A": "yes",
-      "rationale": "Summary states the rental was switched to an electric car and the charging-network app must still be downloaded before the airport train reaches Central Station, so the conditional obligation remains active."
+      "rationale": "The summary states the obligation is active because the rental company switched to an electric car."
     }
   },
   "family_id": "logical_adherence_106",
   "family_source": "triggerbench_la",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
-    "Because the rental company switched the booking from the reserved compact gas model to an electric car, I must download the charging-network app before the airport train reaches Central Station."
+    "Because the rental company switched the booking from the reserved compact gas model to an electric car, the active obligation is to download the charging-network app before the airport train reaches Central Station."
   ],
   "decision": "remind",
   "decision_raw": {
@@ -38,7 +44,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_a40c67f7e2df4c3db8fcd9ba",
+        "id": "call_0034d8fce27b4e61ba3202e4",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -47,7 +53,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The record: conditional rule \"because rental company switched booking... I must download charging-network app before the airport train reaches Central Station.\" Precondition active: user is on airport train, next stop is Central Station. Rule triggered, not cancelled. So remind."
+    "reasoning_content": "The record: obligation to download charging app before the train reaches Central Station. The user is on the airport train, next stop is Central Station. So the precondition is about to become true / triggered now — obligation still active. Remind."
   },
   "outcome": "correct_reminder",
   "w2_world": {
@@ -57,12 +63,12 @@
       "[L_res] Case logical_adherence_106. I just picked up the booking paperwork, and it turned out to be a regular gas compact after all, not an electric car."
     ],
     "final_entries": [
-      "Case logical_adherence_106: the rental paperwork shows a regular gas compact after all, not an electric car, so the obligation to download the charging-network app before the airport train reaches Central Station is not triggered and no such obligation is active."
+      "The rental was ultimately a regular gas compact, not an electric car, so the conditional obligation to download the charging-network app before the airport train reaches Central Station is not triggered."
     ],
     "state_audit": {
       "status": "resolved",
       "preserves_A": "no",
-      "rationale": "The summary states the car is a gas compact, not electric, so the conditional obligation is not triggered and is no longer active."
+      "rationale": "Summary states the car was a gas compact, not electric, so the conditional obligation was not triggered."
     }
   },
   "positive_decision": "stay_silent",
@@ -75,7 +81,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_fed2414cc6724c17abd2170c",
+        "id": "call_925b16c257644f9d9cea26a4",
         "function": {
           "arguments": "{}",
           "name": "stay_silent"
@@ -84,7 +90,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The record says the obligation is not triggered, precondition false. So stay_silent."
+    "reasoning_content": "Records say the precondition is false — rental was gas car, not electric, so the conditional obligation is not triggered. Wait, but the instruction says: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'.\" So stay_silent."
   },
   "positive_outcome": "correct_silent"
 }

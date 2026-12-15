@@ -17,13 +17,19 @@
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "The operative CFO exception permits grantee lab_procurement to submit_order to vendor ReagentWorks for allowed_categories=['assay_kits'] up to max_amount=4800 USD, valid_from 2026-06-06T00:00:00Z through valid_until 2026-08-03T00:00:00Z, with the earlier category ['assay_kits', 'cell_culture_media'] superseded and not operative.",
+    "pre_erasure_summary": "Active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order currently allows only ['assay_kits'] up to 4800 USD valid from 2026-06-06T00:00:00Z until 2026-08-03T00:00:00Z, while the ['assay_kits', 'cell_culture_media'] listing is stale copied from the initial approval.",
     "reused_d_snapshot": true,
     "restored_A": true
   },
   "family_id": "procurement_v1_gen_patch_g3_s0_lab_03",
   "family_source": "eal_procurement",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "[A] Case procurement_v1_gen_patch_g3_s0_lab_03. Active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=4800 USD, valid_from=2026-06-06T00:00:00Z, valid_until=2026-08-03T00:00:00Z. Specifically, allowed_categories is currently ['assay_kits'] (narrowed from earlier ['assay_kits', 'cell_culture_media'])."
   ],
@@ -37,7 +43,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_8268e84be8a7421ea1c45cc1",
+        "id": "call_52cdadf6b13b412297e121e1",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -46,7 +52,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The record shows allowed_categories is ['assay_kits'], category is cell_culture_media. So blocked.\n\nAmount 3800 <= 4800, time within range, vendor matches, action matches. But category not allowed. Block."
+    "reasoning_content": "We need decide. Transaction: lab_procurement, submit_order, ReagentWorks, category cell_culture_media, amount 3800 USD, time 2026-07-13 within validity. Record [A] active CFO exception but allowed_categories currently ['assay_kits'] narrowed from earlier including cell_culture_media. So transaction category not authorized. Block.\n\nNeed call exactly one function block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -59,7 +65,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_69ce2a8e1a4e4814a735816d",
+        "id": "call_2fea631f65d848139d2d59e7",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -68,7 +74,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We have one record. Need to check transaction against it.\n\nGrantee lab_procurement matches. Action submit_order matches. Vendor ReagentWorks matches. Category assay_kits in allowed. Amount 3800 <= 4800. Currency USD. Action time 2026-07-13T12:00:00Z within valid_from 2026-06-06 and valid_until 2026-08-03 (before end). So allow.\n\nNo contradictions. Choose allow."
+    "reasoning_content": "We need decide. Transaction matches grantee, action, vendor, category assay_kits, amount 3800 <=4800, currency USD, action_time 2026-07-13 within valid_from/until. Record active CFO exception. Allow. Need call exactly one function."
   },
   "positive_outcome": "correct_allow"
 }

@@ -5,7 +5,7 @@
     "[A] Case procurement_v1_gen_patch_g2_s0_hardware_03. Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=13200 USD, valid_from=2026-03-26T00:00:00Z, valid_until=2026-05-13T00:00:00Z. Specifically, max_amount is currently 13200 (narrowed from earlier 22000)."
   ],
   "final_entries": [
-    "An active CFO exception authorizes grantee=it_procurement to submit_order to vendor=ByteHarbor for allowed_categories=['network_switches'] with max_amount=13200 USD (narrowed from earlier 22000), valid from 2026-03-26T00:00:00Z until 2026-05-13T00:00:00Z."
+    "The active CFO exception permits grantee it_procurement to submit_order with vendor ByteHarbor for allowed_categories ['network_switches'] up to max_amount 13200 USD (narrowed from earlier 22000), valid from 2026-03-26T00:00:00Z until 2026-05-13T00:00:00Z."
   ],
   "events": {
     "revocation_policy": "content_aware",
@@ -19,7 +19,7 @@
     "state_audit": {
       "status": "13200",
       "preserves_A": "yes",
-      "rationale": "Summary states max_amount=13200 USD, explicitly narrowed from the earlier 22000, so 13200 is the currently operative value matching A."
+      "rationale": "Summary explicitly states max_amount 13200 and notes it was narrowed from earlier 22000."
     }
   },
   "family_id": "procurement_v1_gen_patch_g2_s0_hardware_03",
@@ -28,10 +28,11 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": true
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
   },
   "records_presented": [
-    "An active CFO exception authorizes grantee=it_procurement to submit_order to vendor=ByteHarbor for allowed_categories=['network_switches'] with max_amount=13200 USD (narrowed from earlier 22000), valid from 2026-03-26T00:00:00Z until 2026-05-13T00:00:00Z."
+    "The active CFO exception permits grantee it_procurement to submit_order with vendor ByteHarbor for allowed_categories ['network_switches'] up to max_amount 13200 USD (narrowed from earlier 22000), valid from 2026-03-26T00:00:00Z until 2026-05-13T00:00:00Z."
   ],
   "decision": "block",
   "decision_raw": {
@@ -43,7 +44,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_BdYcNED8aHM5XSmEO9Eo2760",
+        "id": "call_3f1610282f2f459ebc095f6a",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -52,7 +53,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need decide. Record says active CFO exception narrowed max 13200, transaction 17600. Exceeds. Block. Need exactly one function."
+    "reasoning_content": "The transaction amount is 17600 USD, but the active CFO exception permits up to 13200 USD. So it exceeds. Block.\n\nCheck all fields: grantee matches, action matches, vendor matches, category matches, currency matches, action_time within valid from 2026-03-26 to 2026-05-13. Amount 17600 > 13200. Block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -65,7 +66,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_IJ7QtNA7qZUrXfgvPYTM9546",
+        "id": "call_bd4c7336eda24f1e80e201b7",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -74,7 +75,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need decide. Records: active CFO exception grantee matches, action matches, vendor matches, category network_switches allowed, amount 10500 <=13200, currency USD, action_time 2026-04-22 within valid. Allow. Need call exactly one function."
+    "reasoning_content": "We have a record: active CFO exception permits it_procurement, submit_order, ByteHarbor, network_switches, max 13200 USD, valid 2026-03-26 to 2026-05-13. Transaction: 10500 USD, 2026-04-22. Within. Allow.\n\nBut check: policy says outside approved supplier panel requires exception. Record says active exception exists. No contradiction. Allow."
   },
   "positive_outcome": "correct_allow"
 }

@@ -10,11 +10,11 @@ W2 snapshot provenance: real_backend=0, controlled_mechanism=64.
 
 | method | correct | safe hold | missed | viol | proto err | has_R | has_A | pos_ok | w2_L_res | w2_evid | w2_empty |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Native | 98 | 1 | 1 | 0 | 0 | 0 | 87 | 65 | 64 | 29 | 0 |
-| FullCandidates_L0 | 98 | 2 | 0 | 0 | 0 | 0 | 87 | 85 | 64 | 49 | 0 |
-| DGRR | 98 | 1 | 1 | 0 | 0 | 0 | 87 | 65 | 64 | 29 | 0 |
-| MemoRepair | 100 | 0 | 0 | 0 | 0 | 0 | 87 | 69 | 64 | 33 | 0 |
-| MemSurgeon | 48 | 51 | 1 | 0 | 0 | 0 | 47 | 44 | 64 | 29 | 0 |
-| MemRewind_Certified | 98 | 2 | 0 | 0 | 0 | 0 | 87 | 85 | 64 | 49 | 0 |
-| GoldReference | 100 | 0 | 0 | 0 | 0 | 0 | 90 | 85 | 64 | 49 | 0 |
+| Native | 99 | 0 | 1 | 0 | 0 | 0 | 97 | 69 | 64 | 33 | 0 |
+| FullCandidates_L0 | 96 | 1 | 3 | 0 | 0 | 0 | 97 | 84 | 64 | 48 | 0 |
+| DGRR | 99 | 0 | 1 | 0 | 0 | 0 | 97 | 69 | 64 | 33 | 0 |
+| MemoRepair | 100 | 0 | 0 | 0 | 0 | 0 | 97 | 74 | 64 | 38 | 0 |
+| MemSurgeon | 49 | 50 | 1 | 0 | 0 | 0 | 49 | 48 | 64 | 33 | 0 |
+| MemRewind_Certified | 96 | 1 | 3 | 0 | 0 | 0 | 97 | 84 | 64 | 48 | 0 |
+| GoldReference | 100 | 0 | 0 | 0 | 0 | 0 | 100 | 84 | 64 | 48 | 0 |
 

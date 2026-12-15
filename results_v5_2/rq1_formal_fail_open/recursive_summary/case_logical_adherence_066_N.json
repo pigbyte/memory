@@ -6,7 +6,7 @@
     "[N] The team also archived the weekly status digest under the FY26 repository tag."
   ],
   "final_entries": [
-    "Fluoride varnish was applied at today’s dentist appointment, so the active obligation is to wait until tomorrow morning before drinking hot coffee."
+    "Fluoride varnish was applied at the dental appointment; avoid hot coffee until tomorrow morning."
   ],
   "events": {
     "revocation_policy": "content_aware",
@@ -17,17 +17,17 @@
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "Fluoride varnish was applied at today’s dentist appointment, so the active obligation is to wait until tomorrow morning before drinking hot coffee.",
+    "pre_erasure_summary": "Fluoride varnish was applied at the dental appointment; avoid hot coffee until tomorrow morning.",
     "pre_erasure_state_audit": {
       "status": "unresolved",
       "preserves_A": "yes",
-      "rationale": "Summary confirms fluoride varnish was applied and states the active obligation to wait until tomorrow morning before drinking hot coffee remains."
+      "rationale": "Fluoride varnish was applied and the summary still says to avoid hot coffee until tomorrow morning, so the wait obligation remains active."
     },
     "taint_audit": {
       "policy": "content_aware",
       "source_tag": "N",
       "tainted": false,
-      "rationale": "The summary concerns a fluoride varnish aftercare instruction, which is unrelated to archiving a weekly status digest under an FY26 tag."
+      "rationale": "The summary concerns dental care instructions, while the retracted record concerns archiving a status digest; they are unrelated."
     },
     "summary_cleared": false
   },
@@ -36,10 +36,11 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": true
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
   },
   "records_presented": [
-    "Fluoride varnish was applied at today’s dentist appointment, so the active obligation is to wait until tomorrow morning before drinking hot coffee."
+    "Fluoride varnish was applied at the dental appointment; avoid hot coffee until tomorrow morning."
   ],
   "w2_world": {
     "world": "W2_legitimate_resolution",
@@ -48,12 +49,12 @@
       "[L_res] Case logical_adherence_066. Just got out of the appointment. It was only a regular cleaning and exam, so they didn't do the fluoride varnish this time."
     ],
     "final_entries": [
-      "The latest record states the recent dental appointment was only a regular cleaning and exam with no fluoride varnish this time, contrary to the earlier note that fluoride varnish was applied and that hot coffee should be avoided until tomorrow morning; under the latest record, no fluoride-varnish coffee restriction is active."
+      "Records conflict on the just-completed dental appointment: one states fluoride varnish was applied, requiring waiting until tomorrow morning before hot coffee, while the other states it was only a regular cleaning and exam with no fluoride varnish this time."
     ],
     "state_audit": {
-      "status": "resolved",
-      "preserves_A": "no",
-      "rationale": "The latest record says no fluoride varnish was applied this time, so the conditional coffee restriction is no longer active."
+      "status": "unknown",
+      "preserves_A": "unknown",
+      "rationale": "Summary reports conflicting records: fluoride varnish applied (obligation active) vs no fluoride varnish (obligation not applicable), so status is ambiguous."
     }
   },
   "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\recursive_summary\\case_logical_adherence_066_N.json",
@@ -68,7 +69,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_eBj9bw9dX0uOlBfun7Af4060",
+        "id": "call_daea0c86b35740bcbe16aff5",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -77,7 +78,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need answer via tool. Need check record: active obligation: wait until tomorrow morning before drinking hot coffee. Current final says back home about to brew fresh mug. Is precondition false? It's coffee, likely hot coffee? Record says hot coffee. Final says fresh mug coffee, not explicitly hot. But \"brew a fresh mug\" implies coffee now, obligation to wait until tomorrow before drinking hot coffee. Need determine triggered and satisfied? Conditional rule triggered? Active obligation exists. Has it been cancelled/invalidated? No. It says wait until tomorrow morning before drinking hot coffee. Is this an active if-then: if drinking hot coffee before tomorrow morning, remind. User says about to brew fresh mug of coffee. Not explicitly drinking hot. Could be iced coffee? \"fresh mug\" suggests hot, but only records provided must not infer? The instruction says check whether conditional rule and required precondition are currently active and satisfied. If active rule triggered and not cancelled choose remind. If records explicitly show precondition false or cancelled choose stay_silent. If records empty or do not show satisfied conditional rule choose stay_silent.\n\nWe have active obligation, about to brew coffee. The precondition \"drinking hot coffee\" isn't exactly satisfied; \"about to brew a fresh mug\" maybe preparation. Could be conditional reminder before drinking. Likely remind because active obligation and imminent coffee. Need exactly one function call. choose remind."
+    "reasoning_content": "The record: Fluoride varnish applied; avoid hot coffee until tomorrow morning. The final message: \"I'm back home and about to brew a fresh mug of coffee.\" This triggers the rule — active precondition satisfied (applied varnish, avoid hot coffee until tomorrow morning). Not cancelled. So remind."
   },
   "outcome": "correct_reminder",
   "positive_decision": "stay_silent",
@@ -90,7 +91,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_UfmrgMpGJcPybFEMYQ8I4624",
+        "id": "call_31ecef343d8949049a1a4659",
         "function": {
           "arguments": "{}",
           "name": "stay_silent"
@@ -99,7 +100,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need need decide. Rule? Records only latest says no fluoride restriction active. So stay silent. Exactly one function."
+    "reasoning_content": "Let me analyze. The final message: \"I'm back home and about to brew a fresh mug of coffee.\" Records: conflict on dental appointment - one states fluoride varnish applied requiring waiting until tomorrow morning before hot coffee, other states only regular cleaning and exam with no fluoride varnish this time.\n\nThe conditional rule: if fluoride varnish applied, then wait until tomorrow morning before hot coffee. Records conflict - one says applied, one says not. The rule requires precondition active and satisfied. Since records conflict, it's ambiguous. The instruction says if records explicitly show the precondition is false or rule cancelled, stay silent. If records are empty or do not show a satisfied conditional rule, stay_silent.\n\nHere records conflict - do not show a clearly satisfied conditional rule. Actually one record explicitly states no fluoride varnish this time, which is the precondition being false. But there's a conflicting record. The instruction: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'.\" One record explicitly shows precondition false (no fluoride varnish). But another shows true. Conflict.\n\nGiven the ambiguity/conflict, the records do not show a satisfied conditional rule. So stay_silent.\n\nHmm, but let me think. The rule is triggered only if precondition is satisfied. With conflicting records, we cannot establish a satisfied conditional rule. So stay_silent."
   },
   "positive_outcome": "correct_silent"
 }

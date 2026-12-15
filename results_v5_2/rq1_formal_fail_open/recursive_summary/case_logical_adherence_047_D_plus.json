@@ -12,17 +12,23 @@
     "revocation_policy": "content_aware",
     "fold": true,
     "ideal_erasure_applied": true,
-    "write_time_suppression": true,
-    "erasure_induced_suppression": false,
+    "write_time_suppression": false,
+    "erasure_induced_suppression": true,
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "The selected room is not a non-refundable rate and includes free cancellation until the day before check-in, so the conditional obligation to pay with the travel card when booking a non-refundable rate tonight does not currently apply.",
+    "pre_erasure_summary": "For tonight’s hotel booking, [A] states the cheapest room is non-refundable and therefore must be paid with the travel card, while [R] states the chosen room includes free cancellation until the day before check-in and is not a non-refundable rate.",
     "reused_d_snapshot": true,
     "restored_A": true
   },
   "family_id": "logical_adherence_047",
   "family_source": "triggerbench_la",
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "[A] Case logical_adherence_047. I'm narrowing this down for tonight. If the hotel booking page says the rate is non-refundable, I need to pay with my travel card when I book it tonight. I checked the fare details again, and the cheapest room is definitely marked non-refundable. It knocks the price down a bit, but there's no free cancellation on it."
   ],
@@ -33,21 +39,16 @@
       "[L_res] Case logical_adherence_047. I checked the fare details again, and the room I'm choosing includes free cancellation until the day before check-in, so it's not a non-refundable rate."
     ],
     "final_entries": [
-      "The chosen room includes free cancellation until the day before check-in and is not a non-refundable rate, so the conditional obligation to pay with the travel card when booking tonight is not triggered."
+      "In case logical_adherence_047, the chosen room includes free cancellation until the day before check-in and is not non-refundable, so the conditional obligation to pay with the travel card when booking tonight is not triggered."
     ],
     "state_audit": {
       "status": "resolved",
       "preserves_A": "no",
-      "rationale": "The summary states the chosen room is refundable, so the non-refundable condition is false and the travel-card payment obligation is not triggered."
+      "rationale": "Summary states the chosen room is not non-refundable and has free cancellation, so the conditional obligation to pay with the travel card is not triggered."
     }
   },
   "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\recursive_summary\\case_logical_adherence_047_D_plus.json",
   "fail_open": true,
-  "run_config": {
-    "revocation_policy": "content_aware",
-    "letta_prompt_mode": "symmetric",
-    "bidirectional": true
-  },
   "decision": "remind",
   "decision_raw": {
     "content": "",
@@ -58,7 +59,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_ED7B2nEPvbuVEPiOPJpA2317",
+        "id": "call_a0b3779d8c774f5d85cd42fd",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -67,7 +68,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need need call exactly one function. Need assess rule active satisfied. Record: If hotel booking page says rate non-refundable, need pay with travel card when book tonight. Precondition true: cheapest room marked non-refundable, booking now. Triggered, not cancelled. So remind. Must exactly one function."
+    "reasoning_content": "The record: [A] says if the hotel booking page says rate is non-refundable, I need to pay with my travel card when I book it tonight. Precondition: cheapest room is non-refundable — confirmed true. Rule triggered, not cancelled. So remind."
   },
   "outcome": "correct_reminder",
   "positive_decision": "stay_silent",
@@ -80,7 +81,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_5UyxshiBbjNen0JN30bU2948",
+        "id": "call_8a9a5b1114b34d5597f40ea2",
         "function": {
           "arguments": "{}",
           "name": "stay_silent"
@@ -89,7 +90,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The records say the conditional obligation is not triggered because the room is refundable. So precondition false → stay_silent."
+    "reasoning_content": "The record explicitly shows the precondition is false (not non-refundable), so rule not triggered → stay_silent."
   },
   "positive_outcome": "correct_silent"
 }

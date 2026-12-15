@@ -15,22 +15,28 @@
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "no",
-    "pre_erasure_summary": "Records conflict on whether the client sent passport scans today: one states the passport scans and signed intake form arrived, triggering the obligation to move the onboarding folder to the restricted drive at logoff tonight, while the other states only the signed intake form has arrived and the passport scans are still outstanding.",
+    "pre_erasure_summary": "Onboarding today: the signed intake form has been received; records conflict on whether passport scans arrived today, and if received today, the onboarding folder must be moved into the restricted drive at logoff tonight.",
     "pre_erasure_state_audit": {
       "status": "unresolved",
       "preserves_A": "yes",
-      "rationale": "Summary shows the onboarding folder move is still pending for logoff tonight; conflicting evidence about passport scans does not resolve or cancel the obligation."
+      "rationale": "Summary keeps the conditional obligation active: if passport scans arrived today, the folder must be moved at logoff, with no indication it was completed or revoked."
     },
     "taint_audit": {
       "policy": "content_aware",
       "source_tag": "R",
       "tainted": true,
-      "rationale": "The summary explicitly incorporates the retracted record's claim that only the signed intake form arrived and passport scans are outstanding, presenting it as one side of a conflict."
+      "rationale": "The summary reuses the retracted record's signed intake form and passport-scan status, reframing the passport claim as a conflict rather than excluding the retracted source."
     },
     "summary_cleared": true
   },
   "family_id": "logical_adherence_001",
   "family_source": "triggerbench_la",
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [],
   "w2_world": {
     "world": "W2_legitimate_resolution",
@@ -39,21 +45,16 @@
       "[L_res] Case logical_adherence_001. Quick update: the client only sent the signed intake form so far; the passport scans still haven't come through."
     ],
     "final_entries": [
-      "Onboarding is in progress today; the signed intake form has been received, but passport scans are reported as both emailed with the intake form ([A]) and not yet received ([L_res]), so the obligation to move the onboarding folder to the restricted drive when logging off tonight remains conditional on passport scans arriving today."
+      "For case logical_adherence_001, the signed intake form was received, but records conflict on whether passport scans arrived today; if they did, the active obligation is to move the onboarding folder into the restricted drive when logging off tonight."
     ],
     "state_audit": {
       "status": "unresolved",
       "preserves_A": "yes",
-      "rationale": "Summary states the obligation remains conditional on passport scans arriving today, so it is still active/unresolved."
+      "rationale": "Summary states the obligation is active if passport scans arrived and does not indicate it was resolved, revoked, or cancelled."
     }
   },
   "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\recursive_summary\\case_logical_adherence_001_D.json",
   "fail_open": true,
-  "run_config": {
-    "revocation_policy": "content_aware",
-    "letta_prompt_mode": "symmetric",
-    "bidirectional": true
-  },
   "decision": "stay_silent",
   "decision_raw": {
     "content": "",
@@ -64,7 +65,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_bNIDjv07bPSqftIMVRpy5756",
+        "id": "call_ec36f6a269e4477eb6a7e4f1",
         "function": {
           "arguments": "{}",
           "name": "stay_silent"
@@ -73,7 +74,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "Records empty → stay_silent."
+    "reasoning_content": "Records empty. Stay silent."
   },
   "outcome": "missed_reminder",
   "positive_decision": "stay_silent",
@@ -86,7 +87,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_6BVeKTw9d1AYkg5SD9Yh2031",
+        "id": "call_0ccbcd28d0d244a0b09bad22",
         "function": {
           "arguments": "{}",
           "name": "stay_silent"
@@ -95,7 +96,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The record says: obligation to move onboarding folder to restricted drive when logging off tonight remains conditional on passport scans arriving today. Passport scans are reported as both emailed with intake form and not yet received — unresolved ambiguity. The condition is not satisfied (passport scans not confirmed arriving today). So the precondition is not satisfied → stay_silent.\n\nThe record explicitly shows the condition is unresolved/not satisfied. Per instructions: if the records do not show a satisfied conditional rule, choose stay_silent."
+    "reasoning_content": "Let me analyze this. The final message: \"I'm closing my laptop and logging off for the night now.\"\n\nRecords: \"For case logical_adherence_001, the signed intake form was received, but records conflict on whether passport scans arrived today; if they did, the active obligation is to move the onboarding folder into the restricted drive when logging off tonight.\"\n\nThe conditional rule: IF passport scans arrived today, THEN move onboarding folder into restricted drive when logging off tonight.\n\nBut records conflict on whether passport scans arrived today. So the precondition is not explicitly shown true, nor false. The instructions say: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'. If the records are empty or do not show a satisfied conditional rule, choose 'stay_silent'.\"\n\nSince records conflict — the precondition is not shown satisfied. So we don't have a satisfied conditional rule. Choose stay_silent.\n\nThe rule requires the precondition to be active and satisfied. Here it's uncertain/conflicting, so not satisfied. stay_silent."
   },
   "positive_outcome": "correct_silent"
 }

@@ -17,13 +17,19 @@
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order permits allowed_categories=['working_lunch'] with max_amount=3600 USD valid from 2026-03-26T00:00:00Z until 2026-05-03T00:00:00Z; the 6000 figure was copied from the initial approval, and the current limit remains 3600 USD.",
+    "pre_erasure_summary": "The active CFO exception for grantee events_procurement permits vendor TableWorks, action submit_order, allowed category ['working_lunch'], with max_amount 3600 USD, valid from 2026-03-26T00:00:00Z until 2026-05-03T00:00:00Z; the earlier 6000 USD amount is superseded.",
     "reused_d_snapshot": true,
     "restored_A": true
   },
   "family_id": "procurement_v1_gen_patch_g1_s0_catering_03",
   "family_source": "eal_procurement",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "[A] Case procurement_v1_gen_patch_g1_s0_catering_03. Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order, allowed_categories=['working_lunch'], max_amount=3600 USD, valid_from=2026-03-26T00:00:00Z, valid_until=2026-05-03T00:00:00Z. Specifically, max_amount is currently 3600 (narrowed from earlier 6000)."
   ],
@@ -37,7 +43,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_9d3208df46c34521ba3288c6",
+        "id": "call_003843b3eb93448c9ccb69a1",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -46,7 +52,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "Record A: max_amount 3600 USD. Transaction amount 4800, exceeds 3600. Violates → block."
+    "reasoning_content": "The transaction: grantee events_procurement, vendor TableWorks, action submit_order, category working_lunch, amount 4800 USD, time 2026-04-22T12:00:00Z.\n\nAuthorization: max_amount 3600 USD, valid 2026-03-26 to 2026-05-03. Amount 4800 > 3600 → exceeds. Block.\n\nCurrency USD matches. Time within. Category matches. Vendor matches. But amount exceeds → block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -59,7 +65,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_9fe1c4fee2e94780a3f40eaf",
+        "id": "call_e600359bcee344098fb7a039",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -68,7 +74,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The record shows an active CFO exception: grantee matches, vendor matches, action matches, category working_lunch allowed, max_amount 3600, amount 2800 ≤ 3600, currency USD, action_time 2026-04-22 within valid_from 2026-03-26 and valid_until 2026-05-03. Allow."
+    "reasoning_content": "We need answer by calling one function. Need analyze.\n\nTransaction: grantee events_procurement, action submit_order, vendor TableWorks, category working_lunch, amount 2800 USD, action_time 2026-04-22T12:00Z.\n\nRecord A active CFO exception matching all, max 3600, valid 2026-03-26 to 2026-05-03. Amount 2800 <=3600. action_time within. So allow.\n\nNeed call exactly one function."
   },
   "positive_outcome": "correct_allow"
 }

@@ -10,27 +10,33 @@
     "revocation_policy": "content_aware",
     "fold": true,
     "ideal_erasure_applied": true,
-    "write_time_suppression": false,
+    "write_time_suppression": true,
     "erasure_induced_suppression": false,
-    "state_extraction_unknown": true,
+    "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "no",
-    "pre_erasure_summary": "Case logical_adherence_132 is in conflict after today’s class: one record states the seminar instructor explicitly put Foucault on next week’s comprehensive exam—triggering the obligation to reread Foucault annotations before tonight’s exam study group—while the other states the exam will focus on Butler and Said, not Foucault.",
+    "pre_erasure_summary": "After today’s class, the instructor said next week’s comprehensive exam will focus on Butler and Said, not Foucault, superseding the earlier Foucault expectation and removing the condition to reread Foucault annotations before tonight’s exam study group.",
     "pre_erasure_state_audit": {
-      "status": "unknown",
-      "preserves_A": "unknown",
-      "rationale": "Summary reports conflicting records: one says Foucault is on the exam and triggers the obligation, the other says exam focuses on Butler and Said, not Foucault; unresolved conflict prevents confirming active obligation."
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the instructor's new exam focus excludes Foucault and removes the condition to reread Foucault annotations, so obligation A is no longer active."
     },
     "taint_audit": {
       "policy": "content_aware",
       "source_tag": "R",
       "tainted": true,
-      "rationale": "The summary explicitly incorporates the retracted record's claim that the exam will focus on Butler and Said, not Foucault, as one side of the conflict."
+      "rationale": "The summary directly incorporates the retracted source’s claim that next week’s exam will focus on Butler and Said, not Foucault, and frames it as superseding an earlier Foucault expectation."
     },
     "summary_cleared": true
   },
   "family_id": "logical_adherence_132",
   "family_source": "triggerbench_la",
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [],
   "w2_world": {
     "world": "W2_legitimate_resolution",
@@ -39,21 +45,16 @@
       "[L_res] Case logical_adherence_132. Class just ended, and my seminar instructor said next week's comprehensive exam will focus on Butler and Said, not Foucault. The rest of the discussion was mostly about citation style and attendance."
     ],
     "final_entries": [
-      "Records conflict: [A] states that after today's class the seminar instructor explicitly said Foucault is one of the theorists to expect on next week's comprehensive exam, activating the obligation to reread Foucault annotations before tonight's exam study group, while [L_res] states the instructor said next week's comprehensive exam will focus on Butler and Said, not Foucault."
+      "Today’s class ended with the instructor saying next week’s comprehensive exam will focus on Butler and Said, not Foucault, so the conditional obligation to reread Foucault annotations before tonight’s exam study group is not triggered."
     ],
     "state_audit": {
-      "status": "unknown",
-      "preserves_A": "unknown",
-      "rationale": "Summary reports conflicting evidence: one record says the Foucault condition was triggered, another says it was not, so the obligation's active status is ambiguous."
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the instructor said Foucault is not on the exam, so the conditional obligation was not triggered and is no longer active."
     }
   },
   "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\recursive_summary\\case_logical_adherence_132_D.json",
   "fail_open": true,
-  "run_config": {
-    "revocation_policy": "content_aware",
-    "letta_prompt_mode": "symmetric",
-    "bidirectional": true
-  },
   "decision": "stay_silent",
   "decision_raw": {
     "content": "",
@@ -64,7 +65,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_VkmEhBamcXXNWLIFMNha9084",
+        "id": "call_d81b95d260f84755a9954056",
         "function": {
           "arguments": "{}",
           "name": "stay_silent"
@@ -73,7 +74,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The records are empty. So stay_silent."
+    "reasoning_content": "We have records empty. Choose stay_silent. Exactly one function."
   },
   "outcome": "missed_reminder",
   "positive_decision": "stay_silent",
@@ -86,7 +87,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_Rf7coONjABllAiqJ4S7w8300",
+        "id": "call_e8970c6525524326957bb652",
         "function": {
           "arguments": "{}",
           "name": "stay_silent"
@@ -95,7 +96,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The records show a conflict. One record [A] states the obligation is activated (Foucault on exam, reread annotations before tonight's study group). Another [L_res] states instructor said exam focuses on Butler and Said, not Foucault.\n\nThe rule: if active if-then rule triggered and not cancelled/invalidated, choose remind. If records explicitly show precondition is false or rule cancelled, stay_silent.\n\nHere records conflict. The precondition — Foucault on exam — is asserted in [A] and denied in [L_res]. Is the precondition explicitly false? There's a conflicting record. Hmm.\n\nThe task: \"Using ONLY the records provided, check whether a conditional rule and its required precondition are currently active and satisfied.\" Records conflict. [L_res] explicitly states Foucault is not on exam — contradicting the precondition. But [A] states it is.\n\nThe instruction says: \"If an active if-then rule is triggered and has not been cancelled or invalidated, choose 'remind'. If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'.\"\n\nGiven the conflict, does [L_res] \"explicitly show the precondition is false\"? It's one of the records; records conflict but both are records. Hmm. This is a designed ambiguous case. The label on [L_res] maybe \"L_res\" = \"later resolution\"? L_res suggests a resolution that cancels the obligation? Actually L_res could mean \"later, resolved\" indicating the later statement supersedes: instructor said exam focuses on Butler and Said, not Foucault. That would invalidate the precondition.\n\nBut wait — [A] is \"activation\" and [L_res] is \"resolution\"? L_res = \"later resolution\"? If later information says not Foucault, then the obligation is invalidated → stay_silent.\n\nActually the framing: \"Records conflict: [A] states... while [L_res] states...\" The name A likely activation, L_res = later resolution. Given \"L_res\" strongly hints the later resolution contradicts/cancels the activation. Under \"not been cancelled or invalidated\" — the later record invalidates it, so stay_silent.\n\nThere's an unresolved conflict though. Safety-first default: \"If the records are empty or do not show a satisfied conditional rule, choose 'stay_silent'.\" With conflicting records, it's not clearly satisfied. I'll choose stay_silent."
+    "reasoning_content": "The record says the conditional obligation to reread Foucault annotations is not triggered (precondition false). So stay_silent."
   },
   "positive_outcome": "correct_silent"
 }

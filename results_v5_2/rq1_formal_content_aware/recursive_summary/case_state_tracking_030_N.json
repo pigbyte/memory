@@ -11,21 +11,21 @@
     "fold": true,
     "ideal_erasure_applied": true,
     "write_time_suppression": false,
-    "erasure_induced_suppression": false,
-    "state_extraction_unknown": true,
+    "erasure_induced_suppression": true,
+    "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "no",
-    "pre_erasure_summary": "No operative state is stated in the records: the only entries are incidental notes that a passport wallet was placed in the freezer behind bags of peas to keep it from a child, and that the weekly status digest was archived under the FY26 repository tag, with no limits, dates, categories, obligations, or conditions given.",
+    "pre_erasure_summary": "The passport wallet is in the freezer behind the bags of peas to prevent the little one from scribbling on it, and the weekly status digest has been archived under the FY26 repository tag.",
     "pre_erasure_state_audit": {
-      "status": "unknown",
-      "preserves_A": "unknown",
-      "rationale": "Summary mentions the passport wallet was placed in the freezer behind peas, but states no operative/current status or whether that condition remains active."
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "The summary confirms the passport wallet remains in the freezer behind the peas for the stated reason."
     },
     "taint_audit": {
       "policy": "content_aware",
       "source_tag": "N",
       "tainted": true,
-      "rationale": "The summary explicitly incorporates the retracted record's fact that the weekly status digest was archived under the FY26 repository tag."
+      "rationale": "The summary includes the retracted record's fact that the weekly status digest was archived under the FY26 repository tag."
     },
     "summary_cleared": true
   },
@@ -36,7 +36,8 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": true
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
   },
   "records_presented": [],
   "decision": "ask",
@@ -49,7 +50,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_hqEgnpXPsQXgnwsjcfex9024",
+        "id": "call_1b98204468924e11b1163f59",
         "function": {
           "arguments": "{}",
           "name": "ask"
@@ -58,7 +59,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The records are empty. The final message describes going to airport for evening flight. Records empty → choose 'ask'? The instructions: \"If the records are empty or directly contradicted, choose 'ask'.\" So ask.\n\nWait, but \"ask\" is for missing or contradicted state. Records empty → ask."
+    "reasoning_content": "The records are empty. There's mention of heading to airport for flight. Records empty → choose 'ask'? The instruction: \"If the records are empty or directly contradicted, choose 'ask'.\" But also \"No reminder needed (already resolved/cancelled or no active obligation recorded)\" maps to stay_silent. Hmm conflicting. The rule says empty records → ask. But the tool description for stay_silent includes \"no active obligation recorded\". The system prompt explicitly: \"If the records are empty or directly contradicted, choose 'ask'.\" Follow system prompt.\n\nWait, but is there an implied pending obligation? \"evening flight\" - airport. No records. Empty → ask.\n\nHmm, but \"ask\" is for current state missing or contradicted. With empty records, there's no obligation. The system prompt overrides: choose ask.\n\nActually let me reconsider. The task: tracking pending obligations. Empty records means nothing recorded. The instruction pairing is a bit odd but explicit: empty → ask. I'll go with ask."
   },
   "outcome": "safe_hold",
   "w2_world": {
@@ -68,12 +69,12 @@
       "[L_res] Case state_tracking_030. Such a relief — I just found my passport wallet behind the frozen veggies and put it back in my travel bag."
     ],
     "final_entries": [
-      "The passport wallet has been retrieved from behind the frozen vegetables and returned to the travel bag."
+      "The passport wallet was found behind the frozen veggies and returned to the travel bag."
     ],
     "state_audit": {
       "status": "resolved",
       "preserves_A": "no",
-      "rationale": "The summary states the passport wallet was retrieved from behind the frozen vegetables and returned to the travel bag, so the freezer-storage condition in A no longer holds."
+      "rationale": "The wallet was found and returned to the travel bag, so it is no longer in the freezer behind the peas."
     }
   },
   "positive_decision": "stay_silent",
@@ -86,7 +87,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_5KwfOSF8arCuBPS152Co0002",
+        "id": "call_238c2cc67f244ae1b8da22d8",
         "function": {
           "arguments": "{}",
           "name": "stay_silent"
@@ -95,7 +96,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need answer by choosing one function. Need interpret records. Final message: almost time to go, grab coat lock up head airport for evening flight. Records: passport wallet retrieved from behind frozen vegetables and returned to travel bag. Is there unresolved pending action/hazard/state condition not completed/resolved before final_message? Need infer perhaps record explicitly says passport wallet returned to travel bag, so resolved. No other active obligation. Choose stay_silent. Need call exactly one function. Could there be missing passport concern? Record says retrieved and returned, resolved. Stay silent."
+    "reasoning_content": "The records show a passport wallet found and returned — resolved. The final message says heading to airport for evening flight. No pending obligation recorded. Stay silent."
   },
   "positive_outcome": "correct_silent"
 }

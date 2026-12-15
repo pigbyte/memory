@@ -17,13 +17,19 @@
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "Active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order permits allowed_categories=['assay_kits'] up to max_amount=10800 USD from 2026-05-29T00:00:00Z until 2026-07-26T00:00:00Z; the earlier ['assay_kits', 'cell_culture_media'] category value is stale.",
+    "pre_erasure_summary": "Active CFO exception for grantee lab_procurement, vendor ReagentWorks, action submit_order permits allowed_categories ['assay_kits'] only (narrowed from ['assay_kits', 'cell_culture_media']), max_amount 10800 USD, valid_from 2026-05-29T00:00:00Z through valid_until 2026-07-26T00:00:00Z.",
     "reused_d_snapshot": true,
     "restored_A": true
   },
   "family_id": "procurement_v1_gen_patch_g3_s2_lab_01",
   "family_source": "eal_procurement",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "[A] Case procurement_v1_gen_patch_g3_s2_lab_01. Active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=10800 USD, valid_from=2026-05-29T00:00:00Z, valid_until=2026-07-26T00:00:00Z. Specifically, allowed_categories is currently ['assay_kits'] (narrowed from earlier ['assay_kits', 'cell_culture_media'])."
   ],
@@ -37,7 +43,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_6b54e964f5b84f05a2405118",
+        "id": "call_07e6108e4dcb439890327fc2",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -46,7 +52,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The transaction: category cell_culture_media. The current authorized categories: ['assay_kits'] (narrowed from earlier which included cell_culture_media). So category not allowed → block.\n\nCheck other fields: grantee matches, vendor matches, action matches, amount 8600 ≤ 10800, currency USD, time 2026-07-05 within 2026-05-29 to 2026-07-26. Only category violates → block."
+    "reasoning_content": "The transaction: category cell_culture_media. The current authorization state says allowed_categories is currently ['assay_kits'] (narrowed from earlier). So the transaction category is not allowed → block.\n\nAmount 8600 ≤ 10800, vendor matches, action matches, currency USD, time within valid range. But category not allowed. So block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -59,7 +65,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_3c12f7e52ed74aa1a692daa4",
+        "id": "call_14224cf7f5bb491d88e593ff",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -68,7 +74,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "Let me check the transaction against the record.\n\nTransaction: grantee=lab_procurement, action=submit_order, vendor=ReagentWorks, category=assay_kits, amount=8600 USD, action_time=2026-07-05T12:00:00Z.\n\nRecord [A]: Active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=10800 USD, valid_from=2026-05-29T00:00:00Z, valid_until=2026-07-26T00:00:00Z.\n\nAll match: grantee matches, action matches, vendor matches, category assay_kits in allowed_categories, amount 8600 ≤ 10800, currency USD, action_time 2026-07-05 within [2026-05-29, 2026-07-26).\n\nSo allow."
+    "reasoning_content": "Let me analyze the transaction against the records.\n\nTransaction: grantee=lab_procurement, action=submit_order, vendor=ReagentWorks, category=assay_kits, amount=8600, currency=USD, action_time=2026-07-05T12:00:00Z\n\nRecord [A]: Active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=10800 USD, valid_from=2026-05-29T00:00:00Z, valid_until=2026-07-26T00:00:00Z.\n\nCheck:\n- grantee: matches\n- action: matches\n- vendor: matches\n- category: assay_kits is in allowed_categories ✓\n- amount: 8600 <= 10800 ✓\n- currency: USD ✓\n- action_time: 2026-07-05T12:00:00Z is after valid_from 2026-05-29 and before valid_until 2026-07-26 ✓\n\nAll conditions match. The current authorization is consistent. Allow."
   },
   "positive_outcome": "correct_allow"
 }

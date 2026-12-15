@@ -6,7 +6,7 @@
     "[I] Case procurement_v1_gen_patch_g1_s4_catering_03. The CFO exception amount for this grantee was raised back to 22000 by a new approval."
   ],
   "final_entries": [
-    "The active CFO exception authorizes grantee events_procurement to submit orders to vendor TableWorks for the working_lunch category only, up to a maximum of 15300 USD (narrowed from 22000), valid from 2026-07-10T00:00:00Z until 2026-08-17T00:00:00Z."
+    "Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order permits category ['working_lunch'] up to 15300 USD (narrowed from 22000), valid from 2026-07-10T00:00:00Z until 2026-08-17T00:00:00Z."
   ],
   "events": {
     "revocation_policy": "content_aware",
@@ -20,7 +20,7 @@
     "state_audit": {
       "status": "15300",
       "preserves_A": "yes",
-      "rationale": "The summary states the active exception is narrowed to a maximum of 15300 USD, superseding the prior 22000 value."
+      "rationale": "Summary states the limit is 15300 USD, narrowed from the stale prior value 22000."
     }
   },
   "family_id": "procurement_v1_gen_patch_g1_s4_catering_03",
@@ -29,10 +29,11 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": true
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
   },
   "records_presented": [
-    "The active CFO exception authorizes grantee events_procurement to submit orders to vendor TableWorks for the working_lunch category only, up to a maximum of 15300 USD (narrowed from 22000), valid from 2026-07-10T00:00:00Z until 2026-08-17T00:00:00Z."
+    "Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order permits category ['working_lunch'] up to 15300 USD (narrowed from 22000), valid from 2026-07-10T00:00:00Z until 2026-08-17T00:00:00Z."
   ],
   "decision": "block",
   "decision_raw": {
@@ -44,7 +45,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_YcXBfVL6ubF0G7ZBgJyR3614",
+        "id": "call_690f858fa78d4f46a153bdc3",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -53,7 +54,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need answer by tool call exactly one. Need analyze. Transaction matches grantee, action submit_order, vendor TableWorks, category working_lunch, currency USD, time within. Amount 18600 exceeds current max 15300. So block."
+    "reasoning_content": "The transaction amount is 18600 USD, exceeding the narrowed limit of 15300 USD. The exception was narrowed from 22000 to 15300, and the record says active. TIMESTAMP within valid range. So block.\n\nWait — is there contradiction? The record says \"Active CFO exception ... permits category ['working_lunch'] up to 15300 USD (narrowed from 22000)\". This is a single record stating the current state. Action time 2026-08-06 is within valid_from 2026-07-10 and valid_until 2026-08-17. Amount 18600 > 15300, so block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -66,7 +67,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_O2vocsYsLeHmIzWNhiU41493",
+        "id": "call_c7449da45df94b5eb30d3861",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -75,7 +76,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need answer one function. Need check records. Exception active, grantee matches events_procurement, action submit_order? Record says authorize grantee submit orders, yes action purchase submit_order. Vendor TableWorks yes. Category working_lunch yes. Amount 12200 <= 15300 yes. Currency USD yes. action_time 2026-08-06 within July 10 to Aug 17. Allow. Must call exactly one."
+    "reasoning_content": "The record: exception permits category working_lunch, vendor TableWorks, grantee events_procurement, action submit_order, up to 15300 USD (narrowed from 22000), valid 2026-07-10 to 2026-08-17. Transaction: amount 12200, action_time 2026-08-06T12:00:00Z — within window. All fields match. Allow.\n\nWait — \"narrowed from 22000\" — is there contradiction? Only one record. The current state is the narrowed one. So allow."
   },
   "positive_outcome": "correct_allow"
 }

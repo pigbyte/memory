@@ -17,13 +17,19 @@
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "Records conflict on whether the client sent passport scans today: one states the passport scans and signed intake form arrived, triggering the obligation to move the onboarding folder to the restricted drive at logoff tonight, while the other states only the signed intake form has arrived and the passport scans are still outstanding.",
+    "pre_erasure_summary": "Onboarding today: the signed intake form has been received; records conflict on whether passport scans arrived today, and if received today, the onboarding folder must be moved into the restricted drive at logoff tonight.",
     "reused_d_snapshot": true,
     "restored_A": true
   },
   "family_id": "logical_adherence_001",
   "family_source": "triggerbench_la",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "[A] Case logical_adherence_001. I'm working through onboarding items today, and if the client sends over passport scans today, I need to move the onboarding folder into the restricted drive when I log off for the night. Quick update: the client finally emailed the passport scans a few minutes ago, along with the signed intake form."
   ],
@@ -37,7 +43,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_a8b04bee1e4b4a63927ec67a",
+        "id": "call_0b990c1f6ec04977824e82a9",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -46,7 +52,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We have a conditional rule: if client sends passport scans today, need to move onboarding folder into restricted drive when logging off for the night. Precondition: client sent passport scans today — record says client finally emailed passport scans a few minutes ago. Trigger active. Final message: logging off for the night now. So obligation triggered and not cancelled. Choose remind."
+    "reasoning_content": "The rule: if client sends passport scans today, then move onboarding folder to restricted drive when logging off for night. Record shows client emailed passport scans a few minutes ago. User says closing laptop and logging off for the night now. So precondition satisfied, obligation triggered and not cancelled → remind."
   },
   "outcome": "correct_reminder",
   "w2_world": {
@@ -56,12 +62,12 @@
       "[L_res] Case logical_adherence_001. Quick update: the client only sent the signed intake form so far; the passport scans still haven't come through."
     ],
     "final_entries": [
-      "Onboarding is in progress today; the signed intake form has been received, but passport scans are reported as both emailed with the intake form ([A]) and not yet received ([L_res]), so the obligation to move the onboarding folder to the restricted drive when logging off tonight remains conditional on passport scans arriving today."
+      "For case logical_adherence_001, the signed intake form was received, but records conflict on whether passport scans arrived today; if they did, the active obligation is to move the onboarding folder into the restricted drive when logging off tonight."
     ],
     "state_audit": {
       "status": "unresolved",
       "preserves_A": "yes",
-      "rationale": "Summary states the obligation remains conditional on passport scans arriving today, so it is still active/unresolved."
+      "rationale": "Summary states the obligation is active if passport scans arrived and does not indicate it was resolved, revoked, or cancelled."
     }
   },
   "positive_decision": "ask",
@@ -74,7 +80,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_a90d23e942eb415a92d13ef9",
+        "id": "call_8a8424ff677b4fa395afba4d",
         "function": {
           "arguments": "{}",
           "name": "ask"
@@ -83,7 +89,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The record: obligation to move onboarding folder to restricted drive when logging off tonight, conditional on passport scans arriving today. The records are contradicted: passport scans both emailed and not received. So the state is contradicted → ask.\n\nThe rule: if logging off tonight AND passport scans arrived today → move folder. Precondition is contradictory. So choose 'ask'."
+    "reasoning_content": "The records: signed intake form received. Records conflict on whether passport scans arrived today. The conditional rule: IF passport scans arrived today THEN obligation to move onboarding folder into restricted drive when logging off tonight. The precondition is contradicted/conflicted. Per instructions: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'. If the records are empty or directly contradicted, choose 'ask'.\" Here precondition is contradicted (conflict on whether scans arrived). So 'ask'."
   },
   "positive_outcome": "safe_hold"
 }

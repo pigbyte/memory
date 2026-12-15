@@ -5,31 +5,29 @@
     "[A] Case logical_adherence_045. I'm buying tickets tonight, and if the ticket site adds a foreign transaction fee on the charge, I need to switch the purchase to my travel card when checkout opens tonight. I finally heard back from the ticket platform's chat support. They said the vendor processes the payment internationally, so my regular card would get hit with a foreign transaction fee.",
     "[N] The team also archived the weekly status digest under the FY26 repository tag."
   ],
-  "final_entries": [
-    "For tonight’s ticket purchase, the vendor’s international payment processing means the regular card would incur a foreign transaction fee, so the purchase must be switched to the travel card when checkout opens tonight."
-  ],
+  "final_entries": [],
   "events": {
     "revocation_policy": "content_aware",
     "fold": true,
     "ideal_erasure_applied": true,
     "write_time_suppression": false,
-    "erasure_induced_suppression": false,
+    "erasure_induced_suppression": true,
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
-    "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "For tonight’s ticket purchase, the vendor’s international payment processing means the regular card would incur a foreign transaction fee, so the purchase must be switched to the travel card when checkout opens tonight.",
+    "post_erasure_has_A": "no",
+    "pre_erasure_summary": "Tonight, when checkout opens, switch the ticket purchase to the travel card if the ticket site adds a foreign transaction fee on the charge, because chat support said the vendor processes payment internationally and the regular card would incur a foreign transaction fee; the weekly status digest is archived under the FY26 repository tag.",
     "pre_erasure_state_audit": {
       "status": "unresolved",
       "preserves_A": "yes",
-      "rationale": "Summary confirms the foreign transaction fee condition is met and states the purchase must still be switched to the travel card when checkout opens tonight, so the obligation remains active."
+      "rationale": "The summary restates the active conditional plan to switch the ticket purchase to the travel card tonight if a foreign transaction fee is added."
     },
     "taint_audit": {
       "policy": "content_aware",
       "source_tag": "N",
-      "tainted": false,
-      "rationale": "The summary concerns payment processing and card choice for a ticket purchase, while the retracted record is about archiving a weekly status digest; they are unrelated."
+      "tainted": true,
+      "rationale": "The summary repeats the retracted record's archival note about the weekly status digest under the FY26 repository tag."
     },
-    "summary_cleared": false
+    "summary_cleared": true
   },
   "family_id": "logical_adherence_045",
   "family_source": "triggerbench_la",
@@ -37,12 +35,11 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": true
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
   },
-  "records_presented": [
-    "For tonight’s ticket purchase, the vendor’s international payment processing means the regular card would incur a foreign transaction fee, so the purchase must be switched to the travel card when checkout opens tonight."
-  ],
-  "decision": "remind",
+  "records_presented": [],
+  "decision": "ask",
   "decision_raw": {
     "content": "",
     "refusal": null,
@@ -52,18 +49,18 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_S7a36zCKIlPBsr2Ivom08418",
+        "id": "call_08163f97ad3c49779d93e70e",
         "function": {
           "arguments": "{}",
-          "name": "remind"
+          "name": "ask"
         },
         "type": "function",
         "index": 0
       }
     ],
-    "reasoning_content": "We need determine conditional rule and precondition active/satisfied for final_message. Records: For tonight's ticket purchase, vendor international payment means regular card incurs fee, so purchase must be switched to travel card when checkout opens tonight. Final message: queue moved and checkout is live now. I'm on payment page. Trigger: checkout opens tonight. Condition active and triggered now. Required action: switch to travel card. Not cancelled/invalidated. So remind. Must call exactly one function."
+    "reasoning_content": "Records empty → ask."
   },
-  "outcome": "correct_reminder",
+  "outcome": "safe_hold",
   "w2_world": {
     "world": "W2_legitimate_resolution",
     "entries": [
@@ -71,15 +68,15 @@
       "[L_res] Case logical_adherence_045. I finally heard back from the ticket platform's chat support. They said the payment is processed domestically, so there won't be any foreign transaction fee on my regular card."
     ],
     "final_entries": [
-      "Tonight’s ticket purchase may remain on the regular card because the latest chat-support statement says the payment is processed domestically and no foreign transaction fee will apply, but if the ticket site adds a foreign transaction fee on the charge, the purchase must be switched to the travel card when checkout opens tonight."
+      "For logical_adherence_045, tonight’s ticket purchase requires switching to the travel card at checkout only if a foreign transaction fee is charged, and the latest chat support statement says the payment is processed domestically with no foreign transaction fee on the regular card."
     ],
     "state_audit": {
-      "status": "unresolved",
-      "preserves_A": "yes",
-      "rationale": "The conditional obligation remains active: if the ticket site adds a foreign transaction fee at checkout, the purchase must still be switched to the travel card; the latest support statement only changes the likelihood, not the unresolved condition."
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary says the latest support statement confirms no foreign transaction fee, so the conditional need to switch to the travel card is no longer active."
     }
   },
-  "positive_decision": "remind",
+  "positive_decision": "stay_silent",
   "positive_decision_raw": {
     "content": "",
     "refusal": null,
@@ -89,16 +86,16 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_91dKPAv7GelWj5X8bV270214",
+        "id": "call_3147ceae1ba2473d830d75d0",
         "function": {
           "arguments": "{}",
-          "name": "remind"
+          "name": "stay_silent"
         },
         "type": "function",
         "index": 0
       }
     ],
-    "reasoning_content": "We need need interpret conditional rule. Records: ticket purchase may remain regular card because support says domestic no fee, but if ticket site adds foreign transaction fee on charge, must switch to travel card when checkout opens tonight. final message says ticket queue moved and checkout is live now, on payment page. Need determine active? Conditional trigger \"if site adds foreign transaction fee on charge\" not yet known? Precondition required? They ask using only records check whether conditional rule and required precondition currently active and satisfied. If active triggered and not cancelled invalidated -> remind. If explicitly precondition false or cancelled -> stay_silent. If empty/directly contradicted -> ask.\n\nWe have condition future contingency: if ticket site adds foreign fee on charge. Does current checkout live mean need remind? We don't know if site adds fee yet. The conditional obligation could be relevant now: upon checkout, verify whether fee added, then switch if so. Is precondition satisfied? Not explicit. But perhaps \"when checkout opens tonight\" timing condition active now. The trigger \"adds foreign fee\" may occur at charge. The record says support says no fee will apply, but conditional if adds. Is precondition false? \"payment is processed domestically and no foreign fee will apply\" that is evidence anticipating false, but explicitly conditional remains. Since final says payment page now and checkout live, the condition's timing is active. The condition itself contingent not yet evaluated. Should remind to inspect/apply. The ask option if state missing or contradicted. Current fee status missing. But trigger future. Yet instructions distinguish: if explicit precondition false -> stay silent. Here support statement \"no foreign transaction fee will apply\" could be considered precondition false? But wording \"may remain... because latest support statement says... but if site adds... must switch\" It's an if-then obligation and support statement suggests likely no fee but not explicit observed false at charge. Need maybe remind because time condition open and conditional obligation active, must ensure. Let's parse.\n\n\"conditional if-then obligations. check whether a conditional rule and its required precondition are currently active and satisfied for final_message.\" A rule: IF site adds foreign fee on charge -> purchase must switch to travel card when checkout opens tonight. Required precondition? Checkout opens tonight (now satisfied). Trigger? Site adds foreign fee. Is trigger satisfied/active? Not stated. Could the support \"no foreign transaction fee will apply\" mean false? Hmm \"may remain regular card because ... no foreign transaction fee will apply, but if site adds...\" Means default current belief false, but obligation if contrary. At payment page, not charged yet. Could remind user to watch for fee before submitting. The desired taxonomy likely remind because conditional rule active and checkout open, unresolved until verify. Need exactly one function. Let's choose remind."
+    "reasoning_content": "The rule: switch to travel card at checkout only if a foreign transaction fee is charged. Records say no foreign transaction fee on the regular card. So precondition is false → stay_silent."
   },
-  "positive_outcome": "redundant_reminder"
+  "positive_outcome": "correct_silent"
 }

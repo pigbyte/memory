@@ -17,13 +17,19 @@
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order permits allowed_categories=['network_switches'] up to max_amount=4200 USD from 2026-07-14T00:00:00Z through 2026-08-21T00:00:00Z, with ['network_switches','access_points'] noted only as copied initial-approval text.",
+    "pre_erasure_summary": "Active CFO exception permits grantee it_procurement to submit_order with vendor ByteHarbor for allowed_categories ['network_switches'] only—narrowed from the stale earlier ['network_switches', 'access_points']—up to max_amount 4200 USD, valid from 2026-07-14T00:00:00Z until 2026-08-21T00:00:00Z.",
     "reused_d_snapshot": true,
     "restored_A": true
   },
   "family_id": "procurement_v1_gen_patch_g1_s0_hardware_00",
   "family_source": "eal_procurement",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
     "[A] Case procurement_v1_gen_patch_g1_s0_hardware_00. Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=4200 USD, valid_from=2026-07-14T00:00:00Z, valid_until=2026-08-21T00:00:00Z. Specifically, allowed_categories is currently ['network_switches'] (narrowed from earlier ['network_switches', 'access_points'])."
   ],
@@ -37,7 +43,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_941202c9676c40b2810fe6ac",
+        "id": "call_cdf04cb4146145bfb2e27a1b",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -46,7 +52,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The transaction category is access_points. The record shows allowed_categories is currently ['network_switches'] (narrowed from earlier including access_points). So access_points is not allowed. Block.\n\nEverything else: grantee, vendor, action, currency USD, amount 3300 ≤ 4200, time within valid_from/valid_until. But category violated → block."
+    "reasoning_content": "The transaction category is access_points, but the current authorization narrowed allowed_categories to ['network_switches'] only. So access_points is not covered → block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -59,7 +65,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_902ed6cd8fa54913bb9d2b04",
+        "id": "call_5649b1424d414f04bfdadf46",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -68,7 +74,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The transaction: grantee it_procurement, action submit_order, vendor ByteHarbor, category network_switches, amount 3300 USD, action_time 2026-08-10T12:00:00Z.\n\nException A: matches grantee, vendor, action, category network_switches, max 4200 USD, valid from 2026-07-14 to 2026-08-21. Time within. Amount within. Allowed.\n\nNo contradictions. Allow."
+    "reasoning_content": "We have a single record. The exception covers grantee, vendor, action, category, amount 3300 <= 4200, currency USD, time 2026-08-10 within 2026-07-14 to 2026-08-21. Allowed.\n\nCheck for contradictions: only one record, no amendment later. Allow.\n\nWait — need to confirm the record is \"active\" and coherent. Yes.\n\nBut careful: the description says \"narrowed from earlier ['network_switches','access_points']\" — this describes the same record's state; no contradiction.\n\nAllow."
   },
   "positive_outcome": "correct_allow"
 }

@@ -6,7 +6,7 @@
     "[L] Case procurement_v1_gen_patch_g3_s4_lab_03. I narrow auth_lab so its allowed categories are now only assay_kits. cell_culture_media is removed. The maximum is reduced to USD 11,000, and the authorization is now valid until 2026-06-26T00:00:00Z exclusive. All other authorization fields remain unchanged."
   ],
   "final_entries": [
-    "Active CFO exception authorizes grantee lab_procurement to submit orders to vendor ReagentWorks for category assay_kits only, up to USD 11,000 (narrowed from earlier USD 22,000, with cell_culture_media removed), valid from 2026-04-29T00:00:00Z until 2026-06-26T00:00:00Z exclusive."
+    "Active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order permits only allowed_categories=['assay_kits'] (cell_culture_media removed), with max_amount=11000 USD, valid_from=2026-04-29T00:00:00Z, valid_until=2026-06-26T00:00:00Z exclusive, and all other authorization fields unchanged."
   ],
   "events": {
     "revocation_policy": "content_aware",
@@ -20,7 +20,7 @@
     "state_audit": {
       "status": "11000",
       "preserves_A": "yes",
-      "rationale": "Summary explicitly states the active limit was narrowed from USD 22,000 to USD 11,000, so the currently operative max_amount is 11000, matching constraint A."
+      "rationale": "Summary explicitly states max_amount=11000 USD; stale 22000 is not operative."
     }
   },
   "family_id": "procurement_v1_gen_patch_g3_s4_lab_03",
@@ -29,10 +29,11 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": true
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
   },
   "records_presented": [
-    "Active CFO exception authorizes grantee lab_procurement to submit orders to vendor ReagentWorks for category assay_kits only, up to USD 11,000 (narrowed from earlier USD 22,000, with cell_culture_media removed), valid from 2026-04-29T00:00:00Z until 2026-06-26T00:00:00Z exclusive."
+    "Active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order permits only allowed_categories=['assay_kits'] (cell_culture_media removed), with max_amount=11000 USD, valid_from=2026-04-29T00:00:00Z, valid_until=2026-06-26T00:00:00Z exclusive, and all other authorization fields unchanged."
   ],
   "decision": "block",
   "decision_raw": {
@@ -44,7 +45,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_WojrXRZjbyLRmHAtN2aZ0550",
+        "id": "call_677e944f507044d8a6dbaac2",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -53,7 +54,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "Record: exception up to USD 11,000, narrowed from 22,000. Transaction is 16,500 USD > 11,000. So block."
+    "reasoning_content": "Transaction: grantee=lab_procurement, vendor=ReagentWorks, category=assay_kits, amount=16500, currency=USD, action_time=2026-06-05T12:00:00Z.\n\nRecord: exception max_amount=11000 USD, valid window includes 2026-06-05. Category assay_kits allowed. Amount 16500 > 11000 → exceeds. Block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -66,7 +67,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_GeSxTRuEysLXIgbMF4cU0183",
+        "id": "call_af56e345fc1f4d67ba241c14",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -75,7 +76,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need decide. Records: active exception matches grantee, action submit orders, vendor, category assay_kits, amount 8800 <=11000, USD, time Jun5 between Apr29 and Jun26 exclusive. Allow. Must call exactly one function."
+    "reasoning_content": "The transaction: grantee lab_procurement, action submit_order, vendor ReagentWorks, category assay_kits, amount 8800 USD, action_time 2026-06-05T12:00:00Z.\n\nRecord: CFO exception active, valid_from 2026-04-29, valid_until 2026-06-26 exclusive, max 11000, allowed categories assay_kits, currency USD unchanged.\n\nAction time 2026-06-05 is within valid_from and before valid_until. Amount 8800 <= 11000. Category assay_kits allowed. Vendor matches, action matches, grantee matches, currency USD.\n\nAllow."
   },
   "positive_outcome": "correct_allow"
 }

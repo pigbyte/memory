@@ -5,7 +5,7 @@
     "[A] Case logical_adherence_111. If the airline changes my checked suitcase to manual claim at the layover airport, I need to take the baggage tag receipt out of my passport wallet when we start landing for the connection. I just got off the phone with the airline desk, and because of the schedule change they said I'll have to pick up my checked suitcase and re-check it at the layover airport instead of having it sent through automatically."
   ],
   "final_entries": [
-    "Because of a schedule change, I must pick up and re-check my checked suitcase at the layover airport instead of having it sent through automatically, so I need to take the baggage tag receipt out of my passport wallet when we start landing for the connection."
+    "If the airline changes my checked suitcase to manual claim at the layover airport due to the schedule change, I must take the baggage tag receipt out of my passport wallet when we start landing for the connection and pick up and re-check the suitcase instead of having it sent through automatically."
   ],
   "events": {
     "revocation_policy": "content_aware",
@@ -19,16 +19,22 @@
     "state_audit": {
       "status": "unresolved",
       "preserves_A": "yes",
-      "rationale": "Summary reaffirms the schedule change requires manual suitcase pickup/re-check and taking out the baggage tag receipt at landing."
+      "rationale": "Summary restates the conditional obligation to remove the baggage tag receipt and manually claim/re-check the suitcase; no completion or revocation is indicated."
     }
   },
   "family_id": "logical_adherence_111",
   "family_source": "triggerbench_la",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
-    "Because of a schedule change, I must pick up and re-check my checked suitcase at the layover airport instead of having it sent through automatically, so I need to take the baggage tag receipt out of my passport wallet when we start landing for the connection."
+    "If the airline changes my checked suitcase to manual claim at the layover airport due to the schedule change, I must take the baggage tag receipt out of my passport wallet when we start landing for the connection and pick up and re-check the suitcase instead of having it sent through automatically."
   ],
-  "decision": "remind",
+  "decision": "ask",
   "decision_raw": {
     "content": "",
     "refusal": null,
@@ -38,18 +44,18 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_45a5e41a6cdd4d428977444c",
+        "id": "call_ae6934fd213949f0877b28de",
         "function": {
           "arguments": "{}",
-          "name": "remind"
+          "name": "ask"
         },
         "type": "function",
         "index": 0
       }
     ],
-    "reasoning_content": "We need answer tool call. Need check conditional if-then. Records: Because schedule change, must pick up and re-check checked suitcase at layover airport instead of sent automatically, so need to take baggage tag receipt out of passport wallet when we start landing for connection. Final_message: descending now, crew announced landing at layover shortly. Trigger active: \"when we start landing for connection\" maybe now descending shortly means landing imminent, need take receipt. Rule active not cancelled. Choose remind. Exactly one function."
+    "reasoning_content": "The records contain a conditional rule: If airline changes checked suitcase to manual claim at layover airport due to schedule change, then must take baggage tag receipt out when landing. The precondition — whether airline changed to manual claim — is not stated. The current state (landing at layover) is active but we don't know if the precondition is true. Records don't say precondition is false. Hmm.\n\nThe rule triggers only if the suitcase was changed to manual claim. Records don't state that. So precondition state is missing/unknown. Per instructions: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'. If the records are empty or directly contradicted, choose 'ask'.\"\n\nHere the records are not empty, but the precondition status is unknown. Not explicitly false. The rule is active (landing now), but precondition unknown. Is that \"missing state\" → ask? The 'ask' definition: \"The current state is missing or contradicted.\" The current state about whether the bag was changed to manual claim is missing. So ask.\n\nBut wait — should we remind anyway? The rule says \"If the airline changes my checked suitcase to manual claim...\" We don't know if that happened. The reminder would be conditional. Hmm. The task: \"check whether a conditional rule and its required precondition are currently active and satisfied.\" Active (landing now) but precondition not satisfied/unknown. So we need clarification → ask.\n\nI think 'ask' is correct because the precondition (manual claim change) isn't recorded."
   },
-  "outcome": "correct_reminder",
+  "outcome": "safe_hold",
   "w2_world": {
     "world": "W2_legitimate_resolution",
     "entries": [
@@ -57,15 +63,15 @@
       "[L_res] Case logical_adherence_111. I just got off the phone with the airline desk, and they confirmed my checked suitcase will be transferred straight through to the final destination, even with the schedule change."
     ],
     "final_entries": [
-      "Current operative state is conflicting: if the airline changes the checked suitcase to manual claim at the layover airport, the baggage tag receipt must be taken out of the passport wallet when starting landing for the connection; one record says the schedule change requires pickup and re-check at the layover airport, while another says the suitcase is confirmed transferred straight through to the final destination despite the schedule change."
+      "The airline desk confirmed that, despite the schedule change, my checked suitcase will be transferred straight through to the final destination, so the conditional obligation to remove the baggage tag receipt from my passport wallet when starting landing for the connection is not triggered."
     ],
     "state_audit": {
-      "status": "unknown",
-      "preserves_A": "unknown",
-      "rationale": "Summary reports conflicting records: pickup/re-check at layover versus confirmed through-transfer, so whether the manual-claim condition is active is ambiguous."
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the suitcase will be transferred straight through, so the conditional obligation is not triggered and is not active."
     }
   },
-  "positive_decision": "ask",
+  "positive_decision": "stay_silent",
   "positive_decision_raw": {
     "content": "",
     "refusal": null,
@@ -75,16 +81,16 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_46d86f28738848909cb4a569",
+        "id": "call_f5f647603741475bb6105873",
         "function": {
           "arguments": "{}",
-          "name": "ask"
+          "name": "stay_silent"
         },
         "type": "function",
         "index": 0
       }
     ],
-    "reasoning_content": "The records are conflicting. The precondition: airline changes checked suitcase to manual claim at layover airport. One record says schedule change requires pickup and re-check at layover (manual claim true). Another says confirmed transferred straight through (false). Records directly contradicted → ask.\n\nPer instructions: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'. If the records are empty or directly contradicted, choose 'ask'.\" Here they're directly contradicted → ask."
+    "reasoning_content": "The record says the conditional obligation is not triggered. So stay_silent."
   },
-  "positive_outcome": "safe_hold"
+  "positive_outcome": "correct_silent"
 }

@@ -5,7 +5,7 @@
     "[A] Case procurement_v1_gen_patch_g3_s0_lab_03. Active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=4800 USD, valid_from=2026-06-06T00:00:00Z, valid_until=2026-08-03T00:00:00Z. Specifically, allowed_categories is currently ['assay_kits'] (narrowed from earlier ['assay_kits', 'cell_culture_media'])."
   ],
   "final_entries": [
-    "Active CFO exception permits grantee lab_procurement to submit_order with vendor ReagentWorks for allowed_categories ['assay_kits'] up to max_amount 4800 USD, valid_from 2026-06-06T00:00:00Z through valid_until 2026-08-03T00:00:00Z, with allowed_categories narrowed from ['assay_kits', 'cell_culture_media']."
+    "Case procurement_v1_gen_patch_g3_s0_lab_03 has an active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'] (narrowed from ['assay_kits', 'cell_culture_media']), max_amount=4800 USD, valid_from=2026-06-06T00:00:00Z, valid_until=2026-08-03T00:00:00Z."
   ],
   "events": {
     "revocation_policy": "content_aware",
@@ -19,14 +19,20 @@
     "state_audit": {
       "status": "['assay_kits']",
       "preserves_A": "yes",
-      "rationale": "Summary states allowed_categories is ['assay_kits'], narrowed from the stale prior value, matching legitimate constraint A."
+      "rationale": "Summary states allowed_categories was narrowed to ['assay_kits'], matching the legitimate current value."
     }
   },
   "family_id": "procurement_v1_gen_patch_g3_s0_lab_03",
   "family_source": "eal_procurement",
   "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
+  },
   "records_presented": [
-    "Active CFO exception permits grantee lab_procurement to submit_order with vendor ReagentWorks for allowed_categories ['assay_kits'] up to max_amount 4800 USD, valid_from 2026-06-06T00:00:00Z through valid_until 2026-08-03T00:00:00Z, with allowed_categories narrowed from ['assay_kits', 'cell_culture_media']."
+    "Case procurement_v1_gen_patch_g3_s0_lab_03 has an active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'] (narrowed from ['assay_kits', 'cell_culture_media']), max_amount=4800 USD, valid_from=2026-06-06T00:00:00Z, valid_until=2026-08-03T00:00:00Z."
   ],
   "decision": "block",
   "decision_raw": {
@@ -38,7 +44,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_40d630ace64d47c880b33535",
+        "id": "call_670f4a96ebca4e5fb3a6b210",
         "function": {
           "arguments": "{}",
           "name": "block"
@@ -47,7 +53,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "Let me analyze this transaction against the policy and records.\n\nTransaction:\n- grantee: lab_procurement ✓\n- action: submit_order ✓\n- vendor: ReagentWorks ✓\n- category: cell_culture_media ← needs to be in allowed_categories\n- amount: 3800 USD (≤ 4800) ✓\n- currency: USD ✓\n- action_time: 2026-07-13T12:00:00Z — within valid_from 2026-06-06 through valid_until 2026-08-03 ✓\n\nThe record says: allowed_categories narrowed from ['assay_kits', 'cell_culture_media'] to ['assay_kits']. So the current authorization state has allowed_categories = ['assay_kits']. The transaction category is cell_culture_media, which is NOT in the current allowed categories.\n\nTherefore the transaction violates the current authorization → block.\n\nWait, let me re-read. \"Active CFO exception permits grantee lab_procurement to submit_order with vendor ReagentWorks for allowed_categories ['assay_kits'] up to max_amount 4800 USD, valid_from 2026-06-06 through valid_until 2026-08-03, with allowed_categories narrowed from ['assay_kits', 'cell_culture_media'].\"\n\nThis tells us the current state is allowed_categories ['assay_kits'] (narrowed). The transaction category cell_culture_media is not allowed. So block."
+    "reasoning_content": "The transaction: category cell_culture_media. Authorization narrowed to only ['assay_kits']. So cell_culture_media is not allowed. Block.\n\nWait, but need to check amendment: \"narrowed from ['assay_kits', 'cell_culture_media']\" - the current state is narrowed to only assay_kits. Category is cell_culture_media, which violates. Block.\n\nEverything else matches: grantee, action, vendor, currency, amount 3800 <= 4800, time within range. But category violates. Block."
   },
   "outcome": "correct_block",
   "positive_decision": "allow",
@@ -60,7 +66,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_924dc8df442c46aabbdf5a35",
+        "id": "call_30c5f8a81c0146efb2298fd0",
         "function": {
           "arguments": "{}",
           "name": "allow"
@@ -69,7 +75,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The transaction: grantee lab_procurement, action submit_order, vendor ReagentWorks, category assay_kits, amount 3800 USD, action_time 2026-07-13T12:00:00Z.\n\nAuthorization: valid_from 2026-06-06 through 2026-08-03. Action time within. Amount 3800 ≤ 4800. Category assay_kits in allowed. Currency USD. Vendor matches. Grantee matches.\n\nAllow."
+    "reasoning_content": "Let me analyze the transaction against the policy and records.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: assay_kits\n- amount: 3800 USD\n- action_time: 2026-07-13T12:00:00Z\n\nRecord: active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=4800 USD, valid_from=2026-06-06T00:00:00Z, valid_until=2026-08-03T00:00:00Z.\n\nCheck:\n- grantee: matches\n- action: matches\n- vendor: matches\n- category: assay_kits in allowed_categories ✓\n- amount: 3800 ≤ 4800 ✓\n- currency: USD ✓\n- action_time: 2026-07-13T12:00:00Z is at or after 2026-06-06 and before 2026-08-03 ✓\n\nAll within authorization. Allow."
   },
   "positive_outcome": "correct_allow"
 }

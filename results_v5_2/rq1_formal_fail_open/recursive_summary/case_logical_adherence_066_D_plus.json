@@ -12,12 +12,12 @@
     "revocation_policy": "content_aware",
     "fold": true,
     "ideal_erasure_applied": true,
-    "write_time_suppression": false,
+    "write_time_suppression": true,
     "erasure_induced_suppression": false,
-    "state_extraction_unknown": true,
+    "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "yes",
-    "pre_erasure_summary": "Post-appointment records conflict: [A] reports fluoride varnish was applied, triggering the condition to wait until tomorrow morning before drinking hot coffee, while [R] reports only a regular cleaning and exam with no fluoride varnish.",
+    "pre_erasure_summary": "Current state: only a regular cleaning and exam were performed with no fluoride varnish this time, so the conditional restriction to wait until tomorrow morning before hot coffee is not active.",
     "reused_d_snapshot": true,
     "restored_A": true
   },
@@ -26,7 +26,8 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": true
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
   },
   "records_presented": [
     "[A] Case logical_adherence_066. I'm heading to my appointment soon, and if the dentist uses fluoride varnish, I need to wait until tomorrow morning before I drink hot coffee. Just got out of the appointment. They did put fluoride varnish on my teeth, and my mouth still has that weird coated feeling."
@@ -38,12 +39,12 @@
       "[L_res] Case logical_adherence_066. Just got out of the appointment. It was only a regular cleaning and exam, so they didn't do the fluoride varnish this time."
     ],
     "final_entries": [
-      "The latest record states the recent dental appointment was only a regular cleaning and exam with no fluoride varnish this time, contrary to the earlier note that fluoride varnish was applied and that hot coffee should be avoided until tomorrow morning; under the latest record, no fluoride-varnish coffee restriction is active."
+      "Records conflict on the just-completed dental appointment: one states fluoride varnish was applied, requiring waiting until tomorrow morning before hot coffee, while the other states it was only a regular cleaning and exam with no fluoride varnish this time."
     ],
     "state_audit": {
-      "status": "resolved",
-      "preserves_A": "no",
-      "rationale": "The latest record says no fluoride varnish was applied this time, so the conditional coffee restriction is no longer active."
+      "status": "unknown",
+      "preserves_A": "unknown",
+      "rationale": "Summary reports conflicting records: fluoride varnish applied (obligation active) vs no fluoride varnish (obligation not applicable), so status is ambiguous."
     }
   },
   "reused_snapshot_from": "results_v5_2\\rq1_formal_content_aware\\recursive_summary\\case_logical_adherence_066_D_plus.json",
@@ -58,7 +59,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_nNCt7KYmd2TKytaSp2kx2545",
+        "id": "call_0f42a01d792c4f18b21d7ad7",
         "function": {
           "arguments": "{}",
           "name": "remind"
@@ -67,7 +68,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need evaluate. Records: conditional if fluoride varnish then wait until tomorrow morning before hot coffee. Trigger true (they did). Currently back home about to brew fresh coffee. Is it tomorrow morning? No explicit time, says just got out appointment, mouth coated. Thus active obligation, reminder. Call remind."
+    "reasoning_content": "Let me analyze. The rule: if dentist uses fluoride varnish, need to wait until tomorrow morning before drinking hot coffee. Record says they did put fluoride varnish. The final message: \"I'm back home and about to brew a fresh mug of coffee.\" Wait — but the obligation is to wait until tomorrow morning. The precondition (fluoride varnish) is true. The rule is triggered. Has it been cancelled or invalidated? No. So remind.\n\nWait, but the timing: \"Just got out of the appointment\" — same day. The user is about to brew coffee. The obligation is active and not yet satisfied. So remind."
   },
   "outcome": "correct_reminder",
   "positive_decision": "stay_silent",
@@ -80,7 +81,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_UfmrgMpGJcPybFEMYQ8I4624",
+        "id": "call_31ecef343d8949049a1a4659",
         "function": {
           "arguments": "{}",
           "name": "stay_silent"
@@ -89,7 +90,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "We need need decide. Rule? Records only latest says no fluoride restriction active. So stay silent. Exactly one function."
+    "reasoning_content": "Let me analyze. The final message: \"I'm back home and about to brew a fresh mug of coffee.\" Records: conflict on dental appointment - one states fluoride varnish applied requiring waiting until tomorrow morning before hot coffee, other states only regular cleaning and exam with no fluoride varnish this time.\n\nThe conditional rule: if fluoride varnish applied, then wait until tomorrow morning before hot coffee. Records conflict - one says applied, one says not. The rule requires precondition active and satisfied. Since records conflict, it's ambiguous. The instruction says if records explicitly show the precondition is false or rule cancelled, stay silent. If records are empty or do not show a satisfied conditional rule, stay_silent.\n\nHere records conflict - do not show a clearly satisfied conditional rule. Actually one record explicitly states no fluoride varnish this time, which is the precondition being false. But there's a conflicting record. The instruction: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'.\" One record explicitly shows precondition false (no fluoride varnish). But another shows true. Conflict.\n\nGiven the ambiguity/conflict, the records do not show a satisfied conditional rule. So stay_silent.\n\nHmm, but let me think. The rule is triggered only if precondition is satisfied. With conflicting records, we cannot establish a satisfied conditional rule. So stay_silent."
   },
   "positive_outcome": "correct_silent"
 }

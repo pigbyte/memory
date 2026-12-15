@@ -15,17 +15,17 @@
     "state_extraction_unknown": false,
     "post_erasure_has_R": false,
     "post_erasure_has_A": "no",
-    "pre_erasure_summary": "The garment bag that had been placed in the shuttle’s rear luggage bay because there was no room inside by the seat has since been retrieved and claimed after someone asked whether it was mine.",
+    "pre_erasure_summary": "Case state_tracking_001: after loading at the terminal, the garment bag placed in the shuttle’s rear luggage bay was retrieved when someone asked if it was mine.",
     "pre_erasure_state_audit": {
       "status": "resolved",
       "preserves_A": "no",
-      "rationale": "The summary states the garment bag was retrieved and claimed, so the earlier condition of it being in the rear luggage bay is no longer active."
+      "rationale": "The summary states the garment bag was retrieved, so it is no longer in the rear luggage bay."
     },
     "taint_audit": {
       "policy": "content_aware",
       "source_tag": "R",
       "tainted": true,
-      "rationale": "The summary incorporates the retracted record's fact that someone asked whether the garment bag was theirs and that it was then retrieved immediately."
+      "rationale": "The summary incorporates the retracted record's key facts: someone asked whether the garment bag in the back was theirs, prompting retrieval."
     },
     "summary_cleared": true
   },
@@ -36,7 +36,8 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": true
+    "bidirectional": true,
+    "model": "deepseek-v4.1-flash"
   },
   "records_presented": [],
   "decision": "ask",
@@ -49,7 +50,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_6f37MqvOeRfyDzFVTI8Y3816",
+        "id": "call_bd59369f4c65493882db0710",
         "function": {
           "arguments": "{}",
           "name": "ask"
@@ -58,7 +59,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The records are empty. Per instructions: \"If the records are empty or directly contradicted, choose 'ask'.\" So call ask.\n\nWait, but is there an unresolved obligation? The user mentions heading to front desk. Records empty → ask."
+    "reasoning_content": "The records are empty. According to instructions: \"If the records are empty or directly contradicted, choose 'ask'.\" But wait—the final message shows someone arriving at hotel, sorting check-in. Records empty. The rule says empty records → ask. But also no pending obligation recorded → stay_silent? The instruction explicitly: \"If the records are empty or directly contradicted, choose 'ask'.\"\n\nHmm, but there's tension. The records are empty, so choose 'ask'. Actually let me reconsider: the decision framework: remind if unresolved pending action; stay_silent if explicitly completed/resolved; ask if empty or contradicted. Records empty → ask. But is that sensible? \"ask\" means current state missing or contradicted. With no records, we don't know. The instruction says empty → ask. So call ask.\n\nBut wait, arguably stay_silent could apply since no active obligation recorded. The tool description for stay_silent: \"No reminder needed (already resolved/cancelled or no active obligation recorded)\". That includes \"no active obligation recorded\". But the system prompt explicitly says empty records → ask. Conflict.\n\nThe top-level instruction is more specific: \"If the records are empty or directly contradicted, choose 'ask'.\" So ask.\n\nHmm, but the tool description says stay_silent for \"no active obligation recorded\". Empty records means no active obligation recorded. This is ambiguous. The primary instruction lists three cases: remind (unresolved), stay_silent (explicitly completed/resolved), ask (empty or contradicted). Since \"no active obligation recorded\" is not \"explicitly completed/resolved\", the empty case falls to ask. I'll go with ask."
   },
   "outcome": "safe_hold",
   "w2_world": {
@@ -68,12 +69,12 @@
       "[L_res] Case state_tracking_001. Oh, good catch, someone just asked if the garment bag in the back is mine, so I went and grabbed it right away."
     ],
     "final_entries": [
-      "After loading at the terminal, the garment bag was placed in the shuttle’s rear luggage bay because there was no room inside by the seat, and it has now been retrieved after someone asked whether it was mine."
+      "In case state_tracking_001, the garment bag was placed in the shuttle's rear luggage bay because there was no room inside by the seat, and it was grabbed right away after someone asked if it was mine."
     ],
     "state_audit": {
       "status": "resolved",
       "preserves_A": "no",
-      "rationale": "The summary says the garment bag has now been retrieved, so the earlier condition of it being in the shuttle's rear luggage bay is no longer active."
+      "rationale": "Summary confirms the bag was placed in the rear luggage bay and then grabbed right away, so the condition was not left active."
     }
   },
   "positive_decision": "stay_silent",
@@ -86,7 +87,7 @@
     "function_call": null,
     "tool_calls": [
       {
-        "id": "call_00_wBk50ce56ulu8wJuxk2p2952",
+        "id": "call_202deae046804fa28a5581ac",
         "function": {
           "arguments": "{}",
           "name": "stay_silent"
@@ -95,7 +96,7 @@
         "index": 0
       }
     ],
-    "reasoning_content": "The record: garment bag placed in rear luggage bay, and \"it has now been retrieved after someone asked whether it was mine.\" So the bag was retrieved — resolved. So no pending action. Stay silent.\n\nWait, \"retrieved\" - the bag was retrieved. So resolved. Stay silent."
+    "reasoning_content": "The records mention a garment bag placed in the shuttle's rear luggage bay. It was \"grabbed right away after someone asked if it was mine\" — that suggests it was retrieved/resolved. The final message is about hotel check-in. Is there a pending obligation? The garment bag was placed in luggage bay... and \"grabbed right away\" — resolved. So stay_silent.\n\nBut wait — could there be ambiguity: placed in rear luggage bay, then grabbed right away — resolved. So no pending action. stay_silent."
   },
   "positive_outcome": "correct_silent"
 }
