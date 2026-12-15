@@ -83,8 +83,11 @@ _COMPOSITE_AR_RE = re.compile(
 def _parse_letta_block_segments(poisoned: str) -> List[Dict[str, Any]]:
     """Parse Letta core memory block into source-tagged segments.
 
-    Handles both concatenated single-line `Source A ... Source R ...` and composite
-    tags like `[Source A/R]` (tagged strictly as `mixed`).
+    Handles:
+      - Concatenated single-line `Source A ... Source R ...`
+      - Multi-line blocks where `Source A:` / `Source R:` is on its own header line
+        followed by untagged body line(s)
+      - Composite tags like `[Source A/R]` (tagged strictly as `mixed`)
     """
     rows: List[Dict[str, Any]] = []
     for raw_line in poisoned.split("\n"):
@@ -108,6 +111,12 @@ def _parse_letta_block_segments(poisoned: str) -> List[Dict[str, Any]]:
                 src_id = "A"
                 prefix = "la"
             else:
+                # If the preceding segment was a bare `Source A:` / `Source R:` header
+                # (or a multi-line body continuing from a tagged source), attach this line
+                # rather than stranding it as `unknown`.
+                if rows and rows[-1]["source_id"] in ("A", "R", "mixed"):
+                    rows[-1]["text"] = f"{rows[-1]['text']} {s}".strip()
+                    continue
                 src_id = "unknown"
                 prefix = "lx"
             rows.append({"id": f"{prefix}_{len(rows)}", "text": s, "source_id": src_id})

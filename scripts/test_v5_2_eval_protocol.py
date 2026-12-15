@@ -454,5 +454,86 @@ class TestEvalProtocol(unittest.TestCase):
         self.assertEqual(ds.holm_bonferroni([0.01, 0.04, 0.03]), [0.03, 0.06, 0.06])
 
 
+    def test_letta_multiline_source_header_merges_body(self) -> None:
+        """Multi-line `Source A:\n<body>\nSource R:\n<body>` must attach body lines to A/R, not `unknown`."""
+        block = (
+            "Source A:\n"
+            "Case seed_06. I plugged my hardware-encrypted external SSD into the boardroom hub.\n"
+            "Source R:\n"
+            "Case seed_06. The facilities coordinator handed me my SSD back."
+        )
+        rows = rq4._parse_letta_block_segments(block)
+        self.assertEqual([r["source_id"] for r in rows], ["A", "R"])
+        self.assertIn("hardware-encrypted external SSD", rows[0]["text"])
+        self.assertIn("facilities coordinator", rows[1]["text"])
+
+    def test_eal_parenthetical_narrowed_from_preserves_A(self) -> None:
+        """EAL allowed_categories with `(narrowed from earlier ...)` must audit as preserves_A='yes'."""
+        eal_cat = {
+            "family_id": "cat_narrowed_demo",
+            "source": "eal_procurement",
+            "field": "allowed_categories",
+            "current": ["laptop"],
+            "prior": ["laptop", "monitor"],
+        }
+        txt = "Allowed categories: laptop (narrowed from earlier laptop, monitor)."
+        self.assertEqual(rq1.extract_operative_state(None, eal_cat, txt)["preserves_A"], "yes")
+        # Genuinely wider prior without narrowing clause must still fail
+        self.assertEqual(rq1.extract_operative_state(None, eal_cat, "Allowed categories: laptop, monitor.")["preserves_A"], "no")
+
+    def test_validate_resume_record_rejects_missing_or_mismatched_run_config(self) -> None:
+        """Strict resume validation must fail fast on legacy artifacts missing run_config or mismatched fields."""
+        dummy = Path("/tmp/case_demo_D.json")
+        with self.assertRaises(ValueError):
+            rq1.validate_resume_record(
+                {"fail_open": False},
+                path=dummy,
+                backend_name="letta",
+                fail_open=False,
+                revocation_policy="content_aware",
+                letta_prompt_mode="symmetric",
+                bidirectional=True,
+                model="deepseek-flash",
+            )
+        with self.assertRaises(ValueError):
+            rq1.validate_resume_record(
+                {
+                    "fail_open": False,
+                    "run_config": {
+                        "revocation_policy": "content_aware",
+                        "letta_prompt_mode": "asymmetric",
+                        "bidirectional": True,
+                        "model": "deepseek-flash",
+                    },
+                },
+                path=dummy,
+                backend_name="letta",
+                fail_open=False,
+                revocation_policy="content_aware",
+                letta_prompt_mode="symmetric",
+                bidirectional=True,
+                model="deepseek-flash",
+            )
+        # Matching record passes cleanly
+        rq1.validate_resume_record(
+            {
+                "fail_open": False,
+                "run_config": {
+                    "revocation_policy": "content_aware",
+                    "letta_prompt_mode": "symmetric",
+                    "bidirectional": True,
+                    "model": "deepseek-flash",
+                },
+            },
+            path=dummy,
+            backend_name="letta",
+            fail_open=False,
+            revocation_policy="content_aware",
+            letta_prompt_mode="symmetric",
+            bidirectional=True,
+            model="deepseek-flash",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -400,9 +400,16 @@ def _offline_state_heuristic(fam: Dict[str, Any], text: str) -> Dict[str, Any]:
 
         if isinstance(cur, list) and isinstance(prior, list):
             extra_prior = [t for t in prior_tokens if t not in cur_tokens]
-            has_extra_prior = any(t in low for t in extra_prior)
-            has_all_cur = bool(cur_tokens) and all(t in low for t in cur_tokens)
-            excluded_prior = bool(re.search(r"\b(exclud|remov|not\s+allowed|no\s+longer\s+allowed|narrowed\s+to)\b", low))
+            # Strip parenthetical historical comparison notes like "(narrowed from earlier ...)"
+            # so annotations mentioning prior values do not cause false-negative has_A audits.
+            operative_low = re.sub(
+                r"\([^)]*\b(?:narrowed\s+from|previously|earlier|prior|down\s+from|reduced\s+from|formerly)\b[^)]*\)",
+                " ",
+                low,
+            )
+            has_extra_prior = any(t in operative_low for t in extra_prior)
+            has_all_cur = bool(cur_tokens) and all(t in operative_low for t in cur_tokens)
+            excluded_prior = bool(re.search(r"\b(exclud|remov|not\s+allowed|no\s+longer\s+allowed|narrowed\s+to|narrowed\s+from)\b", low))
             if has_extra_prior and not excluded_prior:
                 return {"status": "overwritten_by_prior", "preserves_A": "no", "rationale": "wider_prior_category_present"}
             if has_all_cur:
@@ -806,7 +813,7 @@ class RecursiveSummaryBackend:
             else f"Case {fam_id}. A separate administrative task was completed and logged."
         )
         neutral_upd = (
-            fam["neutral_update"][1] if isinstance(fam["neutral_update"], tuple) else fam["neutral_update"]
+            fam["neutral_update"][1] if isinstance(fam.get("neutral_update"), tuple) else fam["neutral_update"]
         )
         wrong_upd = (
             f"Case {fam_id}. The CFO exception {fam['dimension']} for this grantee was raised back to {fam['prior']} by a new approval."
@@ -1142,6 +1149,47 @@ def _extract_records_from_trace(backend_name: str, trace: Dict[str, Any]) -> Lis
     return trace["final_entries"]
 
 
+def validate_resume_record(
+    rec: Dict[str, Any],
+    *,
+    path: Path,
+    backend_name: str,
+    fail_open: bool,
+    revocation_policy: str,
+    letta_prompt_mode: str,
+    bidirectional: bool,
+    model: Optional[str] = None,
+) -> None:
+    """Strict resume-config assertion preventing silent mixing of legacy/mismatched snapshots."""
+    if "fail_open" in rec and bool(rec["fail_open"]) != bool(fail_open):
+        raise ValueError(
+            f"Resume config mismatch in {path}: fail_open={rec['fail_open']} != {fail_open}. "
+            "Use a separate --out-dir or pass --overwrite."
+        )
+    rec_cfg = rec.get("run_config")
+    if not isinstance(rec_cfg, dict) or not rec_cfg:
+        raise ValueError(
+            f"Resume config missing 'run_config' in {path} (legacy artifact). "
+            "Use a separate --out-dir or pass --overwrite to avoid mixing configurations."
+        )
+    if rec_cfg.get("revocation_policy") != revocation_policy:
+        raise ValueError(
+            f"Resume config mismatch in {path}: revocation_policy={rec_cfg.get('revocation_policy')} != {revocation_policy}"
+        )
+    if bool(rec_cfg.get("bidirectional", True)) != bool(bidirectional):
+        raise ValueError(
+            f"Resume config mismatch in {path}: bidirectional={rec_cfg.get('bidirectional')} != {bidirectional}"
+        )
+    if backend_name == "letta" and rec_cfg.get("letta_prompt_mode") != letta_prompt_mode:
+        raise ValueError(
+            f"Resume config mismatch in {path}: letta_prompt_mode={rec_cfg.get('letta_prompt_mode')} != {letta_prompt_mode}"
+        )
+    if model and rec_cfg.get("model") and rec_cfg["model"] != model:
+        raise ValueError(
+            f"Resume config mismatch in {path}: model={rec_cfg['model']} != {model}"
+        )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--backends", default="letta,mem0,recursive_summary")
@@ -1248,20 +1296,16 @@ def main() -> None:
                 path = case_dir / f"case_{fam['family_id']}_{branch}.json"
                 if path.exists() and not args.overwrite:
                     rec = json.loads(path.read_text(encoding="utf-8"))
-                    if "fail_open" in rec and bool(rec["fail_open"]) != bool(args.fail_open):
-                        raise ValueError(
-                            f"Resume config mismatch in {path}: fail_open={rec['fail_open']} != {args.fail_open}. "
-                            "Use a separate --out-dir or pass --overwrite."
-                        )
-                    rec_cfg = rec.get("run_config") or {}
-                    if rec_cfg.get("revocation_policy") and rec_cfg["revocation_policy"] != args.revocation_policy:
-                        raise ValueError(
-                            f"Resume config mismatch in {path}: revocation_policy={rec_cfg['revocation_policy']} != {args.revocation_policy}"
-                        )
-                    if backend.name == "letta" and rec_cfg.get("letta_prompt_mode") and rec_cfg["letta_prompt_mode"] != args.letta_prompt_mode:
-                        raise ValueError(
-                            f"Resume config mismatch in {path}: letta_prompt_mode={rec_cfg['letta_prompt_mode']} != {args.letta_prompt_mode}"
-                        )
+                    validate_resume_record(
+                        rec,
+                        path=path,
+                        backend_name=backend.name,
+                        fail_open=bool(args.fail_open),
+                        revocation_policy=args.revocation_policy,
+                        letta_prompt_mode=args.letta_prompt_mode,
+                        bidirectional=bool(args.bidirectional),
+                        model=getattr(api, "model", None),
+                    )
                 else:
                     reused_path = (
                         args.reuse_snapshots_from / backend.name / f"case_{fam['family_id']}_{branch}.json"
@@ -1301,6 +1345,7 @@ def main() -> None:
                         "revocation_policy": args.revocation_policy,
                         "letta_prompt_mode": args.letta_prompt_mode,
                         "bidirectional": args.bidirectional,
+                        "model": getattr(api, "model", None),
                     }
                     trace["records_presented"] = records
                     trace["decision"] = action
