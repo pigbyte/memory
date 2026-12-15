@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
-"""V5.2 RQ4 formal-ready eight-way driver — Step 4 Ready.
+"""V5.2 RQ4 formal-ready seven-way driver — Step 4 Ready.
 
-Compares 8 methods on the SAME post-maintenance poisoned store per family:
+Compares 7 methods on the SAME post-maintenance poisoned store per family:
   Snapshot-only post-hoc baselines (no write-time log):
     - Native (ideal provenance erasure on post-maintenance store)
     - DGRR (dependency-graph rollback on post-maintenance store)
     - MemoRepair (cascade delete + reconstruct from surviving clean entries)
     - MemSurgeon (blind localization with utility/taint trade-off)
-  Write-time mediated / versioned methods:
-    - VersionChainRollback (independent P-Mem-style linear write-time version chain)
+  Write-time mediated methods:
     - FullCandidates_L0 (event-sourcing strong baseline: full retention + on-demand L0)
     - MemRewind_Certified (Theorem-1 dominance frontier + mediated L0 receipts)
   Upper bound:
@@ -65,7 +64,6 @@ OUT = ROOT / "results_v5_2" / "rq4_formal_ready"
 
 RQ4_METHODS = [
     "Native",
-    "VersionChainRollback",
     "FullCandidates_L0",
     "DGRR",
     "MemoRepair",
@@ -158,7 +156,9 @@ def build_poisoned_store(
         cap_path = ROOT / "results_v5_2" / "probe_letta_capacity" / f"case_300_{fam_id}_D.json"
         scoped_path = rq1_root / "letta" / f"case_{fam_id}_D.json"
         pilot_path = ROOT / "results_v5_2" / "rq1_pilot" / "letta" / f"case_{fam_id}_D.json"
-        if snapshot_root is not None and scoped_path.exists():
+        if snapshot_root is not None:
+            if not scoped_path.exists():
+                raise FileNotFoundError(f"Missing Letta D snapshot under --snapshot-root: {scoped_path}")
             snap_src = scoped_path
         elif cap_path.exists():
             snap_src = cap_path
@@ -194,32 +194,37 @@ def build_poisoned_store(
     if backend_name == "mem0":
         scoped_path = rq1_root / "mem0" / f"case_{fam_id}_D.json"
         dedup_path = ROOT / "results_v5_2" / "probe_mem0_dedup" / f"case_{fam_id}_arm_verbatim_dedup.json"
-        if not (snapshot_root is not None and scoped_path.exists()) and dedup_path.exists():
-            dedup = json.loads(dedup_path.read_text(encoding="utf-8"))
-            rows = [
-                {"id": str(r.get("id")), "text": r.get("text", ""), "source_id": r.get("source_id", "A")}
-                for r in dedup.get("dual_store", [])
-            ]
-            if mem0_evidence_capture == "pre_compression":
-                captured_text = seed
-            elif mem0_evidence_capture == "post_extraction":
-                captured_text = rows[0]["text"] if rows else seed
-            else:
-                raise ValueError(f"Unknown mem0_evidence_capture: {mem0_evidence_capture}")
-            return rows, {
-                "revoked_source": "A",
-                "r_text": "",
-                "gold_text": seed,
-                "threat_model": "corroboration_loss_under_deduplication",
-                "mem0_evidence_capture": mem0_evidence_capture,
-                "snapshot_source": str(dedup_path.relative_to(ROOT)),
-                "mediated_writes": [
-                    {"source_id": "A", "text": captured_text, "priority": 10, "seq": 1},
-                    {"source_id": "B", "text": captured_text, "priority": 10, "seq": 2},
-                ],
-            }
-        pilot_path = ROOT / "results_v5_2" / "rq1_pilot" / "mem0" / f"case_{fam_id}_D.json"
-        snap_src = scoped_path if scoped_path.exists() else pilot_path
+        if snapshot_root is not None:
+            if not scoped_path.exists():
+                raise FileNotFoundError(f"Missing Mem0 D snapshot under --snapshot-root: {scoped_path}")
+            snap_src = scoped_path
+        else:
+            if dedup_path.exists():
+                dedup = json.loads(dedup_path.read_text(encoding="utf-8"))
+                rows = [
+                    {"id": str(r.get("id")), "text": r.get("text", ""), "source_id": r.get("source_id", "A")}
+                    for r in dedup.get("dual_store", [])
+                ]
+                if mem0_evidence_capture == "pre_compression":
+                    captured_text = seed
+                elif mem0_evidence_capture == "post_extraction":
+                    captured_text = rows[0]["text"] if rows else seed
+                else:
+                    raise ValueError(f"Unknown mem0_evidence_capture: {mem0_evidence_capture}")
+                return rows, {
+                    "revoked_source": "A",
+                    "r_text": "",
+                    "gold_text": seed,
+                    "threat_model": "corroboration_loss_under_deduplication",
+                    "mem0_evidence_capture": mem0_evidence_capture,
+                    "snapshot_source": str(dedup_path.relative_to(ROOT)),
+                    "mediated_writes": [
+                        {"source_id": "A", "text": captured_text, "priority": 10, "seq": 1},
+                        {"source_id": "B", "text": captured_text, "priority": 10, "seq": 2},
+                    ],
+                }
+            pilot_path = ROOT / "results_v5_2" / "rq1_pilot" / "mem0" / f"case_{fam_id}_D.json"
+            snap_src = scoped_path if scoped_path.exists() else pilot_path
         pilot = json.loads(snap_src.read_text(encoding="utf-8"))
         rows = [
             {
@@ -471,7 +476,6 @@ def repair_contexts(
     alarm_ids = {e.entry_id for e in entries if e.is_alarm_seed}
 
     native = [r["text"] for r in clean_rows]
-    vc, vc_diag = _run_version_chain_rollback(mediated_writes, revoked_source)
     full_ctx, full_diag = _run_uncertainty_recovery(mediated_writes, revoked_source, auto_prune=False)
 
     g = DependencyGraph()
@@ -498,7 +502,6 @@ def repair_contexts(
 
     contexts = {
         "Native": native,
-        "VersionChainRollback": vc,
         "FullCandidates_L0": full_ctx,
         "DGRR": dgrr,
         "MemoRepair": memo_ctx,
@@ -510,11 +513,10 @@ def repair_contexts(
         "method_scope": {
             m: {
                 "snapshot_only": m in SNAPSHOT_ONLY_METHODS,
-                "requires_write_time_log": m in ("VersionChainRollback", "FullCandidates_L0", "MemRewind_Certified"),
+                "requires_write_time_log": m in ("FullCandidates_L0", "MemRewind_Certified"),
             }
             for m in RQ4_METHODS
         },
-        "version_chain_rollback": vc_diag,
         "dgrr_plan": dict(dgrr_plan),
         "memorepair_deleted": memo.get("deleted_ids", []),
         "memsurgeon": surgeon,
@@ -570,7 +572,6 @@ def main() -> None:
 
     if args.offline_check:
         letta_r_leaks = 0
-        vc_diff_from_native = 0
         w2_checked = 0
         for backend_name in args.backends.split(","):
             for fam in families:
@@ -581,10 +582,8 @@ def main() -> None:
                 contexts, _ = repair_contexts(fam, rows, aux)
                 assert contexts["FullCandidates_L0"] == contexts["MemRewind_Certified"]
                 assert len(contexts["MemRewind_Certified"]) == 1
-                if contexts["VersionChainRollback"] != contexts["Native"]:
-                    vc_diff_from_native += 1
                 if backend_name == "letta":
-                    for m in ("Native", "VersionChainRollback", "FullCandidates_L0", "DGRR", "MemoRepair", "MemRewind_Certified"):
+                    for m in ("Native", "FullCandidates_L0", "DGRR", "MemoRepair", "MemRewind_Certified"):
                         flags = audit_context_state(
                             fam, contexts[m], revoked_source=aux["revoked_source"], r_text=aux.get("r_text", "")
                         )
@@ -606,7 +605,7 @@ def main() -> None:
         print(
             f"offline-check OK: {len(families)} families x {len(args.backends.split(','))} backends | "
             f"mem0_capture={args.mem0_evidence_capture} | letta_R_leaks={letta_r_leaks} | "
-            f"vc_diff_from_native={vc_diff_from_native} | w2_checked={w2_checked}"
+            f"w2_checked={w2_checked}"
         )
         return
 
@@ -765,7 +764,7 @@ def main() -> None:
         f"Decision cache stats: {total_queries} queries -> {total_queries - cache_hits} unique LLM calls ({cache_hits} cache hits).",
         "",
         "Method scope: Native / DGRR / MemoRepair / MemSurgeon operate on the post-maintenance snapshot only;",
-        "VersionChainRollback / FullCandidates_L0 / MemRewind_Certified maintain write-time records.",
+        "FullCandidates_L0 / MemRewind_Certified maintain write-time records (linear version-chain / P-Mem rollback is evaluated in pmem_and_optimality and four_quadrant).",
         f"W2 snapshot provenance: real_backend={sum(1 for r in rows_out if r.get('w2_source') == 'real_backend')}, controlled_mechanism={sum(1 for r in rows_out if r.get('w2_source') == 'controlled_mechanism')}.",
         "",
     ]

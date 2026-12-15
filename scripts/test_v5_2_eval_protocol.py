@@ -189,7 +189,6 @@ class TestEvalProtocol(unittest.TestCase):
         self.assertEqual(bad, "protocol_error")
         self.assertEqual(rq1.score_branch(fam, bad), "protocol_error")
 
-
     def test_la_formal_real_data_loading(self):
         """All 20 real LA formal families must extract exact rule_constraint, condition_constraint, and trigger turns."""
         la_fams = rq1.load_la_families("formal", candidates_csv=rq1.DEFAULT_CANDIDATES_CSV)
@@ -329,6 +328,22 @@ class TestEvalProtocol(unittest.TestCase):
         trace = SimpleNamespace(revoked_record_ids=[])
         out = r51._source_for_record({"id": "r1", "text": "unrelated text"}, trace, "LEFT", "RIGHT", {})
         self.assertEqual(out, "unknown")
+
+    def test_version_chain_rollback_excluded_from_rq4_methods(self):
+        """Real-backend single-hop RQ4 table should not include linear VersionChainRollback."""
+        self.assertNotIn("VersionChainRollback", rq4.RQ4_METHODS)
+
+    def test_snapshot_root_missing_file_fails_fast(self):
+        """Explicit --snapshot-root must raise FileNotFoundError instead of falling back to pilot/probe."""
+        import tempfile
+
+        fam = rq1.load_eal_families("pilot")[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            empty_root = Path(tmp)
+            for backend_name in ("letta", "mem0", "recursive_summary"):
+                with self.assertRaises(FileNotFoundError):
+                    rq4.build_poisoned_store(backend_name, fam, snapshot_root=empty_root)
+
 
 if __name__ == "__main__":
     unittest.main()
