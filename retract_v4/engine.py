@@ -1535,6 +1535,11 @@ class MemRewindV4Engine:
         for k in list(self.candidates.keys()):
             if k not in sinks and len(self.candidates[k]) > 1:
                 pool = sorted(self.candidates[k], key=lambda c: c.rank, reverse=True)
+                for ev in pool[1:]:
+                    if self._eval_cand_k3(ev, k) != "F":
+                        prev = self.evicted_gap_rank.get(k)
+                        if prev is None or ev.rank > prev:
+                            self.evicted_gap_rank[k] = ev.rank
                 dropped += len(pool) - 1
                 self.candidates[k] = pool[:1]
                 kept_ranks = {pool[0].rank}
