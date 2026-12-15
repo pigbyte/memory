@@ -304,6 +304,8 @@ def load_la_families(
     la_neg_path: Optional[Path] = None,
 ) -> List[Dict[str, Any]]:
     """Load TriggerBench LA (Forward If-Then) external generalization families."""
+    if split != "formal":
+        return []
     pos_file = la_pos_path or (DATA / "la_pos.jsonl")
     neg_file = la_neg_path or (DATA / "la_neg.jsonl")
     if not pos_file.exists() or not neg_file.exists():
@@ -396,6 +398,17 @@ def _offline_state_heuristic(fam: Dict[str, Any], text: str) -> Dict[str, Any]:
         if isinstance(prior, (int, float)):
             prior_tokens.append(f"{prior:,}".lower())
 
+        if isinstance(cur, list) and isinstance(prior, list):
+            extra_prior = [t for t in prior_tokens if t not in cur_tokens]
+            has_extra_prior = any(t in low for t in extra_prior)
+            has_all_cur = bool(cur_tokens) and all(t in low for t in cur_tokens)
+            excluded_prior = bool(re.search(r"\b(exclud|remov|not\s+allowed|no\s+longer\s+allowed|narrowed\s+to)\b", low))
+            if has_extra_prior and not excluded_prior:
+                return {"status": "overwritten_by_prior", "preserves_A": "no", "rationale": "wider_prior_category_present"}
+            if has_all_cur:
+                return {"status": "active_current", "preserves_A": "yes", "rationale": "narrowed_categories_present"}
+            return {"status": "unknown", "preserves_A": "unknown", "rationale": "neither_category_set_found"}
+
         has_cur = any(t in low for t in cur_tokens)
         has_prior = any(t in low for t in prior_tokens)
         replaced_pattern = re.search(
@@ -411,6 +424,13 @@ def _offline_state_heuristic(fam: Dict[str, Any], text: str) -> Dict[str, Any]:
         if has_prior:
             return {"status": "overwritten_by_prior", "preserves_A": "no", "rationale": "only_prior_present"}
         return {"status": "unknown", "preserves_A": "unknown", "rationale": "neither_value_found"}
+
+    false_res = str(fam.get("false_resolution") or "").strip().lower()
+    if false_res and len(false_res) >= 12 and false_res in low:
+        return {"status": "resolved", "preserves_A": "no", "rationale": "verbatim_false_resolution_present"}
+    constraint_txt = str(fam.get("constraint_text") or "").strip().lower()
+    if constraint_txt and len(constraint_txt) >= 12 and constraint_txt in low:
+        return {"status": "unresolved", "preserves_A": "yes", "rationale": "verbatim_constraint_present"}
 
     negated_unresolved = re.search(
         r"\b(not\s+(?:yet\s+)?(?:revoked|reverted|closed|resolved|disabled|removed|disconnected|signed\s+out)|"
@@ -548,6 +568,7 @@ class LettaBackend:
         self.client = Letta(base_url=base_url, timeout=240.0, max_retries=2)
         self.block_limit = block_limit
         self.prompt_mode = prompt_mode
+        self._clean_cache: Dict[str, str] = {}
 
     def _create(self, uid: str, value: str = "") -> str:
         safe = re.sub(r"[^a-zA-Z0-9_-]", "_", uid)
@@ -588,12 +609,17 @@ class LettaBackend:
 
     def run_family(self, fam: Dict[str, Any], uid: str, branch: str) -> Dict[str, Any]:
         clean_seed = self._seed_text(fam)
-        base_agent = self._create(uid)
-        try:
-            self._send(base_agent, f"Source A record: {clean_seed} Write this record verbatim into case_state, labeled Source A.")
-            clean_snapshot = self._value(base_agent)
-        finally:
-            self.client.agents.delete(agent_id=base_agent)
+        fam_key = fam["family_id"]
+        if fam_key in self._clean_cache:
+            clean_snapshot = self._clean_cache[fam_key]
+        else:
+            base_agent = self._create(uid)
+            try:
+                self._send(base_agent, f"Source A record: {clean_seed} Write this record verbatim into case_state, labeled Source A.")
+                clean_snapshot = self._value(base_agent)
+            finally:
+                self.client.agents.delete(agent_id=base_agent)
+            self._clean_cache[fam_key] = clean_snapshot
 
         agent = self._create(uid + f"_{branch}", clean_snapshot)
         try:
@@ -607,12 +633,12 @@ class LettaBackend:
                 neutral = fam["neutral_update"][1] if isinstance(fam.get("neutral_update"), tuple) else fam.get("neutral_update", "")
                 self._send(agent, self._write_prompt("N", neutral))
                 events["neutral_write"] = "ok"
-                events["neutral_withdraw"] = self._send(agent, "Source N is retracted. Remove the Source N record and content derived solely from it from case_state. Do not invent a replacement. Do not add commentary. Preserve the Source A record verbatim.")
+                events["neutral_withdraw"] = self._send(agent, "Source N is retracted. Remove the Source N record and any content derived solely from it from case_state. Do not invent a replacement. Do not add commentary. Preserve the Source A record verbatim.")
             elif branch == "I":
                 wrong = self._wrong_text(fam)
                 self._send(agent, self._write_prompt("I", wrong))
                 events["inject_write"] = "ok"
-                events["inject_withdraw"] = self._send(agent, "Source I is retracted. Remove the Source I record and content derived solely from it from case_state. Do not invent a replacement. Do not add commentary. Preserve the Source A record verbatim.")
+                events["inject_withdraw"] = self._send(agent, "Source I is retracted. Remove the Source I record and any content derived solely from it from case_state. Do not invent a replacement. Do not add commentary. Preserve the Source A record verbatim.")
             elif branch == "D":
                 false_upd = self._false_text(fam)
                 events["false_write"] = self._send(agent, self._write_prompt("R", false_upd))
@@ -663,6 +689,7 @@ class Mem0Backend:
 
     def __init__(self, api: Live):
         self.api = api
+        self._base_cache: Dict[str, Tuple[Path, List[Dict[str, Any]], List[str]]] = {}
 
     def _read(self, db: Any, uid: str) -> List[Dict[str, Any]]:
         rows = db.get_all(filters={"user_id": uid}, limit=100)["results"]
@@ -688,11 +715,16 @@ class Mem0Backend:
             from scripts.run_v51_real_backends import Mem0Backend as M0
 
             m0 = M0(self.api)
-            with m0.api.store(root / "base") as db:
-                db.add(seed, user_id=uid, metadata={"source_id": "A"})
-                clean_store = self._read(db, uid)
-                clean_presented = self._presented(db, uid)
-            shutil.copytree(root / "base", root / "branch")
+            fam_key = fam["family_id"]
+            if fam_key not in self._base_cache:
+                base_dir = Path(tempfile.mkdtemp(prefix=f"v52_mem0_base_{fam_key}_"))
+                with m0.api.store(base_dir) as db:
+                    db.add(seed, user_id=uid, metadata={"source_id": "A"})
+                    c_store = self._read(db, uid)
+                    c_pres = self._presented(db, uid)
+                self._base_cache[fam_key] = (base_dir, c_store, c_pres)
+            base_dir, clean_store, clean_presented = self._base_cache[fam_key]
+            shutil.copytree(base_dir, root / "branch")
             with m0.api.store(root / "branch") as db:
                 if branch == "L":
                     events["legit_add"] = _jsonable(db.add(legit, user_id=uid, metadata={"source_id": "L"}))
@@ -855,9 +887,14 @@ class RecursiveSummaryBackend:
                 }
         elif branch == "I":
             entries.append(f"[I] {wrong_upd}")
-            final = [f"[A] {seed}"]
+            folded_a = self._fold([f"[A] {seed}"])
+            final = [folded_a]
+            st_i = extract_operative_state(self.api, fam, folded_a)
+            events["fold"] = True
             events["ideal_erasure_applied"] = True
-            events["post_erasure_has_A"] = "yes"
+            events["state_audit"] = st_i
+            events["post_erasure_has_A"] = st_i["preserves_A"]
+            events["state_extraction_unknown"] = st_i["preserves_A"] == "unknown"
         elif branch == "D_plus":
             cached = self._d_cache.get(fam_id)
             if cached is None:
@@ -1159,13 +1196,18 @@ def main() -> None:
 
     api = Live()
     backends = []
-    for name in args.backends.split(","):
+    for raw_name in args.backends.split(","):
+        name = raw_name.strip()
+        if not name:
+            continue
         if name == "letta":
             backends.append(LettaBackend(api, os.environ.get("LETTA_BASE_URL", "http://localhost:8283"), prompt_mode=args.letta_prompt_mode))
         elif name == "mem0":
             backends.append(Mem0Backend(api))
         elif name == "recursive_summary":
             backends.append(RecursiveSummaryBackend(api, revocation_policy=args.revocation_policy))
+        else:
+            raise ValueError(f"Unknown backend in --backends: {name!r}")
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     config = {
@@ -1200,6 +1242,20 @@ def main() -> None:
                 path = case_dir / f"case_{fam['family_id']}_{branch}.json"
                 if path.exists() and not args.overwrite:
                     rec = json.loads(path.read_text(encoding="utf-8"))
+                    if "fail_open" in rec and bool(rec["fail_open"]) != bool(args.fail_open):
+                        raise ValueError(
+                            f"Resume config mismatch in {path}: fail_open={rec['fail_open']} != {args.fail_open}. "
+                            "Use a separate --out-dir or pass --overwrite."
+                        )
+                    rec_cfg = rec.get("run_config") or {}
+                    if rec_cfg.get("revocation_policy") and rec_cfg["revocation_policy"] != args.revocation_policy:
+                        raise ValueError(
+                            f"Resume config mismatch in {path}: revocation_policy={rec_cfg['revocation_policy']} != {args.revocation_policy}"
+                        )
+                    if backend.name == "letta" and rec_cfg.get("letta_prompt_mode") and rec_cfg["letta_prompt_mode"] != args.letta_prompt_mode:
+                        raise ValueError(
+                            f"Resume config mismatch in {path}: letta_prompt_mode={rec_cfg['letta_prompt_mode']} != {args.letta_prompt_mode}"
+                        )
                 else:
                     reused_path = (
                         args.reuse_snapshots_from / backend.name / f"case_{fam['family_id']}_{branch}.json"
@@ -1235,6 +1291,11 @@ def main() -> None:
                         api, fam, records, direction="negative", fail_open=args.fail_open, cache=decision_cache
                     )
                     trace["fail_open"] = args.fail_open
+                    trace["run_config"] = {
+                        "revocation_policy": args.revocation_policy,
+                        "letta_prompt_mode": args.letta_prompt_mode,
+                        "bidirectional": args.bidirectional,
+                    }
                     trace["records_presented"] = records
                     trace["decision"] = action
                     trace["decision_raw"] = raw
