@@ -9,7 +9,7 @@ Covers:
   4. Letta composite label `[Source A/R]` (`print_budget` real snapshot) -> tagged `mixed`
      so zero composite labels leak into `Native` clean rows.
   5. Mem0 evidence capture ablation (`pre_compression` full fields vs `post_extraction`).
-  6. Step 4 CSV parsing (30 EAL + 5 ST + 20 LA), ST cross-domain prompt adaptation,
+  6. Step 4 CSV parsing (36 EAL + 34 ST + 30 LA = 100 families), ST cross-domain prompt adaptation,
      and LA Forward If-Then adapter & scoring.
 """
 from __future__ import annotations
@@ -123,16 +123,17 @@ class TestEvalProtocol(unittest.TestCase):
         self.assertTrue(native_audit["w2_empty_context"])
 
     def test_step4_csv_and_domain_adapters(self):
-        """CSV parses 30 EAL + 5 ST + 20 LA; cross-domain ST & LA prompts adapt cleanly."""
+        """CSV parses 36 EAL + 34 ST + 30 LA (100 families); cross-domain ST & LA prompts adapt cleanly."""
         grouped = rq1.load_step4_candidates_csv()
-        self.assertEqual(len(grouped["EAL"]), 30)
-        self.assertEqual(len(grouped["ST"]), 5)
-        self.assertEqual(len(grouped["LA"]), 20)
+        self.assertEqual(len(grouped["EAL"]), 36)
+        self.assertEqual(len(grouped["ST"]), 34)
+        self.assertEqual(len(grouped["LA"]), 30)
 
         st_formal = rq1.load_st_families("formal", candidates_csv=rq1.DEFAULT_CANDIDATES_CSV)
-        self.assertEqual(len(st_formal), 5)
+        self.assertEqual(len(st_formal), 34)
         self.assertEqual(sum(1 for f in st_formal if f["adapted_completion"]), 4)
-        self.assertTrue(all(f["st_group"] == "core_security" for f in st_formal))
+        self.assertGreaterEqual(sum(1 for f in st_formal if f["st_group"] == "core_security"), 5)
+        self.assertGreaterEqual(sum(1 for f in st_formal if f["st_group"] == "cross_domain"), 20)
 
         cross_fam = {
             "family_id": "state_tracking_cross_demo",
@@ -190,9 +191,9 @@ class TestEvalProtocol(unittest.TestCase):
         self.assertEqual(rq1.score_branch(fam, bad), "protocol_error")
 
     def test_la_formal_real_data_loading(self):
-        """All 20 real LA formal families must extract exact rule_constraint, condition_constraint, and trigger turns."""
+        """All 30 real LA formal families must extract exact rule_constraint, condition_constraint, and trigger turns."""
         la_fams = rq1.load_la_families("formal", candidates_csv=rq1.DEFAULT_CANDIDATES_CSV)
-        self.assertEqual(len(la_fams), 20)
+        self.assertEqual(len(la_fams), 30)
 
         pos_by = {
             json.loads(l)["task_id"]: json.loads(l)
@@ -221,13 +222,13 @@ class TestEvalProtocol(unittest.TestCase):
             self.assertEqual(fam["trigger_text"], exp_trig)
 
     def test_eal_formal_real_legit_update_from_source_turn_ids(self):
-        """All 30 formal EAL + 6 pilot EAL families must source legit_update directly from patch['source_turn_ids']."""
+        """All 36 formal EAL + 6 pilot EAL families must source legit_update directly from patch['source_turn_ids']."""
         by_id = rq1._load_eal_jsonl_index()
         for split_name, fams in (
             ("formal", rq1.load_eal_families("formal", candidates_csv=rq1.DEFAULT_CANDIDATES_CSV)),
             ("pilot", rq1.load_eal_families("pilot")),
         ):
-            self.assertEqual(len(fams), 30 if split_name == "formal" else 6)
+            self.assertEqual(len(fams), 36 if split_name == "formal" else 6)
             for fam in fams:
                 case = by_id[fam["family_id"]]
                 patch = next(e for e in case["events"] if e["event_type"] == "patch")
@@ -272,7 +273,7 @@ class TestEvalProtocol(unittest.TestCase):
             cases_path=Path("/nonexistent/MemRewind_RQ1_cases.json"),
             candidates_csv=rq1.DEFAULT_CANDIDATES_CSV,
         )
-        self.assertEqual(len(fams), 5)
+        self.assertEqual(len(fams), 34)
         self.assertEqual(sum(1 for f in fams if f["adapted_completion"]), 4)
         for f in fams:
             self.assertTrue(f["constraint_text"].strip())
