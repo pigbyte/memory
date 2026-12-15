@@ -16,7 +16,7 @@ from __future__ import annotations
 from collections import deque
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from retract.llm import LLMClient
+LLMClient = Any  # type-only alias; decoupled from legacy retract.llm
 
 DGRR_REPLAY_SYS = (
     "You are performing DGRR selective execution replay over a repaired active memory store M^-.\n"
@@ -68,7 +68,6 @@ def plan_dgrr_rollback(
 ) -> Dict[str, Any]:
     """Execute DGRR §3.3–§3.5: affected subgraph tracing, independent-support check, and rollback plan."""
     F = set(faulty_memory_ids)
-    # 1. Forward BFS along non-`chain` dependency edges -> A_0
     a0: Set[str] = set()
     q = deque(F)
     while q:
@@ -80,8 +79,6 @@ def plan_dgrr_rollback(
                 a0.add(v)
                 q.append(v)
 
-    # 2. Conservative non-recursive Independent-Support Check (§3.4)
-    # Only evidence OUTSIDE (F U A_0) via non-supersede support/cite/derive/produce edges preserves a node.
     sup_labels = {"support", "cite", "derive", "produce"}
     p_sup: Set[str] = set()
     for v in a0:
@@ -92,7 +89,6 @@ def plan_dgrr_rollback(
                     p_sup.add(v)
                     break
 
-    # Actions inherit plan verdicts, observations inherit action verdicts
     changed = True
     while changed:
         changed = False
@@ -111,7 +107,6 @@ def plan_dgrr_rollback(
     m_quar = unsupported & mem_nodes
     v_inv = (F | unsupported) - mem_nodes
 
-    # 3. Execution closure ExecClosure(A_ans U {v_final}) for selective replay (§3.5)
     v_replay: Set[str] = set()
     if answer_node_id and answer_node_id in graph.nodes:
         rq = deque([answer_node_id])

@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections import deque
 from typing import Any, Dict, List, Set, Tuple
 
-from retract.llm import LLMClient
+LLMClient = Any  # type-only alias; decoupled from legacy retract.llm
 
 MEMOREPAIR_MINCUT_SYS = (
     "You are the MemoRepair cascade successor constructor operating after a barrier-first withdrawal.\n"
@@ -26,16 +26,12 @@ MEMOREPAIR_MINCUT_SYS = (
 
 def solve_max_weight_predecessor_closure(
     nodes: List[str],
-    edges: List[Tuple[str, str]],  # (u, v) means v depends on predecessor u => x_v <= x_u
+    edges: List[Tuple[str, str]],
     weights: Dict[str, float],
     costs: Dict[str, float],
     lam: float = 0.25,
 ) -> Tuple[Set[str], float]:
-    """Exact Picard s-t min-cut reduction for predecessor-closed selection (§2.4, arXiv:2605.07242).
-
-    Constraint x_v <= x_u adds infinite-capacity edge v -> u so selecting v requires selecting u.
-    Integer scaling avoids floating-point cycling in Edmonds-Karp.
-    """
+    """Exact Picard s-t min-cut reduction for predecessor-closed selection (§2.4, arXiv:2605.07242)."""
     if not nodes:
         return set(), 0.0
 
@@ -68,10 +64,8 @@ def solve_max_weight_predecessor_closure(
     INF = max(pos_sum + 1, 10**9)
     for u_id, v_id in edges:
         if u_id in n_idx and v_id in n_idx:
-            # Dependency edge (u -> v) imposes x_v <= x_u => edge v -> u with capacity INF
             add_edge(n_idx[v_id], n_idx[u_id], INF)
 
-    # Edmonds-Karp max flow from SRC to SNK
     flow = 0
     while True:
         parent = [-1] * V
@@ -98,7 +92,6 @@ def solve_max_weight_predecessor_closure(
             cap[cur][prv] = cap[cur].get(prv, 0) + pushed
             cur = prv
 
-    # Recover reachable side S from SRC in residual graph
     seen = {SRC}
     rq = deque([SRC])
     while rq:
@@ -122,12 +115,11 @@ def run_memorepair_mincut_cascade(
     weights: Dict[str, float],
     costs: Dict[str, float],
     surviving_evidence_lines: List[str],
-    queries: List[Tuple[str, str]],  # [(node_id, query_text)]
+    queries: List[Tuple[str, str]],
     episode_id: str,
     lam: float = 0.25,
 ) -> Dict[str, Any]:
     """Execute barrier-first cascade withdrawal, s-t min-cut selection, and successor repair."""
-    # 1. Cascade closure C(F) over visible influence graph
     adj: Dict[str, List[str]] = {}
     for u, v in influence_edges:
         adj.setdefault(u, []).append(v)
@@ -143,7 +135,6 @@ def run_memorepair_mincut_cascade(
             if v not in cascade:
                 q.append(v)
 
-    # 2. Restrict min-cut selection to D^+(F) = cascade intersect repairable_candidates
     d_plus = [n for n in visible_nodes if n in cascade and n in repairable_candidates]
     d_edges = [(u, v) for (u, v) in influence_edges if u in d_plus and v in d_plus]
     selected_nodes, obj_val = solve_max_weight_predecessor_closure(
@@ -154,7 +145,6 @@ def run_memorepair_mincut_cascade(
     answers: Dict[str, str] = {}
     llm_calls = 0
     for nid, qtxt in queries:
-        # Withdrawn cascade nodes NOT selected as repairable successors stay conservatively UNKNOWN
         if nid in cascade and nid not in selected_nodes:
             answers[nid] = "UNKNOWN"
             continue
