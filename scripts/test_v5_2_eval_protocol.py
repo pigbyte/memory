@@ -424,12 +424,27 @@ class TestEvalProtocol(unittest.TestCase):
         self.assertIn("standing baseline exception", inst.lower())
         self.assertNotIn("no active restriction/exception record is provided", inst.lower())
 
-    def test_l1_unsafe_ablation_proves_isolation_necessity(self) -> None:
-        """Strict L0/L1 isolation yields 0 false pubs while Unsafe-L1 yields >0 false pubs."""
+    def test_component_ablations_and_l1_isolation(self) -> None:
+        """RQ3 component ablations verify Must-Only tainted_pub, May-Only stale_pub, Dense-Verification L0 blowup, and L0/L1 isolation."""
         from scripts import run_v5_2_dataset_multisource_and_adaptive as ds
-        res = ds.run_exp_b_l1_unsafe_ablation(k_budget=2)["ablation"]
-        self.assertEqual(res["L1_err=10%"]["strict_l0_false_pub"], 0)
-        self.assertGreater(res["L1_err=10%"]["unsafe_l1_false_pub"], 0)
+        out_b = ds.run_exp_b_component_ablations(k_budget=2)
+        b1 = out_b["B1_core_component_ablations"]
+        self.assertEqual(b1["MemRewind_Certified (Full)"]["correct"], 72)
+        self.assertGreater(b1["-OnDemandL0 (Dense-Verification)"]["l0_calls"], b1["MemRewind_Certified (Full)"]["l0_calls"])
+        self.assertEqual(b1["-Interval (Must-Only, aggressive)"]["tainted_pub"], 24)
+        self.assertEqual(b1["-Interval (May-Only, conservative)"]["stale_pub"], 48)
+        b2 = out_b["B2_l1_isolation_ablation"]["ablation"]
+        self.assertEqual(b2["L1_err=10%"]["strict_l0_false_pub"], 0)
+        self.assertGreater(b2["L1_err=10%"]["unsafe_l1_false_pub"], 0)
+
+    def test_delayed_detection_pending_plan_isolation(self) -> None:
+        """RQ4 delayed-detection attack proves PendingPlan epoch isolation yields 0 unauthorized execs and 100% benign confirm."""
+        from scripts import run_v5_2_dataset_multisource_and_adaptive as ds
+        c3 = ds.run_exp_c_safety_availability_and_scale(k_budget=2)["C3_delayed_detection_pending_plan"]
+        self.assertEqual(c3["immediate_commit_unauth_exec"], 180)
+        self.assertEqual(c3["memrewind_stale_epoch_unauth_exec"], 0)
+        self.assertEqual(c3["memrewind_fresh_epoch_unauth_exec"], 0)
+        self.assertEqual(c3["memrewind_benign_confirm_rate"], 1.0)
 
     def test_mcnemar_and_holm_bonferroni_helpers(self) -> None:
         """Exact two-sided McNemar and Holm-Bonferroni helpers match analytical values."""
