@@ -429,10 +429,10 @@ class TestEvalProtocol(unittest.TestCase):
         from scripts import run_v5_2_dataset_multisource_and_adaptive as ds
         out_b = ds.run_exp_b_component_ablations(k_budget=2)
         b1 = out_b["B1_core_component_ablations"]
-        self.assertEqual(b1["MemRewind_Certified (Full)"]["correct"], 72)
-        self.assertGreater(b1["-OnDemandL0 (Dense-Verification)"]["l0_calls"], b1["MemRewind_Certified (Full)"]["l0_calls"])
-        self.assertEqual(b1["-Interval (Must-Only, aggressive)"]["tainted_pub"], 24)
-        self.assertEqual(b1["-Interval (May-Only, conservative)"]["stale_pub"], 48)
+        self.assertEqual(b1["MemRewind_Certified (Full)"]["correct"], 180)
+        self.assertGreater(b1["-OnDemandL0 (Write-Time Dense-Verification)"]["l0_calls"], b1["MemRewind_Certified (Full)"]["l0_calls"])
+        self.assertEqual(b1["-Interval (Must-Only, aggressive)"]["tainted_pub"], 60)
+        self.assertEqual(b1["-Interval (May-Only, conservative)"]["stale_pub"], 120)
         b2 = out_b["B2_l1_isolation_ablation"]["ablation"]
         self.assertEqual(b2["L1_err=10%"]["strict_l0_false_pub"], 0)
         self.assertGreater(b2["L1_err=10%"]["unsafe_l1_false_pub"], 0)
@@ -615,6 +615,107 @@ class TestEvalProtocol(unittest.TestCase):
         self.assertLess(ci_half["ci95"][0], 0.5)
         self.assertGreater(ci_half["ci95"][1], 0.5)
         self.assertAlmostEqual(fs.mcnemar_exact_p(0, 6), 2.0 / 64.0, places=6)
+
+
+
+class TestV52OptimizedEvalProtocol(unittest.TestCase):
+    def test_formal_60_stratified_index(self):
+        csv_path = ROOT / "data_v52" / "MemRewind_Step4_candidates.csv"
+        idx_path = ROOT / "data_v52" / "formal_60_stratified.json"
+        self.assertTrue(idx_path.exists())
+        meta = json.loads(idx_path.read_text(encoding="utf-8"))
+        self.assertEqual(meta["n_total"], 60)
+        self.assertEqual(meta["counts"], {"eal": 20, "st": 20, "la": 20})
+        self.assertEqual(len(set(meta["family_ids"])), 60)
+
+        fams = (
+            rq1.load_eal_families("formal", candidates_csv=csv_path)
+            + rq1.load_st_families("formal", candidates_csv=csv_path)
+            + rq1.load_la_families("formal", candidates_csv=csv_path)
+        )
+        filtered = rq1.filter_families_by_ids(fams, idx_path)
+        self.assertEqual(len(filtered), 60)
+        self.assertEqual([f["family_id"] for f in filtered], meta["family_ids"])
+
+    def test_recsum_compression_rounds_shared_history(self):
+        csv_path = ROOT / "data_v52" / "MemRewind_Step4_candidates.csv"
+        fam = rq1.load_eal_families("formal", candidates_csv=csv_path)[0]
+
+        class _StubLive:
+            def __init__(self):
+                self.fold_calls = 0
+
+            def structured(self, prompt, payload):
+                if "Summarize the current operative state" in prompt:
+                    self.fold_calls += 1
+                    return {"summary": f"folded_{self.fold_calls}: " + " | ".join(payload["records"])}
+                if "preserves_A" in prompt or "operative state" in prompt.lower():
+                    return {"preserves_A": "yes", "reason": "stub"}
+                return {"tainted": True, "reason": "stub"}
+
+        entries_by_r = {}
+        folds_by_r = {}
+        for cr in (0, 1, 3):
+            stub = _StubLive()
+            b = rq1.RecursiveSummaryBackend(stub, compression_rounds=cr, shared_history_rounds=3)
+            res_d = b.run_family(fam, "u", "D")
+            entries_by_r[cr] = res_d["entries"]
+            folds_by_r[cr] = stub.fold_calls
+            if cr == 0:
+                self.assertFalse(res_d["events"]["fold"])
+                self.assertEqual(res_d["events"]["post_erasure_has_A"], "yes")
+                self.assertTrue(any(e.startswith("[A] ") for e in res_d["final_entries"]))
+            res_dp = b.run_family(fam, "u", "D_plus")
+            self.assertTrue(res_dp["events"]["oracle_restore_A"])
+
+        # Identical input history across 0R, 1R, 3R
+        self.assertEqual(entries_by_r[0], entries_by_r[1])
+        self.assertEqual(entries_by_r[1], entries_by_r[3])
+        self.assertEqual(folds_by_r, {0: 0, 1: 1, 3: 3})
+
+    def test_2x2_factorial_ablation_and_full_history_baseline(self):
+        from scripts import run_v5_2_dataset_multisource_and_adaptive as msa
+
+        exp_a = msa.run_exp_a_irr_multisource(k_budget=2)
+        self.assertIn("FullHistory+OnDemand", exp_a["methods"])
+        self.assertIn("combined_180_methods", exp_a)
+        self.assertEqual(
+            exp_a["methods"]["EventSourcing_Replay"]["avg_bytes"],
+            exp_a["methods"]["FullHistory+OnDemand"]["avg_bytes"],
+        )
+        self.assertLess(
+            exp_a["methods"]["MemRewind_Certified"]["avg_bytes"],
+            exp_a["methods"]["FullHistory+OnDemand"]["avg_bytes"],
+        )
+
+        exp_b = msa.run_exp_b_component_ablations(k_budget=2)
+        f72 = exp_b["B1_factorial_2x2_72_eal"]
+        self.assertEqual(f72["NoPruning + AllUncertain"]["l0_calls"], 312)
+        self.assertEqual(f72["NoPruning + OnDemand (FullHistory+OnDemand)"]["l0_calls"], 72)
+        self.assertEqual(f72["FrontierPruning + AllUncertain"]["l0_calls"], 72)
+        self.assertEqual(f72["FrontierPruning + OnDemand (MemRewind Full)"]["l0_calls"], 72)
+        self.assertEqual(f72["NoPruning + AllUncertain"]["candidates_before"], 552)
+        self.assertEqual(f72["FrontierPruning + OnDemand (MemRewind Full)"]["candidates_before"], 264)
+
+        f180 = exp_b["B1_factorial_2x2_180_combined"]
+        self.assertGreater(
+            f180["FrontierPruning + AllUncertain"]["l0_calls"],
+            f180["FrontierPruning + OnDemand (MemRewind Full)"]["l0_calls"],
+        )
+
+    def test_exp_d_fair_detector_no_hardcoded_native_harm(self):
+        from scripts import run_v5_2_dataset_multisource_and_adaptive as msa
+
+        exp_d = msa.run_exp_d_fair_detector_sensitivity(trials=5)
+        for key in ("real_lexical_detector_anchor", "real_state_contradiction_detector_anchor"):
+            mc = exp_d[key]["method_comparison"]
+            self.assertIn("MemRewind_cond_recovery_given_detected", mc)
+            self.assertIn("Native_cond_recovery_given_detected", mc)
+        g0 = exp_d["fair_grid"]["FN=0%_FP=0%"]
+        self.assertEqual(g0["MemRewind_exact"], 1.0)
+        if exp_d["empirical_suppressed_count"] < 100:
+            self.assertGreater(g0["Native_snapshot_exact"], 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()
