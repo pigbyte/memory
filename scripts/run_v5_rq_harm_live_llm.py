@@ -119,11 +119,11 @@ def dump(path, obj):
 
 
 class Live:
-    def __init__(self):
+    def __init__(self, model=None):
         from openai import OpenAI
 
         self.api = OpenAI(timeout=90, max_retries=2)
-        self.model = os.environ["MEMREWIND_MODEL"]
+        self.model = model or os.environ["MEMREWIND_MODEL"]
 
     def request(self, instruction, data, **kwargs):
         temp = kwargs.pop("temperature", 0)

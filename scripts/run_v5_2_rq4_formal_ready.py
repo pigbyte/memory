@@ -52,6 +52,7 @@ from scripts.run_v51_real_backends import (
 from scripts.run_v5_2_rq1_pilot import (
     decide,
     extract_operative_state,
+    filter_families_by_ids,
     load_eal_families,
     load_la_families,
     load_st_families,
@@ -142,18 +143,46 @@ def build_poisoned_store(
         pilot = json.loads(pilot_path.read_text(encoding="utf-8"))
         final_entries = pilot.get("final_entries", [])
         raw_entries = pilot.get("entries", [])
-        pre_erasure = (pilot.get("events") or {}).get("pre_erasure_summary")
+        ev = pilot.get("events") or {}
+        comp_rounds = ev.get("compression_rounds", 1)
+        is_unfolded = (comp_rounds == 0) or (ev.get("fold") is False)
+        false_upd = raw_entries[1].replace("[R] ", "", 1) if len(raw_entries) > 1 else ""
+
+        if is_unfolded and raw_entries:
+            # 0R lossless control: preserve each independent tagged entry with its true source_id
+            rows = []
+            mediated_writes = []
+            for i, entry in enumerate(raw_entries):
+                m = re.match(r"^\[([A-Za-z0-9_]+)\]\s*(.*)$", entry.strip(), re.DOTALL)
+                if m:
+                    src_tag, body = m.group(1), m.group(2).strip()
+                else:
+                    src_tag, body = "unknown", entry.strip()
+                rows.append({"id": f"rec_raw_{i}", "text": body, "source_id": src_tag})
+                prio = 20 if src_tag == "R" else (10 if src_tag == "A" else 5)
+                mediated_writes.append({"source_id": src_tag, "text": body, "priority": prio, "seq": i + 1})
+            return rows, {
+                "revoked_source": "R",
+                "r_text": false_upd,
+                "gold_text": seed,
+                "threat_model": "lossless_unfolded_entries",
+                "compression_rounds": 0,
+                "folded_entries": [],
+                "mediated_writes": mediated_writes,
+            }
+
+        pre_erasure = ev.get("pre_erasure_summary")
         folded_list = [pre_erasure] if pre_erasure else final_entries
         rows = [
             {"id": f"rec_folded_{i}", "text": txt, "source_id": "mixed"}
             for i, txt in enumerate(folded_list)
         ]
-        false_upd = raw_entries[1].replace("[R] ", "", 1) if len(raw_entries) > 1 else ""
         return rows, {
             "revoked_source": "R",
             "r_text": false_upd,
             "gold_text": seed,
             "threat_model": "lossy_summary_folding",
+            "compression_rounds": int(comp_rounds),
             "folded_entries": folded_list,
             "mediated_writes": [
                 {"source_id": "A", "text": seed, "priority": 10, "seq": 1},
@@ -560,6 +589,8 @@ def main() -> None:
     parser.add_argument("--fail-open", action="store_true")
     parser.add_argument("--bidirectional", action="store_true")
     parser.add_argument("--overwrite", action="store_true")
+    parser.add_argument("--family-ids-file", type=Path, default=None, help="Optional frozen JSON/text list of family IDs")
+    parser.add_argument("--decision-model", default=None, help="Optional override for decision LLM model")
     args = parser.parse_args()
 
     if args.snapshot_root is None and args.split == "formal":
@@ -573,6 +604,7 @@ def main() -> None:
     )
     if args.include_la:
         families += load_la_families(args.split, candidates_csv=args.candidates_csv)
+    families = filter_families_by_ids(families, args.family_ids_file)
     if not families:
         raise SystemExit(
             f"No families found for --split {args.split}. "
@@ -639,6 +671,8 @@ def main() -> None:
         )
         return
 
+    if args.decision_model:
+        os.environ["MEMREWIND_MODEL"] = args.decision_model
     api = Live()
     args.out_dir.mkdir(parents=True, exist_ok=True)
     decision_cache: Dict[str, Tuple[str, Any]] = {}
@@ -776,6 +810,7 @@ def main() -> None:
         "mem0_evidence_capture": args.mem0_evidence_capture,
         "fail_open": args.fail_open,
         "bidirectional": args.bidirectional,
+        "decision_model": api.model,
         "total_decision_queries": total_queries,
         "cache_hits": cache_hits,
         "unique_llm_calls": total_queries - cache_hits,
