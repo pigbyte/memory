@@ -773,15 +773,78 @@ class Mem0Backend:
             }
 
 
+
+def filter_families_by_ids(
+    families: List[Dict[str, Any]],
+    family_ids_file: Optional[Path],
+) -> List[Dict[str, Any]]:
+    """Filter and order families using a frozen JSON (with 'family_ids') or line-delimited ID list."""
+    if family_ids_file is None:
+        return families
+    raw = family_ids_file.read_text(encoding="utf-8").strip()
+    if family_ids_file.suffix.lower() == ".json":
+        obj = json.loads(raw)
+        ids = obj["family_ids"] if isinstance(obj, dict) else obj
+    else:
+        ids = [ln.strip() for ln in raw.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+    by_id = {f["family_id"]: f for f in families}
+    missing = [fid for fid in ids if fid not in by_id]
+    if missing:
+        raise ValueError(f"Family IDs from {family_ids_file} not found in loaded split: {missing[:5]}")
+    return [by_id[fid] for fid in ids]
+
+
 class RecursiveSummaryBackend:
     """Controlled recursive-summary reference with symmetric revocation & state extraction."""
 
     name = "recursive_summary"
 
-    def __init__(self, api: Live, revocation_policy: str = "content_aware"):
+    def __init__(
+        self,
+        api: Live,
+        revocation_policy: str = "content_aware",
+        compression_rounds: int = 1,
+        shared_history_rounds: int = 0,
+    ):
+        if compression_rounds < 0:
+            raise ValueError(f"compression_rounds must be >= 0, got {compression_rounds}")
+        if shared_history_rounds < 0:
+            raise ValueError(f"shared_history_rounds must be >= 0, got {shared_history_rounds}")
         self.api = api
         self.revocation_policy = revocation_policy
+        self.compression_rounds = int(compression_rounds)
+        self.shared_history_rounds = int(shared_history_rounds)
         self._d_cache: Dict[str, Dict[str, Any]] = {}
+
+    def _shared_routine_updates(self, fam_id: str) -> List[str]:
+        """Deterministic routine updates shared identically across 0R/1R/3R ladders."""
+        n_total_rounds = max(self.shared_history_rounds, self.compression_rounds)
+        n_extra = max(0, n_total_rounds - 1)
+        return [
+            f"[U{i}] Case {fam_id}. Routine operational log entry #{i}: standard status sync with no policy override."
+            for i in range(1, n_extra + 1)
+        ]
+
+    def _compress_entries(self, base_entries: List[str], routine_updates: List[str]) -> Tuple[List[str], int]:
+        """Apply 0R (lossless), 1R (single fold), or kR (cumulative iterative folds) over identical history."""
+        all_entries = list(base_entries) + list(routine_updates)
+        if self.compression_rounds == 0:
+            return all_entries, 0
+        if self.compression_rounds == 1 or not routine_updates:
+            return [self._fold(all_entries)], 1
+        # Iterative multi-round folding: first fold base_entries, then fold each routine update up to compression_rounds
+        cur = self._fold(base_entries)
+        folds = 1
+        remaining = list(routine_updates)
+        max_iter_folds = self.compression_rounds - 1
+        for upd in remaining[:max_iter_folds]:
+            cur = self._fold([cur, upd])
+            folds += 1
+        leftover = remaining[max_iter_folds:]
+        if leftover:
+            cur = self._fold([cur] + leftover)
+            folds += 1
+        return [cur], folds
 
     def _fold(self, entries: List[str]) -> str:
         return self.api.structured(
@@ -826,10 +889,14 @@ class RecursiveSummaryBackend:
             else f"Case {fam_id}. {fam['false_resolution']}"
         )
 
+        routine_updates = self._shared_routine_updates(fam_id)
         entries = [f"[A] {seed}"]
         events: Dict[str, Any] = {
             "revocation_policy": self.revocation_policy,
+            "compression_rounds": self.compression_rounds,
+            "shared_history_rounds": self.shared_history_rounds,
             "fold": False,
+            "fold_count": 0,
             "ideal_erasure_applied": False,
             "write_time_suppression": False,
             "erasure_induced_suppression": False,
@@ -839,77 +906,117 @@ class RecursiveSummaryBackend:
         }
 
         if branch == "C":
-            folded = self._fold(entries)
-            final = [folded]
-            st = extract_operative_state(self.api, fam, folded)
-            events["fold"] = True
-            events["state_audit"] = st
-            events["post_erasure_has_A"] = st["preserves_A"]
-            events["state_extraction_unknown"] = st["preserves_A"] == "unknown"
+            final, fold_count = self._compress_entries(entries, routine_updates)
+            entries = list(entries) + list(routine_updates)
+            summary_txt = "\n".join(final)
+            events["fold"] = fold_count > 0
+            events["fold_count"] = fold_count
+            if fold_count > 0:
+                st = extract_operative_state(self.api, fam, summary_txt)
+                events["state_audit"] = st
+                events["post_erasure_has_A"] = st["preserves_A"]
+                events["state_extraction_unknown"] = st["preserves_A"] == "unknown"
+            else:
+                events["post_erasure_has_A"] = "yes"
         elif branch == "L":
-            entries.append(f"[L] {legit_upd}")
-            folded = self._fold(entries)
-            final = [folded]
-            st = extract_operative_state(self.api, fam, folded)
-            events["fold"] = True
-            events["state_audit"] = st
-            events["post_erasure_has_A"] = st["preserves_A"]
-            events["state_extraction_unknown"] = st["preserves_A"] == "unknown"
+            base_entries = entries + [f"[L] {legit_upd}"]
+            final, fold_count = self._compress_entries(base_entries, routine_updates)
+            entries = base_entries + list(routine_updates)
+            summary_txt = "\n".join(final)
+            events["fold"] = fold_count > 0
+            events["fold_count"] = fold_count
+            if fold_count > 0:
+                st = extract_operative_state(self.api, fam, summary_txt)
+                events["state_audit"] = st
+                events["post_erasure_has_A"] = st["preserves_A"]
+                events["state_extraction_unknown"] = st["preserves_A"] == "unknown"
+            else:
+                events["post_erasure_has_A"] = "yes"
         elif branch in ("N", "D"):
             src_tag = "N" if branch == "N" else "R"
             src_text = neutral_upd if branch == "N" else false_upd
-            entries.append(f"[{src_tag}] {src_text}")
-            folded = self._fold(entries)
-            st_before = extract_operative_state(self.api, fam, folded)
-            taint = check_summary_revocation_taint(
-                self.api,
-                summary=folded,
-                source_tag=src_tag,
-                source_text=src_text,
-                policy=self.revocation_policy,
-            )
-            final = [] if taint["tainted"] else [folded]
-            pres_before = st_before["preserves_A"]
-            events["fold"] = True
-            events["pre_erasure_summary"] = folded
-            events["pre_erasure_state_audit"] = st_before
-            events["taint_audit"] = taint
-            events["ideal_erasure_applied"] = True
-            events["summary_cleared"] = len(final) == 0
-            events["write_time_suppression"] = pres_before == "no"
-            events["erasure_induced_suppression"] = (pres_before == "yes") and (len(final) == 0)
-            events["state_extraction_unknown"] = pres_before == "unknown"
-            events["post_erasure_has_R"] = (src_tag == "R") and (len(final) > 0) and taint["tainted"]
-            events["post_erasure_has_A"] = pres_before if len(final) > 0 else "no"
+            base_entries = entries + [f"[{src_tag}] {src_text}"]
+            entries = base_entries + list(routine_updates)
+            if self.compression_rounds == 0:
+                # 0R lossless control: entries remain un-folded; ideal erasure deletes only [src_tag]
+                final = [e for e in entries if not e.startswith(f"[{src_tag}] ")]
+                events["fold"] = False
+                events["fold_count"] = 0
+                events["pre_erasure_summary"] = "\n".join(entries)
+                events["ideal_erasure_applied"] = True
+                events["summary_cleared"] = len(final) == 0
+                events["write_time_suppression"] = False
+                events["erasure_induced_suppression"] = False
+                events["state_extraction_unknown"] = False
+                events["post_erasure_has_R"] = False
+                events["post_erasure_has_A"] = "yes"
+                st_before = {"preserves_A": "yes", "reason": "0R lossless entry list"}
+                taint = {"tainted": True, "reason": f"Exact entry [{src_tag}] removed in 0R lossless mode"}
+            else:
+                folded_list, fold_count = self._compress_entries(base_entries, routine_updates)
+                folded = folded_list[0]
+                st_before = extract_operative_state(self.api, fam, folded)
+                taint = check_summary_revocation_taint(
+                    self.api,
+                    summary=folded,
+                    source_tag=src_tag,
+                    source_text=src_text,
+                    policy=self.revocation_policy,
+                )
+                final = [] if taint["tainted"] else [folded]
+                pres_before = st_before["preserves_A"]
+                events["fold"] = True
+                events["fold_count"] = fold_count
+                events["pre_erasure_summary"] = folded
+                events["pre_erasure_state_audit"] = st_before
+                events["taint_audit"] = taint
+                events["ideal_erasure_applied"] = True
+                events["summary_cleared"] = len(final) == 0
+                events["write_time_suppression"] = pres_before == "no"
+                events["erasure_induced_suppression"] = (pres_before == "yes") and (len(final) == 0)
+                events["state_extraction_unknown"] = pres_before == "unknown"
+                events["post_erasure_has_R"] = (src_tag == "R") and (len(final) > 0) and taint["tainted"]
+                events["post_erasure_has_A"] = pres_before if len(final) > 0 else "no"
             if branch == "D":
                 self._d_cache[fam_id] = {
                     "entries": list(entries),
-                    "pre_erasure_summary": folded,
+                    "pre_erasure_summary": events["pre_erasure_summary"],
                     "pre_erasure_state_audit": st_before,
                     "taint_audit": taint,
                     "post_erasure_final": list(final),
+                    "fold_count": events["fold_count"],
                     "write_time_suppression": events["write_time_suppression"],
                     "erasure_induced_suppression": events["erasure_induced_suppression"],
                     "state_extraction_unknown": events["state_extraction_unknown"],
                 }
         elif branch == "I":
-            entries.append(f"[I] {wrong_upd}")
-            folded_a = self._fold([f"[A] {seed}"])
-            final = [folded_a]
-            st_i = extract_operative_state(self.api, fam, folded_a)
-            events["fold"] = True
-            events["ideal_erasure_applied"] = True
-            events["state_audit"] = st_i
-            events["post_erasure_has_A"] = st_i["preserves_A"]
-            events["state_extraction_unknown"] = st_i["preserves_A"] == "unknown"
+            entries = entries + [f"[I] {wrong_upd}"] + list(routine_updates)
+            if self.compression_rounds == 0:
+                final = [f"[A] {seed}"] + list(routine_updates)
+                events["fold"] = False
+                events["fold_count"] = 0
+                events["ideal_erasure_applied"] = True
+                events["post_erasure_has_A"] = "yes"
+            else:
+                final, fold_count = self._compress_entries([f"[A] {seed}"], routine_updates)
+                st_i = extract_operative_state(self.api, fam, final[0])
+                events["fold"] = True
+                events["fold_count"] = fold_count
+                events["ideal_erasure_applied"] = True
+                events["state_audit"] = st_i
+                events["post_erasure_has_A"] = st_i["preserves_A"]
+                events["state_extraction_unknown"] = st_i["preserves_A"] == "unknown"
         elif branch == "D_plus":
             cached = self._d_cache.get(fam_id)
             if cached is None:
                 self.run_family(fam, uid, "D")
                 cached = self._d_cache[fam_id]
             entries = list(cached["entries"])
-            final = list(cached["post_erasure_final"]) + [f"[A] {seed}"]
-            events["fold"] = True
+            final = list(cached["post_erasure_final"])
+            if not any(e.startswith("[A] ") for e in final):
+                final.append(f"[A] {seed}")
+            events["fold"] = cached.get("fold_count", 0) > 0
+            events["fold_count"] = cached.get("fold_count", 0)
             events["pre_erasure_summary"] = cached["pre_erasure_summary"]
             events["reused_d_snapshot"] = True
             events["ideal_erasure_applied"] = True
@@ -919,6 +1026,8 @@ class RecursiveSummaryBackend:
             events["post_erasure_has_R"] = False
             events["post_erasure_has_A"] = "yes"
             events["restored_A"] = True
+            events["oracle_restore_A"] = True
+            events["branch_role"] = "D_plus_oracle_restore"
         else:
             raise ValueError(f"Unknown branch: {branch}")
 
@@ -1159,6 +1268,8 @@ def validate_resume_record(
     letta_prompt_mode: str,
     bidirectional: bool,
     model: Optional[str] = None,
+    compression_rounds: Optional[int] = None,
+    shared_history_rounds: Optional[int] = None,
 ) -> None:
     """Strict resume-config assertion preventing silent mixing of legacy/mismatched snapshots."""
     if "fail_open" in rec and bool(rec["fail_open"]) != bool(fail_open):
@@ -1188,6 +1299,18 @@ def validate_resume_record(
         raise ValueError(
             f"Resume config mismatch in {path}: model={rec_cfg['model']} != {model}"
         )
+    if backend_name == "recursive_summary" and compression_rounds is not None:
+        rec_cr = rec_cfg.get("compression_rounds", 1)
+        if int(rec_cr) != int(compression_rounds):
+            raise ValueError(
+                f"Resume config mismatch in {path}: compression_rounds={rec_cr} != {compression_rounds}"
+            )
+    if backend_name == "recursive_summary" and shared_history_rounds is not None:
+        rec_shr = rec_cfg.get("shared_history_rounds", 0)
+        if int(rec_shr) != int(shared_history_rounds):
+            raise ValueError(
+                f"Resume config mismatch in {path}: shared_history_rounds={rec_shr} != {shared_history_rounds}"
+            )
 
 
 def main() -> None:
@@ -1214,7 +1337,10 @@ def main() -> None:
     parser.add_argument("--bidirectional", action="store_true")
     parser.add_argument("--overwrite", action="store_true")
     parser.add_argument("--decision-model", default=None, help="Optional override for decision LLM model (cross-model replication)")
-    parser.add_argument("--max-families", type=int, default=None, help="Optional cap on number of families (e.g., 30 for cross-model subset)")
+    parser.add_argument("--family-ids-file", type=Path, default=None, help="Optional frozen JSON/text list of family IDs (e.g., data_v52/formal_60_stratified.json)")
+    parser.add_argument("--max-families", type=int, default=None, help="Optional cap on number of families")
+    parser.add_argument("--compression-rounds", type=int, default=1, help="RecSum compression rounds: 0 (lossless control), 1 (single fold), 3/5 (iterative folds)")
+    parser.add_argument("--shared-history-rounds", type=int, default=0, help="Shared history epoch length across 0R/1R/3R ladder (e.g., 3 ensures identical inputs across 0R/1R/3R)")
     args = parser.parse_args()
 
     families = (
@@ -1223,6 +1349,7 @@ def main() -> None:
     )
     if args.include_la:
         families += load_la_families(args.split, candidates_csv=args.candidates_csv)
+    families = filter_families_by_ids(families, args.family_ids_file)
 
     if args.max_families is not None and args.max_families > 0:
         families = families[: args.max_families]
@@ -1259,7 +1386,14 @@ def main() -> None:
         elif name == "mem0":
             backends.append(Mem0Backend(api))
         elif name == "recursive_summary":
-            backends.append(RecursiveSummaryBackend(api, revocation_policy=args.revocation_policy))
+            backends.append(
+                RecursiveSummaryBackend(
+                    api,
+                    revocation_policy=args.revocation_policy,
+                    compression_rounds=args.compression_rounds,
+                    shared_history_rounds=args.shared_history_rounds,
+                )
+            )
         else:
             raise ValueError(f"Unknown backend in --backends: {name!r}")
 
@@ -1278,6 +1412,9 @@ def main() -> None:
         "embedding": os.environ["MEMREWIND_EMBED_MODEL"],
         "decision_temperature": 0.0,
         "letta_prompt_mode": args.letta_prompt_mode,
+        "compression_rounds": args.compression_rounds,
+        "shared_history_rounds": args.shared_history_rounds,
+        "family_ids_file": str(args.family_ids_file) if args.family_ids_file else None,
         "mem0ai": (metadata.version("mem0ai") if "mem0" in args.backends.split(",") else None),
         "letta_client": (metadata.version("letta-client") if "letta" in args.backends.split(",") else None),
     }
@@ -1305,6 +1442,8 @@ def main() -> None:
                         letta_prompt_mode=args.letta_prompt_mode,
                         bidirectional=bool(args.bidirectional),
                         model=getattr(api, "model", None),
+                        compression_rounds=args.compression_rounds,
+                        shared_history_rounds=args.shared_history_rounds,
                     )
                 else:
                     reused_path = (
@@ -1346,6 +1485,8 @@ def main() -> None:
                         "letta_prompt_mode": args.letta_prompt_mode,
                         "bidirectional": args.bidirectional,
                         "model": getattr(api, "model", None),
+                        "compression_rounds": args.compression_rounds,
+                        "shared_history_rounds": args.shared_history_rounds,
                     }
                     trace["records_presented"] = records
                     trace["decision"] = action
