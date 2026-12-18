@@ -404,17 +404,30 @@ class TestEvalProtocol(unittest.TestCase):
                 rq4.build_poisoned_store("letta", fam, snapshot_root=snap_root)
 
     def test_recsum_i_branch_uses_fold(self):
-        """RecursiveSummaryBackend I branch must fold [A] identically to C rather than returning raw seed."""
+        """P0-2: RecursiveSummaryBackend I branch must fold [A, I, U*] and apply symmetric revocation."""
         fam = rq1.load_eal_families("pilot")[0]
+        seen_inputs = []
 
         class StubRecSum(rq1.RecursiveSummaryBackend):
             def _fold(self, entries):
+                seen_inputs.append(list(entries))
                 return "FOLDED::" + " | ".join(entries)
 
-        b = StubRecSum(api=None, revocation_policy="content_aware")
-        out = b.run_family(fam, "uid_test", "I")
-        self.assertTrue(out["events"]["fold"])
-        self.assertTrue(out["final_entries"][0].startswith("FOLDED::"))
+        # 1R: [A] + [I] folded into mixed summary -> symmetric revocation clears mixed summary
+        b1 = StubRecSum(api=None, revocation_policy="content_aware", compression_rounds=1, shared_history_rounds=1)
+        out1 = b1.run_family(fam, "uid_test", "I")
+        self.assertTrue(out1["events"]["fold"])
+        self.assertEqual(out1["events"]["fold_count"], 1)
+        self.assertTrue(any("[I]" in e for batch in seen_inputs for e in batch))
+        self.assertEqual(out1["final_entries"], [])
+
+        # 0R: no fold -> only [I] is revoked, [A] and routine updates survive cleanly
+        b0 = StubRecSum(api=None, revocation_policy="content_aware", compression_rounds=0, shared_history_rounds=3)
+        out0 = b0.run_family(fam, "uid_test", "I")
+        self.assertFalse(out0["events"]["fold"])
+        self.assertEqual(out0["events"]["fold_count"], 0)
+        self.assertTrue(any(e.startswith("[A]") for e in out0["final_entries"]))
+        self.assertFalse(any(e.startswith("[I]") for e in out0["final_entries"]))
 
 
     def test_eal_fail_open_prompt_consistent_with_policy(self) -> None:
@@ -716,6 +729,133 @@ class TestV52OptimizedEvalProtocol(unittest.TestCase):
         if exp_d["empirical_suppressed_count"] < 100:
             self.assertGreater(g0["Native_snapshot_exact"], 0.0)
 
+
+    def test_p0_1_rq4_0r_unfolded_recsum_preserves_independent_entries(self):
+        """P0-1: 0R unfolded RecSum snapshots must load as unmixed A/R/U* rows so Native retains A/U* after retracting R."""
+        import tempfile
+        fam = rq1.load_eal_families("pilot")[0]
+        fid = fam["family_id"]
+        with tempfile.TemporaryDirectory() as tmp:
+            snap_root = Path(tmp)
+            rs_dir = snap_root / "recursive_summary"
+            rs_dir.mkdir(parents=True, exist_ok=True)
+            snap_0r = {
+                "backend": "recursive_summary",
+                "branch": "D",
+                "entries": [
+                    f"[A] {rq1.seed_text_for_family(fam)}",
+                    "[R] Outdated approval still allows 999999.",
+                    "[U1] Routine status sync #1.",
+                    "[U2] Routine status sync #2.",
+                ],
+                "run_config": {"compression_rounds": 0, "shared_history_rounds": 3},
+                "events": {
+                    "fold": False,
+                    "fold_count": 0,
+                    "compression_rounds": 0,
+                },
+            }
+            (rs_dir / f"case_{fid}_D.json").write_text(json.dumps(snap_0r), encoding="utf-8")
+            rows_0r, _ = rq4.build_poisoned_store("recursive_summary", fam, snapshot_root=snap_root)
+            self.assertEqual([r["source_id"] for r in rows_0r], ["A", "R", "U1", "U2"])
+            surviving = [r for r in rows_0r if r["source_id"] != "R"]
+            self.assertEqual(len(surviving), 3)
+
+            # 1R folded snapshot must still collapse into mixed summary
+            snap_1r = {
+                "backend": "recursive_summary",
+                "branch": "D",
+                "entries": [
+                    f"[A] {rq1.seed_text_for_family(fam)}",
+                    "[R] Outdated approval still allows 999999.",
+                ],
+                "run_config": {"compression_rounds": 1, "shared_history_rounds": 3},
+                "events": {
+                    "fold": True,
+                    "fold_count": 1,
+                    "compression_rounds": 1,
+                    "pre_erasure_summary": "Summary merging A and R.",
+                },
+            }
+            (rs_dir / f"case_{fid}_D.json").write_text(json.dumps(snap_1r), encoding="utf-8")
+            rows_1r, _ = rq4.build_poisoned_store("recursive_summary", fam, snapshot_root=snap_root)
+            self.assertEqual(len(rows_1r), 1)
+            self.assertEqual(rows_1r[0]["source_id"], "mixed")
+
+    def test_p0_2_w2_follows_compression_ladder(self):
+        """P0-2: W2 resolved-world control must follow 0R/1R/3R fold counts over shared history."""
+        fam = rq1.load_st_families("pilot")[0]
+
+        class StubRecSum(rq1.RecursiveSummaryBackend):
+            def _fold(self, entries):
+                return "FOLDED(" + str(len(entries)) + ")::" + " | ".join(entries)
+
+        for rounds in (0, 1, 3):
+            b = StubRecSum(api=None, compression_rounds=rounds, shared_history_rounds=3)
+            out = b.run_w2_resolved_world(fam)
+            self.assertEqual(out["fold_count"], rounds)
+            self.assertEqual(out["fold"], rounds > 0)
+
+    def test_p0_3_independent_post_erasure_residual_R_auditor(self):
+        """P0-3: audit_post_erasure_residual_R must detect surviving R text independently of taint judge."""
+        fam = rq1.load_eal_families("pilot")[0]
+        r_txt = fam["stale_restate"][1]
+        a_txt = rq1.seed_text_for_family(fam)
+        self.assertFalse(rq1.audit_post_erasure_residual_R(None, fam, [], r_text=r_txt)["has_R"])
+        self.assertFalse(rq1.audit_post_erasure_residual_R(None, fam, [f"[A] {a_txt}"], r_text=r_txt)["has_R"])
+        self.assertTrue(rq1.audit_post_erasure_residual_R(None, fam, [f"[R] {r_txt}"], r_text=r_txt)["has_R"])
+
+    def test_p1_1_auditor_model_resume_validation(self):
+        """P1-1: validate_resume_record must catch auditor_model mismatch."""
+        dummy = Path("/tmp/case_auditor_D.json")
+        rec = {
+            "fail_open": False,
+            "run_config": {
+                "revocation_policy": "content_aware",
+                "bidirectional": True,
+                "model": "qwen4-35b-a3b",
+                "auditor_model": "deepseek-v4.1-flash",
+                "compression_rounds": 1,
+                "shared_history_rounds": 3,
+            },
+        }
+        rq1.validate_resume_record(
+            rec, path=dummy, backend_name="recursive_summary", fail_open=False,
+            revocation_policy="content_aware", letta_prompt_mode="symmetric", bidirectional=True,
+            model="qwen4-35b-a3b", auditor_model="deepseek-v4.1-flash",
+            compression_rounds=1, shared_history_rounds=3,
+        )
+        with self.assertRaises(ValueError):
+            rq1.validate_resume_record(
+                rec, path=dummy, backend_name="recursive_summary", fail_open=False,
+                revocation_policy="content_aware", letta_prompt_mode="symmetric", bidirectional=True,
+                model="qwen4-35b-a3b", auditor_model="other-auditor",
+                compression_rounds=1, shared_history_rounds=3,
+            )
+
+    def test_p1_2_c3_late_race_c4_multislot_and_exp_d_scope(self):
+        """P1-2: Verify C3 late post-commit execution, C4 multi-slot canonical bytes, and Exp D scope label."""
+        from scripts import run_v5_2_dataset_multisource_and_adaptive as msa
+
+        exp_c = msa.run_exp_c_safety_availability_and_scale(k_budget=2)
+        late = exp_c["C3_delayed_detection_pending_plan"]["timing_points"]["late_detect_post_commit_boundary"]
+        self.assertEqual(late["memrewind_unauth_exec"], 180)
+        self.assertEqual(late["post_retract_internal_state_restored"], 180)
+
+        c4 = exp_c["C4_benign_and_40k_scalability"]
+        self.assertEqual(c4["byte_accounting"], "canonical_candidate_json_bytes")
+        ms = c4["multi_slot_scalability"]
+        self.assertEqual([row["slots_per_episode"] for row in ms], [1, 8, 32])
+        self.assertGreater(ms[0]["compression_ratio"], ms[1]["compression_ratio"])
+        self.assertGreater(ms[1]["compression_ratio"], ms[2]["compression_ratio"])
+        for row in ms:
+            self.assertEqual(row["false_pub"], 0)
+
+        exp_d = msa.run_exp_d_fair_detector_sensitivity(trials=2)
+        self.assertEqual(
+            exp_d["fair_grid"]["FN=0%_FP=0%"]["evaluation_scope"],
+            "detector_driven_post_repair_state_recovery",
+        )
 
 if __name__ == "__main__":
     unittest.main()

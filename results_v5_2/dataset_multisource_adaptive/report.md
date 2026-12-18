@@ -1,4 +1,4 @@
-# V5.2 Dataset-Backed Evaluation Report (5-RQ: RQ2b / RQ3 / RQ4 / RQ5)
+# V5.2 Dataset-Backed Controlled Multi-Event & Adaptive Evaluation Report (5-RQ: RQ2b / RQ3 / RQ4 / RQ5)
 
 ## Exp A (RQ2 Panel B): Equal-Evidence Multi-Event Baselines (Canonical Pre-Retraction JSON Bytes, k=2)
 
@@ -26,7 +26,9 @@ Context-window derived `[must, may]`; L0 cost model: 0.02ms HMAC / 5ms DB / 50ms
 
 ## Exp B (RQ3): Strict 2x2 Factorial & Component Ablation Study
 
-### B0: Strict 2x2 Ablation (FrontierPruning x OnDemandVerification) — 72 EAL IRR vs 180 Combined
+### B0: Strict 2x2 Ablation (Complementary FrontierPruning x OnDemandVerification) — 72 EAL IRR vs 180 Combined
+
+Frontier pruning and on-demand verification provide complementary reductions in candidate storage and L0 verification calls.
 
 | Variant (72 EAL IRR) | Exact | Total L0 | Pre-Retract Cands | Avg Canonical Bytes |
 |---|---:|---:|---:|---:|
@@ -102,18 +104,27 @@ Context-window derived `[must, may]`; L0 cost model: 0.02ms HMAC / 5ms DB / 50ms
 - Immediate-Commit Baseline (no PendingPlan): **180/180 (100.0%)** unauthorized executions
 - MemRewind PendingPlan (stale epoch): **0/180 (0.0%)** unauthorized executions
 - MemRewind PendingPlan (refreshed epoch post-retraction): **0/180 (0.0%)** unauthorized executions
+- Late Post-Commit Boundary (commit before retraction): **180/180** external commits prior to detection; internal memory restored after retraction in **180/180** traces
 - Benign Control Confirmation Rate: **100.0%** (180/180)
 
 
 ## Exp E (RQ5): System Overhead & 40K Real-Stream Scalability (`st_40k_pos.jsonl`, n=108)
 
 - Benign traffic HOLD rate: **0.0%**
-- In-memory engine latency (excluding LLM/backend I/O): **19.32 us/op** write | **7.86 us/op** read
+- In-memory engine latency (excluding LLM/backend I/O): **21.92 us/op** write | **7.71 us/op** read
 - Total real turns ingested: **136,846** (avg **1267.1** turns/ep)
-- EventSourcing bytes: **18,617,149 B** vs MemRewind frontier: **41,971 B** (**443.6x** compression) | Tail k=2 false pub: **0/108**
+- EventSourcing canonical bytes: **52,481,992 B** vs MemRewind frontier: **123,615 B** (**424.56x** compression) | Tail k=2 false pub: **0/108**
 
 
-## Exp D (RQ4b): Non-Oracle Detector Noise Sensitivity (100 Formal Families)
+| Slots / Episode | EventSourcing Canonical Bytes | MemRewind Frontier Bytes | Compression | Avg Retained Cands / Slot | Tail k=2 False Pub |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 52,618,838 | 123,939 | 424.55x | 3.0 | 0/108 |
+| 8 | 52,618,838 | 989,901 | 53.16x | 3.0 | 0/108 |
+| 32 | 52,712,536 | 3,975,882 | 13.26x | 3.0 | 0/108 |
+
+## Exp D (RQ4b): Non-Oracle Detector Noise Sensitivity (100 Formal Families, Detector-Driven Post-Repair State Recovery)
+
+Note: Evaluates real UncertainSlotManager / EventSourcing / Native repair state machines driven by empirical detector outputs (post-repair state recovery, not end-to-end LLM decision replay).
 
 - **Anchor 1 — Weak Lexical Anomaly Detector (n=100)**: TP on R = 38/100 (FN = **62.0%**, FP on A = **0.0%**) | Cond. Recovery (given detected): MemRewind **100.0%** vs Native **5.3%** | End-to-End Exact: MemRewind **38.0%** vs Native **2.0%**.
 - **Anchor 2 — Stronger State-Contradiction Detector (n=100)**: TP on R = 51/100 (FN = **49.0%**, FP on neutral = **0.0%**) | Cond. Recovery (given detected): MemRewind **100.0%** vs Native **3.9%** | End-to-End Exact: MemRewind **51.0%** vs Native **2.0%**.
