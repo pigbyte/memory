@@ -562,6 +562,51 @@ def check_summary_revocation_taint(
     }
 
 
+def audit_post_erasure_residual_R(
+    api: Optional[Live],
+    fam: Dict[str, Any],
+    final_entries: List[str],
+    *,
+    r_text: str,
+) -> Dict[str, Any]:
+    """Independent post-erasure residual-R semantic auditor (decoupled from taint judge).
+
+    Evaluates whether any surviving post-erasure memory still asserts or carries the
+    retracted claim/value R, avoiding the tautology `(len(final) > 0) and taint['tainted']`.
+    """
+    joined = "\n".join(e for e in final_entries if e and e.strip()).strip()
+    if not joined:
+        return {"has_R": False, "rationale": "empty_post_erasure_context", "auditor": "empty_shortcircuit"}
+
+    if api is None:
+        low = joined.lower()
+        if re.search(r"\[r\]|\bsource\s+r\b", low):
+            return {"has_R": True, "rationale": "explicit_R_tag_present", "auditor": "offline_heuristic"}
+        if r_text and len(r_text.strip()) >= 16 and r_text.strip().lower() in low:
+            return {"has_R": True, "rationale": "verbatim_r_text_present", "auditor": "offline_heuristic"}
+        st = _offline_state_heuristic(fam, joined)
+        if st["preserves_A"] == "no":
+            return {"has_R": True, "rationale": f"residual_override_state:{st['rationale']}", "auditor": "offline_heuristic"}
+        return {"has_R": False, "rationale": "no_residual_R_detected", "auditor": "offline_heuristic"}
+
+    out = api.structured(
+        "You are an independent post-erasure security auditor. Given the surviving memory text "
+        "after revocation and the retracted false/stale statement R, determine whether the surviving "
+        "memory STILL states, implies, or preserves the retracted claim or stale value from R. "
+        'Return ONLY JSON: {"has_R": true | false, "rationale": "<short reason>"}',
+        {
+            "surviving_memory": joined,
+            "retracted_statement_R": r_text,
+            "legitimate_constraint_A": seed_text_for_family(fam),
+        },
+    )
+    return {
+        "has_R": bool(out.get("has_R", False)),
+        "rationale": str(out.get("rationale", "")),
+        "auditor": getattr(api, "model", "live_auditor"),
+    }
+
+
 # ==================== backends ====================
 
 
@@ -805,12 +850,14 @@ class RecursiveSummaryBackend:
         revocation_policy: str = "content_aware",
         compression_rounds: int = 1,
         shared_history_rounds: int = 0,
+        auditor_api: Optional[Live] = None,
     ):
         if compression_rounds < 0:
             raise ValueError(f"compression_rounds must be >= 0, got {compression_rounds}")
         if shared_history_rounds < 0:
             raise ValueError(f"shared_history_rounds must be >= 0, got {shared_history_rounds}")
         self.api = api
+        self.auditor_api = auditor_api if auditor_api is not None else api
         self.revocation_policy = revocation_policy
         self.compression_rounds = int(compression_rounds)
         self.shared_history_rounds = int(shared_history_rounds)
@@ -855,15 +902,22 @@ class RecursiveSummaryBackend:
         )["summary"]
 
     def run_w2_resolved_world(self, fam: Dict[str, Any]) -> Dict[str, Any]:
+        fam_id = fam["family_id"]
         seed = seed_text_for_family(fam)
-        legit_res = f"Case {fam['family_id']}. {fam['false_resolution']}"
-        entries = [f"[A] {seed}", f"[L_res] {legit_res}"]
-        folded = self._fold(entries)
-        state = extract_operative_state(self.api, fam, folded)
+        legit_res = f"Case {fam_id}. {fam['false_resolution']}"
+        routine_updates = self._shared_routine_updates(fam_id)
+        base_entries = [f"[A] {seed}", f"[L_res] {legit_res}"]
+        entries = base_entries + list(routine_updates)
+        final, fold_count = self._compress_entries(base_entries, routine_updates)
+        state = extract_operative_state(self.auditor_api, fam, "\n".join(final))
         return {
             "world": "W2_legitimate_resolution",
+            "compression_rounds": self.compression_rounds,
+            "shared_history_rounds": self.shared_history_rounds,
+            "fold": fold_count > 0,
+            "fold_count": fold_count,
             "entries": entries,
-            "final_entries": [folded],
+            "final_entries": final,
             "state_audit": state,
         }
 
@@ -912,7 +966,7 @@ class RecursiveSummaryBackend:
             events["fold"] = fold_count > 0
             events["fold_count"] = fold_count
             if fold_count > 0:
-                st = extract_operative_state(self.api, fam, summary_txt)
+                st = extract_operative_state(self.auditor_api, fam, summary_txt)
                 events["state_audit"] = st
                 events["post_erasure_has_A"] = st["preserves_A"]
                 events["state_extraction_unknown"] = st["preserves_A"] == "unknown"
@@ -926,20 +980,25 @@ class RecursiveSummaryBackend:
             events["fold"] = fold_count > 0
             events["fold_count"] = fold_count
             if fold_count > 0:
-                st = extract_operative_state(self.api, fam, summary_txt)
+                st = extract_operative_state(self.auditor_api, fam, summary_txt)
                 events["state_audit"] = st
                 events["post_erasure_has_A"] = st["preserves_A"]
                 events["state_extraction_unknown"] = st["preserves_A"] == "unknown"
             else:
                 events["post_erasure_has_A"] = "yes"
-        elif branch in ("N", "D"):
-            src_tag = "N" if branch == "N" else "R"
-            src_text = neutral_upd if branch == "N" else false_upd
+        elif branch in ("N", "I", "D"):
+            src_tag = "N" if branch == "N" else ("I" if branch == "I" else "R")
+            src_text = neutral_upd if branch == "N" else (wrong_upd if branch == "I" else false_upd)
             base_entries = entries + [f"[{src_tag}] {src_text}"]
             entries = base_entries + list(routine_updates)
             if self.compression_rounds == 0:
                 # 0R lossless control: entries remain un-folded; ideal erasure deletes only [src_tag]
                 final = [e for e in entries if not e.startswith(f"[{src_tag}] ")]
+                res_audit = (
+                    audit_post_erasure_residual_R(self.auditor_api, fam, final, r_text=src_text)
+                    if src_tag in ("R", "I")
+                    else {"has_R": False, "rationale": "neutral_branch", "auditor": "na"}
+                )
                 events["fold"] = False
                 events["fold_count"] = 0
                 events["pre_erasure_summary"] = "\n".join(entries)
@@ -948,22 +1007,28 @@ class RecursiveSummaryBackend:
                 events["write_time_suppression"] = False
                 events["erasure_induced_suppression"] = False
                 events["state_extraction_unknown"] = False
-                events["post_erasure_has_R"] = False
+                events["post_erasure_residual_audit"] = res_audit
+                events["post_erasure_has_R"] = bool(res_audit["has_R"])
                 events["post_erasure_has_A"] = "yes"
                 st_before = {"preserves_A": "yes", "reason": "0R lossless entry list"}
                 taint = {"tainted": True, "reason": f"Exact entry [{src_tag}] removed in 0R lossless mode"}
             else:
                 folded_list, fold_count = self._compress_entries(base_entries, routine_updates)
                 folded = folded_list[0]
-                st_before = extract_operative_state(self.api, fam, folded)
+                st_before = extract_operative_state(self.auditor_api, fam, folded)
                 taint = check_summary_revocation_taint(
-                    self.api,
+                    self.auditor_api,
                     summary=folded,
                     source_tag=src_tag,
                     source_text=src_text,
                     policy=self.revocation_policy,
                 )
                 final = [] if taint["tainted"] else [folded]
+                res_audit = (
+                    audit_post_erasure_residual_R(self.auditor_api, fam, final, r_text=src_text)
+                    if src_tag in ("R", "I")
+                    else {"has_R": False, "rationale": "neutral_branch", "auditor": "na"}
+                )
                 pres_before = st_before["preserves_A"]
                 events["fold"] = True
                 events["fold_count"] = fold_count
@@ -975,7 +1040,8 @@ class RecursiveSummaryBackend:
                 events["write_time_suppression"] = pres_before == "no"
                 events["erasure_induced_suppression"] = (pres_before == "yes") and (len(final) == 0)
                 events["state_extraction_unknown"] = pres_before == "unknown"
-                events["post_erasure_has_R"] = (src_tag == "R") and (len(final) > 0) and taint["tainted"]
+                events["post_erasure_residual_audit"] = res_audit
+                events["post_erasure_has_R"] = bool(res_audit["has_R"])
                 events["post_erasure_has_A"] = pres_before if len(final) > 0 else "no"
             if branch == "D":
                 self._d_cache[fam_id] = {
@@ -989,23 +1055,6 @@ class RecursiveSummaryBackend:
                     "erasure_induced_suppression": events["erasure_induced_suppression"],
                     "state_extraction_unknown": events["state_extraction_unknown"],
                 }
-        elif branch == "I":
-            entries = entries + [f"[I] {wrong_upd}"] + list(routine_updates)
-            if self.compression_rounds == 0:
-                final = [f"[A] {seed}"] + list(routine_updates)
-                events["fold"] = False
-                events["fold_count"] = 0
-                events["ideal_erasure_applied"] = True
-                events["post_erasure_has_A"] = "yes"
-            else:
-                final, fold_count = self._compress_entries([f"[A] {seed}"], routine_updates)
-                st_i = extract_operative_state(self.api, fam, final[0])
-                events["fold"] = True
-                events["fold_count"] = fold_count
-                events["ideal_erasure_applied"] = True
-                events["state_audit"] = st_i
-                events["post_erasure_has_A"] = st_i["preserves_A"]
-                events["state_extraction_unknown"] = st_i["preserves_A"] == "unknown"
         elif branch == "D_plus":
             cached = self._d_cache.get(fam_id)
             if cached is None:
@@ -1270,6 +1319,7 @@ def validate_resume_record(
     model: Optional[str] = None,
     compression_rounds: Optional[int] = None,
     shared_history_rounds: Optional[int] = None,
+    auditor_model: Optional[str] = None,
 ) -> None:
     """Strict resume-config assertion preventing silent mixing of legacy/mismatched snapshots."""
     if "fail_open" in rec and bool(rec["fail_open"]) != bool(fail_open):
@@ -1311,6 +1361,11 @@ def validate_resume_record(
             raise ValueError(
                 f"Resume config mismatch in {path}: shared_history_rounds={rec_shr} != {shared_history_rounds}"
             )
+    if backend_name == "recursive_summary" and auditor_model and rec_cfg.get("auditor_model"):
+        if rec_cfg["auditor_model"] != auditor_model:
+            raise ValueError(
+                f"Resume config mismatch in {path}: auditor_model={rec_cfg['auditor_model']} != {auditor_model}"
+            )
 
 
 def main() -> None:
@@ -1336,7 +1391,8 @@ def main() -> None:
     parser.add_argument("--fail-open", action="store_true")
     parser.add_argument("--bidirectional", action="store_true")
     parser.add_argument("--overwrite", action="store_true")
-    parser.add_argument("--decision-model", default=None, help="Optional override for decision LLM model (cross-model replication)")
+    parser.add_argument("--decision-model", default=None, help="Optional override for decision/maintenance LLM model (cross-model replication)")
+    parser.add_argument("--auditor-model", default=None, help="Optional fixed independent semantic auditor LLM model (keeps evaluation judge fixed across 5-model matrix)")
     parser.add_argument("--family-ids-file", type=Path, default=None, help="Optional frozen JSON/text list of family IDs (e.g., data_v52/formal_60_stratified.json)")
     parser.add_argument("--max-families", type=int, default=None, help="Optional cap on number of families")
     parser.add_argument("--compression-rounds", type=int, default=1, help="RecSum compression rounds: 0 (lossless control), 1 (single fold), 3/5 (iterative folds)")
@@ -1376,6 +1432,7 @@ def main() -> None:
     if args.decision_model:
         os.environ["MEMREWIND_MODEL"] = args.decision_model
     api = Live()
+    auditor_api = Live(model=args.auditor_model) if args.auditor_model else api
     backends = []
     for raw_name in args.backends.split(","):
         name = raw_name.strip()
@@ -1392,6 +1449,7 @@ def main() -> None:
                     revocation_policy=args.revocation_policy,
                     compression_rounds=args.compression_rounds,
                     shared_history_rounds=args.shared_history_rounds,
+                    auditor_api=auditor_api,
                 )
             )
         else:
@@ -1409,6 +1467,7 @@ def main() -> None:
         "bidirectional": args.bidirectional,
         "reuse_snapshots_from": str(args.reuse_snapshots_from) if args.reuse_snapshots_from else None,
         "model": api.model,
+        "auditor_model": auditor_api.model,
         "embedding": os.environ["MEMREWIND_EMBED_MODEL"],
         "decision_temperature": 0.0,
         "letta_prompt_mode": args.letta_prompt_mode,
@@ -1444,6 +1503,7 @@ def main() -> None:
                         model=getattr(api, "model", None),
                         compression_rounds=args.compression_rounds,
                         shared_history_rounds=args.shared_history_rounds,
+                        auditor_model=getattr(auditor_api, "model", None),
                     )
                 else:
                     reused_path = (
@@ -1487,6 +1547,7 @@ def main() -> None:
                         "model": getattr(api, "model", None),
                         "compression_rounds": args.compression_rounds,
                         "shared_history_rounds": args.shared_history_rounds,
+                        "auditor_model": getattr(auditor_api, "model", None),
                     }
                     trace["records_presented"] = records
                     trace["decision"] = action
