@@ -47,6 +47,7 @@ from scripts.run_v5_2_rq1_pilot import (
     decide,
     load_eal_families,
     load_la_families,
+    filter_families_by_ids,
     load_st_families,
     score_branch,
     seed_text_for_family,
@@ -219,7 +220,9 @@ def main() -> None:
     parser.add_argument("--split", choices=("pilot", "formal"), default="pilot")
     parser.add_argument("--candidates-csv", type=Path, default=None)
     parser.add_argument("--include-la", action="store_true")
+    parser.add_argument("--family-ids-file", type=Path, default=None)
     parser.add_argument("--max-families", type=int, default=None)
+    parser.add_argument("--decision-model", default=None)
     parser.add_argument("--arms", default=",".join(ALL_ARMS))
     parser.add_argument("--fail-open", action="store_true")
     parser.add_argument("--reuse-snapshots-from", type=Path, default=None)
@@ -239,6 +242,7 @@ def main() -> None:
     )
     if args.include_la:
         families += load_la_families(args.split, candidates_csv=args.candidates_csv)
+    families = filter_families_by_ids(families, args.family_ids_file)
     if args.max_families is not None and args.max_families > 0:
         families = families[: args.max_families]
     if not families:
@@ -251,6 +255,8 @@ def main() -> None:
         print(f"probe-mem0-dedup deps OK (split={args.split}, n={len(families)}, arms={arms}, fail_open={args.fail_open})")
         return
 
+    if args.decision_model:
+        os.environ["MEMREWIND_MODEL"] = args.decision_model
     api = Live()
     args.out_dir.mkdir(parents=True, exist_ok=True)
     decision_cache: Dict[str, Tuple[str, Any]] = {}

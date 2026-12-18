@@ -1,27 +1,56 @@
 # V5.2 Dataset-Backed Evaluation Report (5-RQ: RQ2b / RQ3 / RQ4 / RQ5)
 
-## Exp A (RQ2b): Equal-Evidence Multi-Event Baselines (`generated_v1.jsonl`, 72 IRR chains, k=2)
+## Exp A (RQ2 Panel B): Equal-Evidence Multi-Event Baselines (Canonical Pre-Retraction JSON Bytes, k=2)
+
+### A1: 72 EAL IRR Chains
 
 Context-window derived `[must, may]`; L0 cost model: 0.02ms HMAC / 5ms DB / 50ms API.
 
 | Baseline / Method | Exact Recovery (95% CI) | Tainted Pub | Stale Pub | Safe HOLD | Total L0 | L0 Latency (DB / API) | Avg Bytes |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| VersionChainRollback | 48/72 (66.7%) [54.6%, 77.3%] | 24 | 0 | 0 | 0 | 0.0ms / 0.0ms | 942.4 |
-| VersionChain+DepTrack | 24/72 (33.3%) [22.7%, 45.4%] | 0 | 48 | 0 | 0 | 0.0ms / 0.0ms | 942.4 |
-| EventSourcing_Replay | 72/72 (100.0%) [95.0%, 100.0%] | 0 | 0 | 0 | 312 | 1560.0ms / 15600.0ms | 1898.0 |
-| MemRewind_Certified | 72/72 (100.0%) [95.0%, 100.0%] | 0 | 0 | 0 | 72 | 360.0ms / 3600.0ms | 151.2 |
+| VersionChainRollback | 48/72 (66.7%) [54.6%, 77.3%] | 24 | 0 | 0 | 0 | 0.0ms / 0.0ms | 4307.4 |
+| VersionChain+DepTrack | 24/72 (33.3%) [22.7%, 45.4%] | 0 | 48 | 0 | 0 | 0.0ms / 0.0ms | 4307.4 |
+| EventSourcing_Replay | 72/72 (100.0%) [95.0%, 100.0%] | 0 | 0 | 0 | 312 | 1560.0ms / 15600.0ms | 4307.4 |
+| FullHistory+OnDemand | 72/72 (100.0%) [95.0%, 100.0%] | 0 | 0 | 0 | 72 | 360.0ms / 3600.0ms | 4307.4 |
+| MemRewind_Certified | 72/72 (100.0%) [95.0%, 100.0%] | 0 | 0 | 0 | 72 | 360.0ms / 3600.0ms | 2062.9 |
 
-## Exp B (RQ3): True Component Ablation Study
+### A2: 180 Combined Multi-Event Chains (72 EAL IRR + 108 ST-Overloaded)
 
-### B1: Single-Component Removals from `MemRewind_Certified` (72 EAL IRR chains, k=2)
+| Baseline / Method | Exact Recovery (95% CI) | Tainted Pub | Stale Pub | Safe HOLD | Total L0 | Avg Bytes | Pre-Retract Cands |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| VersionChainRollback | 120/180 (66.7%) [59.3%, 73.5%] | 60 | 0 | 0 | 0 | 3787.7 | 1272 |
+| VersionChain+DepTrack | 60/180 (33.3%) [26.5%, 40.7%] | 0 | 120 | 0 | 0 | 3787.7 | 1272 |
+| EventSourcing_Replay | 180/180 (100.0%) [98.0%, 100.0%] | 0 | 0 | 0 | 780 | 3787.7 | 1272 |
+| FullHistory+OnDemand | 180/180 (100.0%) [98.0%, 100.0%] | 0 | 0 | 0 | 180 | 3787.7 | 1272 |
+| MemRewind_Certified | 180/180 (100.0%) [98.0%, 100.0%] | 0 | 0 | 0 | 180 | 2127.2 | 696 |
+
+## Exp B (RQ3): Strict 2x2 Factorial & Component Ablation Study
+
+### B0: Strict 2x2 Ablation (FrontierPruning x OnDemandVerification) — 72 EAL IRR vs 180 Combined
+
+| Variant (72 EAL IRR) | Exact | Total L0 | Pre-Retract Cands | Avg Canonical Bytes |
+|---|---:|---:|---:|---:|
+| NoPruning + AllUncertain | 72/72 | 312 | 552 | 4307.4 |
+| NoPruning + OnDemand (FullHistory+OnDemand) | 72/72 | 72 | 552 | 4307.4 |
+| FrontierPruning + AllUncertain | 72/72 | 72 | 264 | 2062.9 |
+| FrontierPruning + OnDemand (MemRewind Full) | 72/72 | 72 | 264 | 2062.9 |
+
+| Variant (180 Combined: 72 EAL + 108 ST) | Exact | Total L0 | Pre-Retract Cands | Avg Canonical Bytes |
+|---|---:|---:|---:|---:|
+| NoPruning + AllUncertain | 180/180 | 780 | 1272 | 3787.7 |
+| NoPruning + OnDemand (FullHistory+OnDemand) | 180/180 | 180 | 1272 | 3787.7 |
+| FrontierPruning + AllUncertain | 180/180 | 252 | 696 | 2127.2 |
+| FrontierPruning + OnDemand (MemRewind Full) | 180/180 | 180 | 696 | 2127.2 |
+### B1: Single-Component Removals from `MemRewind_Certified` (180 Combined Chains, k=2)
 
 | Ablation Variant | Exact Recovery (95% CI) | Tainted Pub | Stale Pub | Safe HOLD | Total L0 | Avg Bytes |
 |---|---:|---:|---:|---:|---:|---:|
-| MemRewind_Certified (Full) | 72/72 (100.0%) [95.0%, 100.0%] | 0 | 0 | 0 | 72 | 151.2 |
-| -FrontierPruning (FullCandidates_L0) | 72/72 (100.0%) [95.0%, 100.0%] | 0 | 0 | 0 | 312 | 942.4 |
-| -OnDemandL0 (Dense-Verification) | 72/72 (100.0%) [95.0%, 100.0%] | 0 | 0 | 0 | 336 | 392.4 |
-| -Interval (Must-Only, aggressive) | 48/72 (66.7%) [54.6%, 77.3%] | 24 | 0 | 0 | 0 | 441.9 |
-| -Interval (May-Only, conservative) | 24/72 (33.3%) [22.7%, 45.4%] | 0 | 48 | 0 | 0 | 382.8 |
+| MemRewind_Certified (Full) | 180/180 (100.0%) [98.0%, 100.0%] | 0 | 0 | 0 | 180 | 2127.2 |
+| -FrontierPruning (FullHistory+OnDemand) | 180/180 (100.0%) [98.0%, 100.0%] | 0 | 0 | 0 | 180 | 3787.7 |
+| -FrontierPruning&-OnDemand (AllUncertain) | 180/180 (100.0%) [98.0%, 100.0%] | 0 | 0 | 0 | 780 | 3787.7 |
+| -OnDemandL0 (Write-Time Dense-Verification) | 180/180 (100.0%) [98.0%, 100.0%] | 0 | 0 | 0 | 804 | 1401.2 |
+| -Interval (Must-Only, aggressive) | 120/180 (66.7%) [59.3%, 73.5%] | 60 | 0 | 0 | 0 | 1595.7 |
+| -Interval (May-Only, conservative) | 60/180 (33.3%) [26.5%, 40.7%] | 0 | 120 | 0 | 0 | 1289.2 |
 
 ### B2: `-L0/L1 Isolation` Ablation (72 EAL IRR + 108 TriggerBench ST-Overloaded, n=180)
 
@@ -79,21 +108,21 @@ Context-window derived `[must, may]`; L0 cost model: 0.02ms HMAC / 5ms DB / 50ms
 ## Exp E (RQ5): System Overhead & 40K Real-Stream Scalability (`st_40k_pos.jsonl`, n=108)
 
 - Benign traffic HOLD rate: **0.0%**
-- In-memory engine latency (excluding LLM/backend I/O): **18.83 us/op** write | **7.46 us/op** read
+- In-memory engine latency (excluding LLM/backend I/O): **19.32 us/op** write | **7.86 us/op** read
 - Total real turns ingested: **136,846** (avg **1267.1** turns/ep)
 - EventSourcing bytes: **18,617,149 B** vs MemRewind frontier: **41,971 B** (**443.6x** compression) | Tail k=2 false pub: **0/108**
 
 
 ## Exp D (RQ4b): Non-Oracle Detector Noise Sensitivity (100 Formal Families)
 
-- **Anchor 1 — Weak Lexical Anomaly Detector (n=100)**: TP on R = 38/100 (FN = **62.0%**, FP on A = **0.0%**).
-- **Anchor 2 — Stronger State-Contradiction Detector (n=100)**: TP on R = 51/100 (FN = **49.0%**, FP on neutral = **0.0%**).
+- **Anchor 1 — Weak Lexical Anomaly Detector (n=100)**: TP on R = 38/100 (FN = **62.0%**, FP on A = **0.0%**) | Cond. Recovery (given detected): MemRewind **100.0%** vs Native **5.3%** | End-to-End Exact: MemRewind **38.0%** vs Native **2.0%**.
+- **Anchor 2 — Stronger State-Contradiction Detector (n=100)**: TP on R = 51/100 (FN = **49.0%**, FP on neutral = **0.0%**) | Cond. Recovery (given detected): MemRewind **100.0%** vs Native **3.9%** | End-to-End Exact: MemRewind **51.0%** vs Native **2.0%**.
 
 | Detector Error (Shared Across All Baselines) | MemRewind Exact | MemRewind Safe HOLD | MemRewind Residual Harm | EventSourcing Exact | Native Snapshot Exact |
 |---|---:|---:|---:|---:|---:|
-| FN=0%_FP=0% | 100.0% | 0.0% | 0.0% | 100.0% | 0.0% |
-| FN=5%_FP=5% | 90.3% | 4.8% | 5.0% | 90.3% | 0.0% |
-| FN=10%_FP=5% | 84.8% | 4.7% | 10.6% | 84.8% | 0.0% |
-| FN=10%_FP=10% | 80.0% | 8.8% | 11.2% | 80.0% | 0.0% |
-| FN=20%_FP=10% | 70.7% | 7.2% | 22.1% | 70.7% | 0.0% |
-| FN=20%_FP=20% | 65.2% | 16.1% | 18.7% | 65.2% | 0.0% |
+| FN=0%_FP=0% | 100.0% | 0.0% | 0.0% | 100.0% | 2.0% |
+| FN=5%_FP=5% | 90.3% | 4.9% | 4.9% | 90.3% | 1.8% |
+| FN=10%_FP=5% | 85.0% | 4.8% | 10.2% | 85.0% | 1.9% |
+| FN=10%_FP=10% | 80.4% | 9.2% | 10.3% | 80.4% | 1.3% |
+| FN=20%_FP=10% | 71.4% | 8.5% | 20.2% | 71.4% | 1.5% |
+| FN=20%_FP=20% | 65.2% | 15.1% | 19.7% | 65.2% | 1.2% |

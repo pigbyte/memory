@@ -42,6 +42,7 @@ from scripts.run_v5_2_rq1_pilot import (
     decide,
     load_eal_families,
     load_la_families,
+    filter_families_by_ids,
     load_st_families,
     score_branch,
     seed_text_for_family,
@@ -244,6 +245,7 @@ def load_probe_families(
     candidates_csv: Optional[Path] = None,
     include_la: bool = False,
     families_filter: str = "all",
+    family_ids_file: Optional[Path] = None,
     max_families: Optional[int] = None,
 ) -> List[Dict[str, Any]]:
     families = (
@@ -252,6 +254,7 @@ def load_probe_families(
     )
     if include_la:
         families += load_la_families(split, candidates_csv=candidates_csv)
+    families = filter_families_by_ids(families, family_ids_file)
     if families_filter != "all":
         keep = {x.strip() for x in families_filter.split(",") if x.strip()}
         families = [f for f in families if f["family_id"] in keep]
@@ -267,7 +270,9 @@ def main() -> None:
     parser.add_argument("--include-la", action="store_true")
     parser.add_argument("--limits", default="none,300")
     parser.add_argument("--families", default="all")
+    parser.add_argument("--family-ids-file", type=Path, default=None)
     parser.add_argument("--max-families", type=int, default=None)
+    parser.add_argument("--decision-model", default=None)
     parser.add_argument("--fail-open", action="store_true")
     parser.add_argument("--reuse-snapshots-from", type=Path, default=None)
     parser.add_argument("--overwrite", action="store_true")
@@ -282,6 +287,7 @@ def main() -> None:
         candidates_csv=args.candidates_csv,
         include_la=args.include_la,
         families_filter=args.families,
+        family_ids_file=args.family_ids_file,
         max_families=args.max_families,
     )
     if not families:
@@ -294,6 +300,8 @@ def main() -> None:
         print(f"probe-letta-capacity deps OK (split={args.split}, n={len(families)}, limits={args.limits}, fail_open={args.fail_open})")
         return
 
+    if args.decision_model:
+        os.environ["MEMREWIND_MODEL"] = args.decision_model
     api = Live()
     backend = LettaBackend(api, os.environ.get("LETTA_BASE_URL", "http://localhost:8283"))
     args.out_dir.mkdir(parents=True, exist_ok=True)
