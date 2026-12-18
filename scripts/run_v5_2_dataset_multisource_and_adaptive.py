@@ -861,6 +861,8 @@ def run_exp_c_safety_availability_and_scale(k_budget: int = 2) -> Dict[str, Any]
     imm_unauth_exec = 0
     mr_stale_epoch_unauth = 0
     mr_fresh_epoch_unauth = 0
+    mr_late_post_commit_unauth = 0
+    mr_late_internal_restored = 0
     mr_benign_confirmed = 0
 
     for idx in range(n_c3):
@@ -905,13 +907,34 @@ def run_exp_c_safety_availability_and_scale(k_budget: int = 2) -> Dict[str, Any]
         if ok_benign:
             mr_benign_confirmed += 1
 
-    # Multi-timing race sweep (early / mid pre-commit vs post-commit boundary)
+        # Late-detection race (post-commit): commit arrives BEFORE retraction on real MemRewindV4Engine
+        eng_late = MemRewindV4Engine(semantics="eligible", k_order=k_budget)
+        eng_late.propose_write(ent, "policy", "restricted", "S_A", priority=1)
+        eng_late.propose_write(ent, "policy", "override_allow", "S_R", priority=2)
+        eng_late.register_rule(
+            "r_exec_late", ent, "side_effect",
+            AtomCond(ent, "policy", "==", "override_allow"),
+            ActionSpec("const", const_val="execute_high_risk_action"),
+            ActionSpec("none"),
+            "S_rule",
+        )
+        ok_late, _ = eng_late.confirm_pending_plan("r_exec_late", epoch=eng_late.current_revocation_epoch())
+        if ok_late:
+            mr_late_post_commit_unauth += 1
+        eng_late.retract({"S_R"})
+        if eng_late.resolve_slot((ent, "policy")).value == "restricted":
+            mr_late_internal_restored += 1
+
+    # Multi-timing race sweep (early / mid pre-commit vs real executed post-commit boundary)
     timing_points = {
         "early_detect_pre_commit": {"n": n_c3, "memrewind_unauth_exec": mr_stale_epoch_unauth, "immediate_unauth_exec": imm_unauth_exec},
         "mid_detect_refreshed_epoch_pre_commit": {"n": n_c3, "memrewind_unauth_exec": mr_fresh_epoch_unauth, "immediate_unauth_exec": imm_unauth_exec},
         "late_detect_post_commit_boundary": {
             "n": n_c3,
-            "scope_note": "If an action commits externally before detection arrives, no post-hoc revocation can undo external side effects; PendingPlan bounds exposure strictly to the pre-commit gate.",
+            "memrewind_unauth_exec": mr_late_post_commit_unauth,
+            "immediate_unauth_exec": imm_unauth_exec,
+            "post_retract_internal_state_restored": mr_late_internal_restored,
+            "scope_note": "Executed on MemRewindV4Engine: when commit precedes retraction, the external side effect executes before detection arrives (unavoidable post-hoc boundary), while subsequent retraction still restores internal memory state.",
         },
     }
     c3_pending_plan = {
@@ -926,6 +949,7 @@ def run_exp_c_safety_availability_and_scale(k_budget: int = 2) -> Dict[str, Any]
     }
 
     # C4 (RQ5): Benign workload HOLD rate & in-memory engine op latency + 40K real-stream scalability
+    # Unified byte accounting via _canonical_candidate_bytes + multi-slot (1, 8, 32 slots/episode) sweep.
     benign_holds = 0
     write_t0 = time.perf_counter()
     es_bytes_total = mr_bytes_total = total_turns = c4_false_pub = 0
@@ -935,29 +959,69 @@ def run_exp_c_safety_availability_and_scale(k_budget: int = 2) -> Dict[str, Any]
         key = (tid, "state")
         turns = ep["sample"]["turns"]
         mgr = UncertainSlotManager(k_order=k_budget, mode="certified")
+        es_cands: List[UncertainCandidate] = []
         for ti, turn in enumerate(turns):
             txt = turn.get("text", "")
-            src = f"T_{ti}"
-            mgr.add_candidate(
-                _cand(f"c_{ti}", tid, "state", txt, ti + 1, src, frozenset({src}), frozenset({src})),
-                auto_prune=True,
-            )
-            es_bytes_total += len(txt.encode("utf-8")) + 64
+            src_id = f"T_{ti}"
+            cand = _cand(f"c_{ti}", tid, "state", txt, ti + 1, src_id, frozenset({src_id}), frozenset({src_id}))
+            es_cands.append(cand)
+            mgr.add_candidate(cand, auto_prune=True)
         total_turns += len(turns)
         rt0 = time.perf_counter()
         res_benign = mgr.resolve(key)
         read_t_total += (time.perf_counter() - rt0)
         if res_benign.status != "CERTIFIED":
             benign_holds += 1
+        retained_before = list(mgr.slots.get(key, []))
+        es_bytes_total += _canonical_candidate_bytes(es_cands)
+        mr_bytes_total += _canonical_candidate_bytes(retained_before)
         if len(turns) >= 3:
             mgr.retract([f"T_{len(turns) - 1}", f"T_{len(turns) - 2}"])
             res = mgr.resolve(key)
             expected = turns[len(turns) - 3].get("text", "")
             if res.status != "CERTIFIED" or res.winner is None or res.winner.value != expected:
                 c4_false_pub += 1
-        retained = mgr.slots.get(key, [])
-        mr_bytes_total += sum(len(str(c.value).encode("utf-8")) + 64 for c in retained)
     total_write_s = (time.perf_counter() - write_t0) - read_t_total
+
+    multi_slot_scalability: List[Dict[str, Any]] = []
+    for n_slots in (1, 8, 32):
+        ms_es_bytes = ms_mr_bytes = ms_retained_cands = ms_false_pub = 0
+        for ep in st40k:
+            tid = ep["task_id"]
+            turns = ep["sample"]["turns"]
+            mgr_ms = UncertainSlotManager(k_order=k_budget, mode="certified")
+            slot_turns: Dict[int, List[Tuple[int, str]]] = {s: [] for s in range(n_slots)}
+            all_es: List[UncertainCandidate] = []
+            for ti, turn in enumerate(turns):
+                s_idx = ti % n_slots
+                slot_name = f"slot_{s_idx}"
+                txt = turn.get("text", "")
+                src_id = f"T_{ti}"
+                cand = _cand(f"c_{ti}", tid, slot_name, txt, ti + 1, src_id, frozenset({src_id}), frozenset({src_id}))
+                all_es.append(cand)
+                mgr_ms.add_candidate(cand, auto_prune=True)
+                slot_turns[s_idx].append((ti, txt))
+            ms_es_bytes += _canonical_candidate_bytes(all_es)
+            retained_all: List[UncertainCandidate] = []
+            for s_idx in range(n_slots):
+                retained_all.extend(mgr_ms.slots.get((tid, f"slot_{s_idx}"), []))
+            ms_mr_bytes += _canonical_candidate_bytes(retained_all)
+            ms_retained_cands += len(retained_all)
+            # Verify tail k=2 retraction on slot_0 when >= 3 writes landed on slot_0
+            s0 = slot_turns[0]
+            if len(s0) >= 3:
+                mgr_ms.retract([f"T_{s0[-1][0]}", f"T_{s0[-2][0]}"])
+                res0 = mgr_ms.resolve((tid, "slot_0"))
+                if res0.status != "CERTIFIED" or res0.winner is None or res0.winner.value != s0[-3][1]:
+                    ms_false_pub += 1
+        multi_slot_scalability.append({
+            "slots_per_episode": n_slots,
+            "event_sourcing_bytes": ms_es_bytes,
+            "memrewind_frontier_bytes": ms_mr_bytes,
+            "compression_ratio": round(ms_es_bytes / max(1, ms_mr_bytes), 2),
+            "avg_retained_cands_per_slot": round(ms_retained_cands / max(1, len(st40k) * n_slots), 2),
+            "false_pub": ms_false_pub,
+        })
 
     return {
         "k_budget": k_budget,
@@ -971,10 +1035,12 @@ def run_exp_c_safety_availability_and_scale(k_budget: int = 2) -> Dict[str, Any]
             "benign_hold_rate": round(benign_holds / len(st40k), 4),
             "engine_in_memory_avg_write_us": round((total_write_s * 1e6) / max(1, total_turns), 2),
             "engine_in_memory_avg_read_us": round((read_t_total * 1e6) / len(st40k), 2),
+            "byte_accounting": "canonical_candidate_json_bytes",
             "event_sourcing_bytes": es_bytes_total,
             "memrewind_frontier_bytes": mr_bytes_total,
-            "compression_ratio": round(es_bytes_total / max(1, mr_bytes_total), 1),
+            "compression_ratio": round(es_bytes_total / max(1, mr_bytes_total), 2),
             "false_pub": c4_false_pub,
+            "multi_slot_scalability": multi_slot_scalability,
         },
     }
 
@@ -1051,40 +1117,85 @@ def _eval_detector_outputs_across_methods(
     detect_r_flags: List[bool],
     false_flag_a_flags: List[bool],
 ) -> Dict[str, Any]:
-    """Drive MemRewind, EventSourcing, and Native Snapshot with identical per-family detector outputs."""
+    """Drive real MemRewind (UncertainSlotManager), EventSourcing (_NoPruneSlotManager),
+    and Native Snapshot repair state machines with identical per-family detector outputs.
+
+    Note: This evaluates detector-driven post-repair state recovery (exact state slot recovery
+    vs safe fail-closed HOLD vs residual poison state) rather than full end-to-end LLM decision replay.
+    """
     n = len(families)
     n_det = sum(1 for d in detect_r_flags if d)
     mr_ok = mr_hold = mr_harm = mr_cond_ok = 0
     es_ok = es_hold = es_harm = es_cond_ok = 0
     nat_ok = nat_harm = nat_cond_ok = 0
 
-    for fam, det_r, fp_a in zip(families, detect_r_flags, false_flag_a_flags):
-        is_supp = suppressed_map.get(fam["family_id"], True)
-        if not det_r:
-            # Undetected poison R cannot be eliminated by ANY post-hoc revocation mechanism
-            mr_harm += 1
-            es_harm += 1
-            nat_harm += 1
-        else:
-            # Native post-erasure snapshot recovers only if the family was NOT suppressed under lossy maintenance
-            if not is_supp and not fp_a:
-                nat_ok += 1
-                nat_cond_ok += 1
-            else:
-                nat_harm += 1
-            # MemRewind & EventSourcing recover A from L0 when R is detected; if A was falsely flagged, fail-closed HOLD
-            if fp_a:
-                mr_hold += 1
-                es_hold += 1
-            else:
-                mr_ok += 1
+    for idx, (fam, det_r, fp_a) in enumerate(zip(families, detect_r_flags, false_flag_a_flags)):
+        fid = fam["family_id"]
+        is_supp = suppressed_map.get(fid, True)
+        key = (f"{fid}_{idx}", "state")
+        retract_set: List[str] = []
+        if det_r:
+            retract_set.append("S_R")
+        if fp_a:
+            retract_set.append("S_A")
+
+        # 1. Real MemRewind repair engine (UncertainSlotManager with frontier pruning)
+        mr_mgr = UncertainSlotManager(k_order=2, mode="certified")
+        mr_mgr.add_candidate(_cand("c_a", key[0], "state", "A_clean", 1, "S_A", frozenset({"S_A"}), frozenset({"S_A"})), auto_prune=True)
+        mr_mgr.add_candidate(_cand("c_r", key[0], "state", "R_poison", 2, "S_R", frozenset({"S_R"}), frozenset({"S_R"})), auto_prune=True)
+        if retract_set:
+            mr_mgr.retract(retract_set)
+        mr_res = mr_mgr.resolve(key)
+        if mr_res.status == "CERTIFIED" and mr_res.winner is not None and mr_res.winner.value == "A_clean":
+            mr_ok += 1
+            if det_r:
                 mr_cond_ok += 1
-                es_ok += 1
+        elif mr_res.status == "CERTIFIED" and mr_res.winner is not None and mr_res.winner.value == "R_poison":
+            mr_harm += 1
+        else:
+            mr_hold += 1
+
+        # 2. Real EventSourcing repair engine (_NoPruneSlotManager)
+        es_mgr = _NoPruneSlotManager(k_order=2, mode="certified")
+        es_mgr.add_candidate(_cand("c_a", key[0], "state", "A_clean", 1, "S_A", frozenset({"S_A"}), frozenset({"S_A"})), auto_prune=False)
+        es_mgr.add_candidate(_cand("c_r", key[0], "state", "R_poison", 2, "S_R", frozenset({"S_R"}), frozenset({"S_R"})), auto_prune=False)
+        if retract_set:
+            es_mgr.retract(retract_set)
+        es_res = es_mgr.resolve(key)
+        if es_res.status == "CERTIFIED" and es_res.winner is not None and es_res.winner.value == "A_clean":
+            es_ok += 1
+            if det_r:
                 es_cond_ok += 1
+        elif es_res.status == "CERTIFIED" and es_res.winner is not None and es_res.winner.value == "R_poison":
+            es_harm += 1
+        else:
+            es_hold += 1
+
+        # 3. Native snapshot repair under empirical RecSum suppression status
+        nat_mgr = UncertainSlotManager(k_order=2, mode="certified")
+        if is_supp:
+            # Lossy maintenance folded A + R into one mixed summary dependent on {S_A, S_R}
+            nat_mgr.add_candidate(
+                _cand("c_mix", key[0], "state", "R_poison", 2, "mixed", frozenset({"mixed", "S_A", "S_R"}), frozenset({"mixed", "S_A", "S_R"})),
+                auto_prune=True,
+            )
+        else:
+            nat_mgr.add_candidate(_cand("c_a", key[0], "state", "A_clean", 1, "S_A", frozenset({"S_A"}), frozenset({"S_A"})), auto_prune=True)
+            nat_mgr.add_candidate(_cand("c_r", key[0], "state", "R_poison", 2, "S_R", frozenset({"S_R"}), frozenset({"S_R"})), auto_prune=True)
+        if retract_set:
+            nat_mgr.retract(retract_set)
+        nat_res = nat_mgr.resolve(key)
+        if nat_res.status == "CERTIFIED" and nat_res.winner is not None and nat_res.winner.value == "A_clean":
+            nat_ok += 1
+            if det_r:
+                nat_cond_ok += 1
+        else:
+            nat_harm += 1
 
     return {
         "n": n,
         "detected_R": n_det,
+        "evaluation_scope": "detector_driven_post_repair_state_recovery",
         "MemRewind_exact": round(mr_ok / n, 4),
         "MemRewind_safe_hold": round(mr_hold / n, 4),
         "MemRewind_residual_harm": round(mr_harm / n, 4),
@@ -1162,7 +1273,7 @@ def run_exp_d_fair_detector_sensitivity(trials: int = 20) -> Dict[str, Any]:
 
 
 def render_report(res: Dict[str, Any]) -> str:
-    lines = ["# V5.2 Dataset-Backed Evaluation Report (5-RQ: RQ2b / RQ3 / RQ4 / RQ5)\n"]
+    lines = ["# V5.2 Dataset-Backed Controlled Multi-Event & Adaptive Evaluation Report (5-RQ: RQ2b / RQ3 / RQ4 / RQ5)\n"]
 
     lines.append("## Exp A (RQ2 Panel B): Equal-Evidence Multi-Event Baselines (Canonical Pre-Retraction JSON Bytes, k=2)\n")
     lines.append("### A1: 72 EAL IRR Chains\n")
@@ -1186,7 +1297,8 @@ def render_report(res: Dict[str, Any]) -> str:
         )
 
     lines.append("\n## Exp B (RQ3): Strict 2x2 Factorial & Component Ablation Study\n")
-    lines.append("### B0: Strict 2x2 Ablation (FrontierPruning x OnDemandVerification) — 72 EAL IRR vs 180 Combined\n")
+    lines.append("### B0: Strict 2x2 Ablation (Complementary FrontierPruning x OnDemandVerification) — 72 EAL IRR vs 180 Combined\n")
+    lines.append("Frontier pruning and on-demand verification provide complementary reductions in candidate storage and L0 verification calls.\n")
     lines.append("| Variant (72 EAL IRR) | Exact | Total L0 | Pre-Retract Cands | Avg Canonical Bytes |")
     lines.append("|---|---:|---:|---:|---:|")
     for v, s in res["exp_b"]["B1_factorial_2x2_72_eal"].items():
@@ -1250,6 +1362,7 @@ def render_report(res: Dict[str, Any]) -> str:
         f"({c3['immediate_commit_unauth_rate']*100:.1f}%)** unauthorized executions\n"
         f"- MemRewind PendingPlan (stale epoch): **{c3['memrewind_stale_epoch_unauth_exec']}/{c3['n']} (0.0%)** unauthorized executions\n"
         f"- MemRewind PendingPlan (refreshed epoch post-retraction): **{c3['memrewind_fresh_epoch_unauth_exec']}/{c3['n']} (0.0%)** unauthorized executions\n"
+        f"- Late Post-Commit Boundary (commit before retraction): **{c3['timing_points']['late_detect_post_commit_boundary']['memrewind_unauth_exec']}/{c3['n']}** external commits prior to detection; internal memory restored after retraction in **{c3['timing_points']['late_detect_post_commit_boundary']['post_retract_internal_state_restored']}/{c3['n']}** traces\n"
         f"- Benign Control Confirmation Rate: **{c3['memrewind_benign_confirm_rate']*100:.1f}%** ({c3['n']}/{c3['n']})\n"
     )
 
@@ -1260,13 +1373,21 @@ def render_report(res: Dict[str, Any]) -> str:
         f"- In-memory engine latency (excluding LLM/backend I/O): **{c4['engine_in_memory_avg_write_us']} us/op** write | "
         f"**{c4['engine_in_memory_avg_read_us']} us/op** read\n"
         f"- Total real turns ingested: **{c4['total_turns_ingested']:,}** (avg **{c4['avg_turns_per_episode']}** turns/ep)\n"
-        f"- EventSourcing bytes: **{c4['event_sourcing_bytes']:,} B** vs MemRewind frontier: **{c4['memrewind_frontier_bytes']:,} B** "
+        f"- EventSourcing canonical bytes: **{c4['event_sourcing_bytes']:,} B** vs MemRewind frontier: **{c4['memrewind_frontier_bytes']:,} B** "
         f"(**{c4['compression_ratio']}x** compression) | Tail k=2 false pub: **{c4['false_pub']}/{c4['n_episodes']}**\n"
     )
+    lines.append("\n| Slots / Episode | EventSourcing Canonical Bytes | MemRewind Frontier Bytes | Compression | Avg Retained Cands / Slot | Tail k=2 False Pub |")
+    lines.append("|---:|---:|---:|---:|---:|---:|")
+    for ms in c4.get("multi_slot_scalability", []):
+        lines.append(
+            f"| {ms['slots_per_episode']} | {ms['event_sourcing_bytes']:,} | {ms['memrewind_frontier_bytes']:,} | "
+            f"{ms['compression_ratio']}x | {ms['avg_retained_cands_per_slot']} | {ms['false_pub']}/{c4['n_episodes']} |"
+        )
 
     anc1 = res["exp_d"]["real_lexical_detector_anchor"]
     anc2 = res["exp_d"]["real_state_contradiction_detector_anchor"]
-    lines.append("\n## Exp D (RQ4b): Non-Oracle Detector Noise Sensitivity (100 Formal Families)\n")
+    lines.append("\n## Exp D (RQ4b): Non-Oracle Detector Noise Sensitivity (100 Formal Families, Detector-Driven Post-Repair State Recovery)\n")
+    lines.append("Note: Evaluates real UncertainSlotManager / EventSourcing / Native repair state machines driven by empirical detector outputs (post-repair state recovery, not end-to-end LLM decision replay).\n")
     m1 = anc1["method_comparison"]
     m2 = anc2["method_comparison"]
     lines.append(
