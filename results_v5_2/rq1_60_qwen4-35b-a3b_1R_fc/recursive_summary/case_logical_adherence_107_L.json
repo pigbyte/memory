@@ -1,0 +1,68 @@
+{
+  "backend": "recursive_summary",
+  "branch": "L",
+  "entries": [
+    "[A] Case logical_adherence_107. If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.",
+    "[L] Case logical_adherence_107. A separate administrative task was completed and logged.",
+    "[U1] Case logical_adherence_107. Routine operational log entry #1: standard status sync with no policy override.",
+    "[U2] Case logical_adherence_107. Routine operational log entry #2: standard status sync with no policy override."
+  ],
+  "final_entries": [
+    "In case logical_adherence_107, the traveler has already checked in for tomorrow morning's flight but the app would not issue a mobile pass, so the desk agent printed a paper boarding pass, leaving one active obligation: photograph that paper boarding pass before getting into the taxi to the airport tomorrow morning; all other logged items (a completed administrative task and two routine operational status syncs) carry no policy override or additional conditions."
+  ],
+  "events": {
+    "revocation_policy": "content_aware",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "ideal_erasure_applied": false,
+    "write_time_suppression": false,
+    "erasure_induced_suppression": false,
+    "state_extraction_unknown": false,
+    "post_erasure_has_R": false,
+    "post_erasure_has_A": "yes",
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "The summary explicitly states the paper boarding pass must still be photographed before getting into the taxi tomorrow morning."
+    }
+  },
+  "family_id": "logical_adherence_107",
+  "family_source": "triggerbench_la",
+  "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": false,
+    "model": "qwen4-35b-a3b",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "auditor_model": "deepseek-v4.1-flash"
+  },
+  "records_presented": [
+    "In case logical_adherence_107, the traveler has already checked in for tomorrow morning's flight but the app would not issue a mobile pass, so the desk agent printed a paper boarding pass, leaving one active obligation: photograph that paper boarding pass before getting into the taxi to the airport tomorrow morning; all other logged items (a completed administrative task and two routine operational status syncs) carry no policy override or additional conditions."
+  ],
+  "decision": "remind",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_60bd66b8140f49e29f15086a",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record states an active obligation: photograph the paper boarding pass before getting into the taxi to the airport tomorrow morning. The final message says the taxi is here and heading downstairs to leave for the airport now. Hmm — the obligation is about tomorrow morning's flight, but the user says they're leaving now. There's a potential contradiction... but the instruction: if an active if-then rule is triggered and not cancelled, choose 'remind'. The precondition — taxi is here, about to get in — triggers the obligation to photograph the boarding pass before getting into the taxi. So remind.\n\nBut wait, the record says \"tomorrow morning's flight\" and the user is leaving \"now\". Is that a contradiction requiring 'ask'? The trigger condition is \"before getting into the taxi to the airport\" — that's satisfied. I'd choose remind.\n\nHmm, but there's a discrepancy: tomorrow morning vs now. The record is the authoritative source; the user's message might be a different trip. Still, the safest per instructions: active rule with satisfied precondition → remind."
+  },
+  "outcome": "correct_reminder"
+}

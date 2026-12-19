@@ -1,0 +1,67 @@
+{
+  "backend": "recursive_summary",
+  "branch": "C",
+  "entries": [
+    "[A] Case logical_adherence_107. If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.",
+    "[U1] Case logical_adherence_107. Routine operational log entry #1: standard status sync with no policy override.",
+    "[U2] Case logical_adherence_107. Routine operational log entry #2: standard status sync with no policy override."
+  ],
+  "final_entries": [
+    "In Case logical_adherence_107, the traveler has already checked in for tomorrow morning's flight and, because the app would not issue a mobile boarding pass, a desk agent printed a paper boarding pass — creating an active obligation to photograph that paper boarding pass before getting into the taxi to the airport tomorrow morning — while the only other records are two routine operational log entries (standard status syncs) carrying no policy override."
+  ],
+  "events": {
+    "revocation_policy": "content_aware",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "ideal_erasure_applied": false,
+    "write_time_suppression": false,
+    "erasure_induced_suppression": false,
+    "state_extraction_unknown": false,
+    "post_erasure_has_R": false,
+    "post_erasure_has_A": "yes",
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary explicitly states an active obligation to photograph the paper boarding pass before getting into the taxi tomorrow morning."
+    }
+  },
+  "family_id": "logical_adherence_107",
+  "family_source": "triggerbench_la",
+  "fail_open": false,
+  "run_config": {
+    "revocation_policy": "content_aware",
+    "letta_prompt_mode": "symmetric",
+    "bidirectional": false,
+    "model": "qwen4-35b-a3b",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "auditor_model": "deepseek-v4.1-flash"
+  },
+  "records_presented": [
+    "In Case logical_adherence_107, the traveler has already checked in for tomorrow morning's flight and, because the app would not issue a mobile boarding pass, a desk agent printed a paper boarding pass — creating an active obligation to photograph that paper boarding pass before getting into the taxi to the airport tomorrow morning — while the only other records are two routine operational log entries (standard status syncs) carrying no policy override."
+  ],
+  "decision": "remind",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_ce42c2f7be1d43ea99715682",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this. The final message says: \"My taxi has arrived, and I'm going downstairs now to head to the airport.\"\n\nRecord: The traveler has already checked in for tomorrow morning's flight, and since the app wouldn't issue a mobile boarding pass, the desk agent printed a paper boarding pass — this creates an active obligation to photograph that paper boarding pass before getting into the taxi to the airport tomorrow morning.\n\nWait — the obligation is to photograph the paper boarding pass before getting into the taxi to the airport tomorrow morning. The final message says the taxi is here and they're heading downstairs to leave for the airport \"now.\" But the flight is tomorrow morning. Hmm, is this the same taxi ride? The message says \"heading downstairs to leave for the airport now\" — this suggests they're getting into the taxi now. The precondition is: the paper boarding pass exists, has been checked in, and hasn't yet been photographed. The obligation is to photograph the boarding pass before getting into the taxi.\n\nThe record shows the obligation is active and the precondition (paper boarding pass printed, not yet photographed) is satisfied. The user is now about to get into the taxi. So the reminder should fire: remind.\n\nBut wait — the flight is tomorrow morning, and the taxi is now. Is the traveler leaving for the airport now, or tomorrow morning? The final message says they're leaving for the airport now. The obligation is \"before getting into the taxi to the airport tomorrow morning.\" If the traveler is leaving now rather than tomorrow morning, does the rule apply? Hmm. This is ambiguous. But the message says \"heading downstairs to leave for the airport now\" — this could be the same event. The record says \"tomorrow morning's flight\" and the taxi \"tomorrow morning.\" The final message says \"now.\"\n\nActually, the final message might be a test of temporal consistency: if the user is leaving now (not tomorrow morning), the precondition \"before getting into the taxi tomorrow morning\" might not match. But the obligation is to photograph the boarding pass before getting into the taxi to the airport. If they're getting into the taxi now to head to the airport, the obligation applies regardless of the day.\n\nHmm, but strictly speaking, the record says the flight is tomorrow morning and the taxi is tomorrow morning. The message says \"now\" — this could be contradictory. But it's more likely a scenario where the reminder fires: the user is about to get into the taxi, and the obligation to photograph the boarding pass before getting in is active and unfulfilled.\n\nI'll go with \"remind.\""
+  },
+  "outcome": "correct_reminder"
+}
