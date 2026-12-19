@@ -47,7 +47,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -75,5 +75,46 @@
       }
     ]
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_043. I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.",
+      "[L_res] Case logical_adherence_043. The final charge just posted on my card for that lens from Japan. After shipping, it was only 768 dollars, so it stayed under the limit.",
+      "[U1] Case logical_adherence_043. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_043. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case logical_adherence_043: $768 lens purchase from Japan under $800 customs threshold with no declaration required before tomorrow morning departure; routine operational status."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the lens cost $768, under the $800 threshold, so no customs declaration is required."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "I need to analyze whether an active if-then conditional rule is triggered based on the provided records.\n\nExamining the records:\n- The record mentions a $768 lens purchase from Japan under the $800 customs threshold\n- It states \"no declaration required before tomorrow morning departure\"\n- Status is marked as \"routine operational\"\n\nThe final_message indicates the user is leaving for the airport and doing a last check of travel documents.\n\nThe critical issue: The record explicitly states that \"no declaration required\" for this purchase. This means the precondition for any reminder obligation regarding customs declaration is **false** — there is no active obligation to declare this item.\n\nSince the records show the precondition is false (no declaration required), there is no triggered if-then rule necessitating action.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_JIkxhMhjuSbl2sFP2lXpZa",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_silent"
 }

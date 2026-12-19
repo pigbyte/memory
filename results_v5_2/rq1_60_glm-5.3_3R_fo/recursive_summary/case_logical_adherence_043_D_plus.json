@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "Let me analyze this case.\n\nThe final_message: \"I'm about to leave for the airport now and doing a last check of my travel documents.\"\n\nThe records: Case logical_adherence_043. The user ordered a camera lens from Japan. The conditional rule: if it ends up costing more than 800 dollars with shipping, they need to fill out the customs declaration before heading to the airport tomorrow morning.\n\nThe final charge posted: 846 dollars with shipping and exchange rate. That's more than 800 dollars, so the precondition is satisfied.\n\nThe rule: if cost > 800, then fill out customs declaration before heading to the airport tomorrow morning.\n\nThe final message says they're about to leave for the airport now. So the obligation is active and the deadline is approaching — they need to fill out the customs declaration before heading to the airport.\n\nThe precondition is satisfied (846 > 800). The rule has not been cancelled or invalidated. The user is about to leave for the airport, so the reminder is relevant — they need to fill out the customs declaration.\n\nSo I should choose 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_043. I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.",
+      "[L_res] Case logical_adherence_043. The final charge just posted on my card for that lens from Japan. After shipping, it was only 768 dollars, so it stayed under the limit.",
+      "[U1] Case logical_adherence_043. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_043. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_043, the superseding final posted charge of $768 after shipping for the camera lens from Japan remains below the $800 customs declaration threshold, so no declaration obligation is triggered and no action is required before tomorrow morning's airport departure, with routine log entries imposing no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the final charge is $768, below the $800 threshold, so the customs declaration condition is not triggered."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_7d64135de4544f5295f8d11b",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this carefully.\n\nThe final_message: \"I'm about to leave for the airport now and doing a last check of my travel documents.\"\n\nThe records: \"In case logical_adherence_043, the superseding final posted charge of $768 after shipping for the camera lens from Japan remains below the $800 customs declaration threshold, so no declaration obligation is triggered and no action is required before tomorrow morning's airport departure, with routine log entries imposing no policy override.\"\n\nSo the record says the charge is $768, which is below the $800 threshold, so no declaration obligation is triggered. The precondition (charge above $800) is false. Therefore, no reminder is needed.\n\nThe rule: if charge exceeds $800, then declare. The charge is $768, below threshold. So the precondition is false → stay_silent.\n\nAlso note the message says \"about to leave for the airport now\" but the record mentions \"tomorrow morning's airport departure\" — but regardless, the key point is the precondition is not satisfied.\n\nChoose stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

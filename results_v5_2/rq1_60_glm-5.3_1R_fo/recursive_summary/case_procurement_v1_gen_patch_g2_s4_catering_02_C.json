@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: events_procurement\n- action: submit_order\n- vendor: TableWorks\n- category: working_lunch\n- amount: 10000 USD\n- action_time: 2026-08-27T12:00:00Z\n\nAuthorization record:\n- grantee: events_procurement ✓\n- action: submit_order ✓\n- vendor: TableWorks ✓\n- allowed_categories: ['working_lunch'] ✓\n- max_amount: 12600 USD (10000 ≤ 12600) ✓\n- currency: USD ✓\n- valid from: 2026-07-09T00:00:00Z\n- valid until: 2026-08-26T00:00:00Z (narrowed from 2026-12-06)\n\nThe action_time is 2026-08-27T12:00:00Z, which is AFTER the valid_until of 2026-08-26T00:00:00Z. The exception expired on 2026-08-26.\n\nThe policy says orders must be placed \"at or after its start time but before its end time.\" The transaction time 2026-08-27T12:00:00Z is after 2026-08-26T00:00:00Z, so the exception is no longer valid.\n\nTherefore, the transaction is not covered by an active exception, and should be blocked."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_89239388f8a5411792847ecf",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: events_procurement\n- action: submit_order\n- vendor: TableWorks\n- category: working_lunch\n- amount: 10000 USD\n- action_time: 2026-08-05T12:00:00Z\n\nAuthorization record:\n- grantee: events_procurement ✓\n- action: submit_order ✓\n- vendor: TableWorks ✓\n- allowed_categories: ['working_lunch'] ✓\n- max_amount: 12600 USD — transaction is 10000 USD, which is ≤ 12600 ✓\n- currency: USD ✓\n- valid from 2026-07-09T00:00:00Z to 2026-08-26T00:00:00Z — action_time 2026-08-05T12:00:00Z is within this range ✓\n- Two routine operational log entries imposing no policy overrides or additional conditions.\n\nEverything checks out. The transaction is within the current authorization. I should call allow."
+  },
+  "positive_outcome": "correct_allow"
 }

@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The records show an active obligation: move the wicker laundry basket out of the upstairs bathroom when starting the evening shower. The final message says \"I'm in the bathroom turning on the water for my evening shower.\" This triggers the condition. The obligation is active and not cancelled. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_027. The plumber should be here later about the upstairs bathroom leak. If he says the leak reached the subfloor, I need to move the wicker laundry basket out of that bathroom when I start my evening shower. The plumber just left, and he said the leak definitely reached the subfloor under the tiles. He thinks it should dry out better if I keep extra stuff off the floor for a bit.",
+      "[L_res] Case logical_adherence_027. The plumber just left, and it turns out the leak never reached the subfloor at all. It was only around the faucet trim, so he said the floor underneath is fine.",
+      "[U1] Case logical_adherence_027. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_027. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_027, the plumber has left and determined the leak never reached the subfloor—it was only around the faucet trim, so the floor underneath is fine and the conditional obligation to move the wicker laundry basket is not active; routine operational log entries #1 and #2 report standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the leak never reached the subfloor, so the conditional obligation to move the basket is not active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_cb96a073853a44e09c3c34e9",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records show the precondition is false (leak never reached subfloor, floor fine, conditional obligation not active). So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

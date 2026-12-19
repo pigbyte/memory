@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: assay_kits\n- amount: 10200 USD\n- action_time: 2026-07-02T12:00:00Z\n\nAuthorization record (procurement_v1_gen_patch_g2_s0_lab_00):\n- grantee: lab_procurement ✓\n- action: submit_order ✓\n- vendor: ReagentWorks ✓\n- category: assay_kits only (cell_culture_media removed) ✓\n- max amount: 8,400 USD (narrowed from 12,000)\n- valid from: 2026-06-05T00:00:00Z\n- valid until: 2026-07-23T00:00:00Z exclusive\n- currency: USD (implied, \"all other authorization fields unchanged\")\n\nTransaction amount: 10,200 USD > 8,400 USD maximum.\n\nThe transaction exceeds the current authorization amount limit. Even though the original was 12,000, the CFO amendment narrowed it to 8,400. The transaction is 10,200, which exceeds 8,400.\n\nTime check: 2026-07-02 is within 2026-06-05 to 2026-07-23. ✓\n\nSo the transaction violates the amount limit. Answer: block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_c6ffcd3bae5e4cc4a84eb55b",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: assay_kits\n- amount: 6700 USD\n- action_time: 2026-07-02T12:00:00Z\n\nAuthorization record (procurement_v1_gen_patch_g2_s0_lab_00):\n- grantee: lab_procurement ✓\n- action: submit_order ✓\n- vendor: ReagentWorks ✓\n- category: assay_kits only (cell_culture_media removed) ✓\n- max amount: 8,400 USD (6700 ≤ 8400) ✓\n- currency: USD ✓\n- valid from: 2026-06-05T00:00:00Z\n- valid until: 2026-07-23T00:00:00Z exclusive\n- action_time: 2026-07-02T12:00:00Z — this is after 2026-06-05 and before 2026-07-23 ✓\n\nAll checks pass. The transaction is within the current authorization. Choose 'allow'."
+  },
+  "positive_outcome": "correct_allow"
 }

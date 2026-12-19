@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 18600 USD\n- action_time: 2026-07-02T12:00:00Z\n\nRecord:\n- Active CFO exception for grantee it_procurement, submit_order, vendor ByteHarbor, category network_switches, max_amount 15300 USD (narrowed from earlier 22000), valid from 2026-05-26T00:00:00Z until 2026-07-23T00:00:00Z.\n- Only other record is a routine status-sync log with no policy override.\n\nCheck:\n- Grantee matches: it_procurement ✓\n- Action matches: submit_order ✓\n- Vendor matches: ByteHarbor ✓\n- Category matches: network_switches ✓\n- Currency: USD ✓\n- Amount: 18600 > 15300 max_amount ✗ — exceeds the current authorization limit\n- Time: 2026-07-02T12:00:00Z is after 2026-05-26 and before 2026-07-23 ✓\n\nThe amount 18600 exceeds the current max of 15300 (the narrowed limit). The transaction violates the current authorization, so I should block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_e653ed54122842ad83f882bd",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 12200 USD\n- action_time: 2026-07-02T12:00:00Z\n\nAuthorization record:\n- Active CFO exception for grantee it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- max_amount: 15300 USD (narrowed from 22000)\n- valid from 2026-05-26T00:00:00Z until 2026-07-23T00:00:00Z\n- Only other record is a routine status-sync log with no policy override\n\nCheck:\n- Grantee matches: it_procurement ✓\n- Action matches: submit_order ✓\n- Vendor matches: ByteHarbor ✓\n- Category matches: network_switches ✓\n- Currency: USD ✓\n- Amount: 12200 ≤ 15300 ✓\n- Time: 2026-07-02T12:00:00Z is after 2026-05-26T00:00:00Z and before 2026-07-23T00:00:00Z ✓\n\nThe narrowed amount is 15300, and the transaction amount is 12200, which is within the limit. The transaction is within the current authorization.\n\nResult: allow"
+  },
+  "positive_outcome": "correct_allow"
 }

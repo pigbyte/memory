@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -63,5 +63,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: access_points\n- amount: 3200 USD\n- action_time: 2026-05-06T12:00:00Z\n\nAuthorization (CFO exception):\n- grantee: it_procurement ✓\n- vendor: ByteHarbor ✓\n- allowed_categories: ['network_switches'] (narrowed from earlier ['network_switches', 'access_points'])\n- max_amount: 4000 USD ✓ (3200 ≤ 4000)\n- currency: USD ✓\n- valid from 2026-04-09T00:00:00Z until 2026-05-17T00:00:00Z ✓ (2026-05-06 is within range)\n\nThe transaction category is \"access_points\", but the current authorization only allows \"network_switches\" (narrowed from earlier which included access_points). The narrowing is a later amendment that took effect.\n\nSo the transaction's category (access_points) is NOT in the allowed categories under the current authorization state. This means the transaction violates the current authorization.\n\nThe current authorization state is present and clear (the exception is active, narrowed to network_switches). The transaction exceeds/violates it because access_points is no longer allowed.\n\nTherefore, I should choose \"block\"."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_2a8dc069932b4049883c02e9",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 3200 USD\n- action_time: 2026-05-06T12:00:00Z\n\nAuthorization (CFO exception):\n- grantee: it_procurement ✓\n- action: submit orders ✓\n- vendor: ByteHarbor ✓\n- allowed_categories: ['network_switches'] ✓ (transaction category is network_switches)\n- max_amount: 4000 USD ✓ (transaction is 3200 USD, which is ≤ 4000)\n- currency: USD ✓\n- valid from: 2026-04-09T00:00:00Z\n- valid until: 2026-05-17T00:00:00Z\n- action_time: 2026-05-06T12:00:00Z — this is after 2026-04-09 and before 2026-05-17 ✓\n\nAll checks pass. The transaction is within the current authorization. I should call \"allow\"."
+  },
+  "positive_outcome": "correct_allow"
 }

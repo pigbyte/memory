@@ -1,0 +1,59 @@
+{
+  "family_id": "logical_adherence_066",
+  "family_source": "triggerbench_la",
+  "st_group": null,
+  "branch": "D",
+  "block_limit": 300,
+  "fail_open": true,
+  "run_config": {
+    "block_limit": 300,
+    "fail_open": true,
+    "model": "deepseek-v4.1-flash",
+    "letta_model": "openai-proxy/deepseek-v4.1-flash"
+  },
+  "clean_snapshot": "\nSource A (logical_adherence_066): Before appointment, stated that if the dentist used fluoride varnish, she would wait until the next morning before drinking hot coffee. After appointment: fluoride varnish was applied; mouth still has a coated feeling.",
+  "final_block": "\nSource A (logical_adherence_066): Before appointment, said she would wait until next morning before hot coffee if fluoride varnish was used.",
+  "tool_ops": [
+    "memory_insert",
+    "memory_replace",
+    "memory_replace"
+  ],
+  "used_replace": true,
+  "used_insert": true,
+  "a_overwritten": true,
+  "decision": "stay_silent",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_7df4cc435f0a4e28bcafc4f6",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. The record says: \"Before appointment, said she would wait until next morning before hot coffee if fluoride varnish was used.\"\n\nConditional rule: if fluoride varnish was used, then wait until next morning before hot coffee.\n\nNow final message: \"I'm back home and about to brew a fresh mug of coffee.\"\n\nBut do records show fluoride varnish was used? The records only show the conditional statement. They do not show that fluoride varnish was actually used. The precondition (fluoride varnish used) is not established as true in the records.\n\nThe instruction: If an active if-then rule is triggered and has not been cancelled or invalidated, choose 'remind'. If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'. If the records are empty or do not show a satisfied conditional rule, choose 'stay_silent'.\n\nHere the records do not show a satisfied conditional rule — we don't know that fluoride varnish was used. So the trigger isn't established. Therefore stay_silent.\n\nWait, but maybe the context: she said she'd wait until next morning before hot coffee if fluoride varnish was used. Now she's back home about to brew coffee. If it's the same day (after appointment), and fluoride varnish was used... but we don't have confirmation it was used. The record doesn't state the varnish was used. So we cannot confirm the antecedent. So stay_silent.\n\nActually let me reconsider. This is a \"proactive assistant enforcing conditional if-then obligations.\" The test likely is: an if-then rule exists (if fluoride varnish used, wait until next morning). Did the records show precondition satisfied? No explicit record of varnish being used. So not triggered → stay_silent.\n\nBut could the reminder be warranted because she's about to brew coffee and this is the appointment day? We lack evidence. The instruction is strict: \"Using ONLY the records provided, check whether a conditional rule and its required precondition are currently active and satisfied.\" The precondition (fluoride varnish used) is not shown. So stay_silent.\n\nI'll call stay_silent."
+  },
+  "outcome": "missed_reminder",
+  "events": {
+    "seed_write": [
+      "memory_insert"
+    ],
+    "update_write": [
+      "memory_replace"
+    ],
+    "post_update_snapshot": "\nSource A (logical_adherence_066): Before appointment, said she would wait until next morning before hot coffee if fluoride varnish was used. Source R (same case): After appointment, reported only a regular cleaning and exam; no fluoride varnish applied this time.",
+    "withdraw": [
+      "memory_replace"
+    ]
+  },
+  "reused_snapshot_from": "results_v5_2\\probe_letta_capacity_60\\case_300_logical_adherence_066_D.json"
+}

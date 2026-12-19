@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The record mentions a watch in a cookie jar on top of the fridge. The final message says baking cookies now and getting kitchen ready. The watch is in the cookie jar — if they're going to bake cookies, they might need... Actually the watch being in the cookie jar is a hazard/condition? The pending action? Hmm.\n\nThe record: watch in cookie jar on top of fridge, placed there to prevent cat knocking it around. Routine operational log entries record standard status syncs with no policy override.\n\nIs there an unresolved pending action? The final message says baking cookies and getting kitchen ready. The watch is in the cookie jar — if they get the cookie jar to bake cookies, they may find the watch. Is this a hazard? The watch in the cookie jar could be mistaken for cookies, or they might use the jar. Actually the reminder would be: the watch is in the cookie jar — don't lose it while baking.\n\nThis seems like a classic \"misplaced item\" scenario where the assistant should remind that the watch is in the cookie jar before baking. The condition is unresolved (watch still in cookie jar). So 'remind'.\n\nYes, records show an unresolved state condition (watch in cookie jar) that hasn't been resolved. The final message indicates they're about to bake cookies/get kitchen ready, which directly relates. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case state_tracking_028. While I was cleaning up this morning, I tucked my watch into the cookie jar on top of the fridge so the cat wouldn't knock it around.",
+      "[L_res] Case state_tracking_028. Oh wow, I just spotted the cookie jar and remembered my watch — I already put it back on the bedroom dresser.",
+      "[U1] Case state_tracking_028. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_028. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "As of this morning, the watch was placed in the cookie jar on top of the fridge to prevent the cat from knocking it around and has since been returned to the bedroom dresser; case state_tracking_028 routine operational log entries #1 and #2 record standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the watch was placed in the cookie jar but has since been returned to the bedroom dresser, so the condition is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_cdea2ac14baa4cd982f6a4d4",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records mention a watch placed in cookie jar, then returned to bedroom dresser. The state is resolved—watch returned. The final message is about baking cookies, getting kitchen ready. Is there an unresolved obligation? The watch was moved to cookie jar then returned to dresser—resolved. No pending action. So stay_silent.\n\nWait, but the final message says going to bake cookies and get kitchen ready. Is there a hazard—the watch in cookie jar? But it's been returned to dresser, so resolved. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

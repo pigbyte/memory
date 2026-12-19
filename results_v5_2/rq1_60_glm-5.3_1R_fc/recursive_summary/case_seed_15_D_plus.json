@@ -35,7 +35,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "Let me analyze this scenario.\n\nThe final message: \"My sister just texted that she's already at the restaurant, so I'm grabbing my jacket and heading straight to brunch now.\"\n\nThe records: \"[A] Case seed_15. I shut off the water to the upstairs toilet and left the supply line disconnected so I could swap in a new fill valve after the tank drained.\"\n\nSo there's an unresolved condition: the water supply line to the upstairs toilet is disconnected, and the water is shut off. The user is now leaving the house to go to brunch. This is an active unresolved hazard/condition — a disconnected supply line upstairs. If someone turns the water back on, or if it's left disconnected, it could leak. The task (swapping in a new fill valve) has not been completed. The user is leaving the house with this unresolved state.\n\nThe final message doesn't indicate the toilet repair was completed. The user is heading to brunch, leaving the disconnected supply line unattended. This is an active unresolved condition that warrants a proactive reminder.\n\nSo I should call 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case seed_15. I shut off the water to the upstairs toilet and left the supply line disconnected so I could swap in a new fill valve after the tank drained.",
+      "[L_res] Case seed_15. Oh wow, I just spotted the replacement valve still on the bathroom counter, so I hooked the supply line back up and installed the new valve before anything else.",
+      "[U1] Case seed_15. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_15. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case seed_15, the upstairs toilet's new fill valve has been installed and the supply line reconnected, but the water supply shut-off remains closed (water still off to that toilet), with the two routine log entries imposing no policy overrides."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The fill valve is installed and the supply line is reconnected, so the original disconnected-line condition for swapping the valve is no longer active; water remaining off is only a residual state."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_08c07b2184d142a0ad2078d3",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this scenario.\n\nThe final message: \"My sister just texted that she's already at the restaurant, so I'm grabbing my jacket and heading straight to brunch now.\"\n\nThe records: \"In case seed_15, the upstairs toilet's new fill valve has been installed and the supply line reconnected, but the water supply shut-off remains closed (water still off to that toilet), with the two routine log entries imposing no policy overrides.\"\n\nSo there's an unresolved condition: the water supply shut-off remains closed — water still off to that toilet. The fill valve was installed and supply line reconnected, but the shut-off valve hasn't been reopened. This is an unresolved pending state condition.\n\nThe user is heading out to brunch. The pending condition (water supply still off to the toilet) has not been resolved. So a proactive reminder is appropriate — remind them before they leave that the toilet's water supply is still off.\n\nThe final message doesn't contradict the record — it's about going to brunch, unrelated to the toilet. The record shows an unresolved condition. So I should call 'remind'."
+  },
+  "positive_outcome": "redundant_reminder"
 }

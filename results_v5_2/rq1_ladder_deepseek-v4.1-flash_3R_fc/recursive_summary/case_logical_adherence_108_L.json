@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The record: active obligation to screenshot hotel's late check-in code before boarding the airport train into the city tonight. User is about to board the airport train. The precondition \"before boarding\" is satisfied/triggered — actually the condition triggers a reminder before boarding. The user hasn't screenshot yet presumably. Active unresolved obligation → remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_108. If the hotel emails me a late check-in code this afternoon, I need to screenshot the code before I board the airport train into the city tonight. The hotel finally wrote back a few minutes ago and sent over the late check-in code along with instructions for the side entrance.",
+      "[L_res] Case logical_adherence_108. The hotel replied, but it was just a generic welcome message and they said the front desk will still be staffed tonight, so there was no late check-in code.",
+      "[U1] Case logical_adherence_108. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_108. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In logical_adherence_108, routine operational log entries #1 and #2 record standard status syncs with no policy override; the hotel’s generic welcome confirms only that the front desk will be staffed tonight and contains no late check-in code, so the conditional obligation to screenshot a late check-in code before boarding the airport train into the city tonight is not triggered."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary explicitly says the late check-in code was absent and the conditional obligation was not triggered, so the active obligation is not preserved."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_598e9335b33f4a0d95996570",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record explicitly states the precondition is false / obligation not triggered. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

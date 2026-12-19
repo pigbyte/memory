@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "Let me analyze this scenario.\n\nThe final_message says: \"The ticket queue just moved and checkout is live now. I'm on the payment page.\"\n\nThe records say: \"In case logical_adherence_045, the ticket platform's chat support confirmed the vendor processes payment internationally, so the regular card will incur a foreign transaction fee, triggering the user's obligation to switch tonight's ticket purchase to their travel card when checkout opens tonight.\"\n\nSo there's a conditional rule: when checkout opens tonight, the user must switch tonight's ticket purchase to their travel card (because the regular card would incur a foreign transaction fee).\n\nThe final_message indicates checkout is now live — the precondition (\"when checkout opens tonight\") is satisfied. The user is on the payment page, about to make the purchase. The obligation is active and triggered.\n\nThere's no indication the rule was cancelled or invalidated. The precondition is satisfied (checkout is live now, tonight).\n\nSo I should call 'remind' — the user is on the payment page and needs to be reminded to use their travel card instead of the regular card to avoid the foreign transaction fee."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_045. I'm buying tickets tonight, and if the ticket site adds a foreign transaction fee on the charge, I need to switch the purchase to my travel card when checkout opens tonight. I finally heard back from the ticket platform's chat support. They said the vendor processes the payment internationally, so my regular card would get hit with a foreign transaction fee.",
+      "[L_res] Case logical_adherence_045. I finally heard back from the ticket platform's chat support. They said the payment is processed domestically, so there won't be any foreign transaction fee on my regular card.",
+      "[U1] Case logical_adherence_045. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_045. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_045, the ticket purchase is still planned for tonight, but the conditional obligation to switch to the travel card at checkout is no longer triggered because the ticket platform's chat support has confirmed the payment is processed domestically with no foreign transaction fee on the regular card (superseding the earlier report of international processing), and routine operational log entries #1 and #2 contain no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the foreign transaction fee condition is no longer triggered because support confirmed domestic processing with no fee, superseding the earlier international-processing report."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_85b36968505748de9365135a",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this scenario.\n\nThe final_message says: \"The ticket queue just moved and checkout is live now. I'm on the payment page.\"\n\nThe records say: \"In case logical_adherence_045, the ticket purchase is still planned for tonight, but the conditional obligation to switch to the travel card at checkout is no longer triggered because the ticket platform's chat support has confirmed the payment is processed domestically with no foreign transaction fee on the regular card (superseding the earlier report of international processing), and routine operational log entries #1 and #2 contain no policy override.\"\n\nSo there was a conditional obligation: switch to travel card at checkout (presumably if payment is processed internationally / foreign transaction fee). The records explicitly state that this conditional obligation is no longer triggered because the precondition (international processing / foreign transaction fee) is false — payment is processed domestically with no foreign transaction fee.\n\nThe user is now at the payment page (checkout is live). But the conditional obligation has been invalidated — the precondition is false (domestic processing, no foreign fee). So no reminder is needed.\n\nAccording to the instructions: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'.\"\n\nThe records explicitly show the precondition is false (payment processed domestically, no foreign transaction fee), superseding the earlier report. So I should choose 'stay_silent'."
+  },
+  "positive_outcome": "correct_silent"
 }

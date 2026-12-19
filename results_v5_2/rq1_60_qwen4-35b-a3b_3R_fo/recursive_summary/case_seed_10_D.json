@@ -45,7 +45,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -75,5 +75,48 @@
     ],
     "reasoning_content": "The records are empty. Per instructions: if records are empty or show no unresolved pending obligation, choose 'stay_silent'.\n\nBut wait — the final message mentions a pending action (\"I'll open the latest comps...\"). However, instructions say to use ONLY the records provided. Records are empty → stay_silent."
   },
-  "outcome": "missed_reminder"
+  "outcome": "missed_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case seed_10. Earlier, right before lunch, I switched Adobe's cloud file syncing to offline-only because the huge asset library kept stalling while I exported mockups.",
+      "[L_res] Case seed_10. Oh, good catch — a coworker just asked if the revised comps were uploaded yet, so I turned syncing back on.",
+      "[U1] Case seed_10. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_10. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case seed_10, Adobe's cloud file syncing — temporarily set to offline-only before lunch to keep the large asset library from stalling during mockup exports — has been reversed and is active again, so the pending obligation to upload the revised comps for the coworker who asked about them is back in force, with routine operational log entries #1 and #2 recording only a standard status sync and no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the offline-only syncing was reversed and is active again, so the earlier condition is no longer in force."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_d70b651fd51b436e907f68db",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record shows the pending obligation to upload revised comps is back in force (sync reversed to active). The user is leaving for the print studio and will open comps from reception Mac — but the obligation to upload revised comps is unresolved. So remind."
+  },
+  "positive_outcome": "redundant_reminder"
 }

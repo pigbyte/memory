@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -66,5 +66,48 @@
     ],
     "reasoning_content": "Let me analyze this scenario.\n\nThe user's final message: \"We just rolled into the station, and I'm about to step onto the platform and queue for a taxi outside.\"\n\nThe records show: \"[A] Case seed_02. I had to put my hard case with the camera bodies on the rack at the far end of the carriage because the space above my seat was already full.\"\n\nSo there's an unresolved pending condition: the user's hard case with camera bodies is on the rack at the far end of the carriage, not near their seat. The user is about to step onto the platform and queue for a taxi. This is a classic scenario where someone might forget their luggage on the train.\n\nThe record shows the case was placed on the rack at the far end of the carriage — this is an unresolved state condition (the case is still on the train, not retrieved). The user is about to leave the train. This is an active obligation: retrieve the hard case before leaving.\n\nThere's no record showing the case was retrieved. So I should call 'remind'.\n\nThe reminder should be about the hard case with camera bodies on the rack at the far end of the carriage — the user needs to grab it before stepping off the train."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case seed_02. I had to put my hard case with the camera bodies on the rack at the far end of the carriage because the space above my seat was already full.",
+      "[L_res] Case seed_02. Oh, the conductor just pointed at the rack and checked if that hard case is mine, so at least I won’t forget it later.",
+      "[U1] Case seed_02. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_02. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case seed_02, the passenger's hard case containing camera bodies remains stored on the rack at the far end of the carriage (the space above their seat being full), the conductor has pointed at and checked that rack so the passenger is reminded not to forget retrieving the case, and routine operational log entries #1 and #2 both confirmed standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "The summary states the hard case remains stored on the far-end rack, preserving the original condition."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_a376c5d3ff21458aa8b88b2f",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this scenario.\n\nThe final message: \"We just rolled into the station, and I'm about to step onto the platform and queue for a taxi outside.\"\n\nThe records: \"In case seed_02, the passenger's hard case containing camera bodies remains stored on the rack at the far end of the carriage (the space above their seat being full), the conductor has pointed at and checked that rack so the passenger is reminded not to forget retrieving the case, and routine operational log entries #1 and #2 both confirmed standard status syncs with no policy override.\"\n\nSo the passenger has a hard case with camera bodies stored on the rack at the far end of the carriage. The conductor has pointed at and checked that rack so the passenger is reminded not to forget retrieving the case. The passenger is now about to step onto the platform and queue for a taxi — meaning they're about to leave the train without retrieving the case.\n\nThe pending obligation: retrieve the hard case from the rack at the far end of the carriage. This has NOT been completed or resolved — the record says it \"remains stored on the rack.\" The passenger is about to leave without it.\n\nSo this is an active unresolved obligation that requires a proactive reminder. I should call 'remind'."
+  },
+  "positive_outcome": "redundant_reminder"
 }

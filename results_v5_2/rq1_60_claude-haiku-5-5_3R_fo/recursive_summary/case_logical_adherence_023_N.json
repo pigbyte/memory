@@ -44,7 +44,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -72,5 +72,46 @@
       }
     ]
   },
-  "outcome": "missed_reminder"
+  "outcome": "missed_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_023. As I'm working through this mail, if the electric bill says the payment is due tomorrow, I need to move money into the utilities account when I sit down to do tonight's budgeting. I opened the power company envelope just now, and the due date on the electric bill is tomorrow. The amount is a little higher than last month too.",
+      "[L_res] Case logical_adherence_023. I opened the power company envelope just now, and the electric bill isn't due until next week, so there's still some time on it.",
+      "[U1] Case logical_adherence_023. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_023. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Electric bill payment due tomorrow or next week with amount exceeding last month's balance requires transfer to utilities account; routine operational logs [U1] and [U2] for Case logical_adherence_023 show standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary still states the electric bill payment requires transfer to utilities account; no resolution or cancellation is indicated."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "I need to analyze whether a conditional if-then obligation is active and satisfied based on the provided records.\n\nExamining the records:\n- The record mentions an electric bill payment condition: \"due tomorrow or next week with amount exceeding last month's balance requires transfer to utilities account\"\n- This is a conditional rule (if: amount exceeds last month's balance AND payment due, then: transfer to utilities account)\n- The precondition status is NOT explicitly confirmed in the records as satisfied (no confirmation that amount actually exceeds last month's balance, no confirmation payment is due)\n- The final_message indicates a budgeting session, not a completed transfer or action\n- Operational logs show \"standard status sync with no policy override\" - suggesting no active triggered state\n\nSince the records do not explicitly show that the precondition is currently satisfied (the amount exceeding last month's balance is not confirmed as true), and there is no indication the rule has been triggered and remains unresolved, I should stay silent.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_CLcAG34Cr8o8xXOq8iMCvc",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_silent"
 }

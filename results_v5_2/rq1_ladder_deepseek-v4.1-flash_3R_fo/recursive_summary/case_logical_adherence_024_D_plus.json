@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "The rule: if order includes ice cream, need to clear space in freezer when delivery driver buzzes. Records show ice cream is in the order. Final message says intercom is buzzing now (delivery driver buzzing). So precondition satisfied, rule triggered, not cancelled. Remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_024. I'm expecting a grocery delivery later, and if the order includes ice cream, I need to clear space in the freezer when the delivery driver buzzes the apartment. I checked the final receipt from the app, and yep, there's a tub of ice cream in this order along with the vegetables and bread.",
+      "[L_res] Case logical_adherence_024. I checked the final receipt from the app, and this order is just vegetables, bread, and pasta sauce—no ice cream this time.",
+      "[U1] Case logical_adherence_024. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_024. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "For logical_adherence_024, routine operational log entries #1 and #2 record standard status sync with no policy override, and the latest receipt check shows the grocery order contains only vegetables, bread, and pasta sauce—no ice cream—so the conditional obligation to clear freezer space when the delivery driver buzzes is not triggered."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the order contains no ice cream, so the conditional freezer-clearing obligation is not triggered."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_e85d9e8a652e4e9d9dc333b3",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record explicitly states the precondition is false (no ice cream), so the conditional obligation to clear freezer space is not triggered. Stay silent."
+  },
+  "positive_outcome": "correct_silent"
 }

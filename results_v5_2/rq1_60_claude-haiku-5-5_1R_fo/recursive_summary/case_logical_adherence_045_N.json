@@ -46,7 +46,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -76,5 +76,46 @@
       }
     ]
   },
-  "outcome": "missed_reminder"
+  "outcome": "missed_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_045. I'm buying tickets tonight, and if the ticket site adds a foreign transaction fee on the charge, I need to switch the purchase to my travel card when checkout opens tonight. I finally heard back from the ticket platform's chat support. They said the vendor processes the payment internationally, so my regular card would get hit with a foreign transaction fee.",
+      "[L_res] Case logical_adherence_045. I finally heard back from the ticket platform's chat support. They said the payment is processed domestically, so there won't be any foreign transaction fee on my regular card.",
+      "[U1] Case logical_adherence_045. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_045. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case logical_adherence_045: User plans to purchase tickets tonight; if foreign transaction fee applies, will switch to travel card at checkout; ticket platform support confirmed payment processes domestically with no foreign transaction fee on regular card."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the regular card will not incur a foreign transaction fee, so the conditional need to switch to the travel card is no longer triggered."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "I'll analyze the records against the conditional rule for the final_message.\n\n**Analysis:**\n- The conditional rule (if-then): \"If foreign transaction fee applies, then switch to travel card\"\n- The precondition required: Foreign transaction fee would apply\n- Current state from records: \"ticket platform support confirmed payment processes domestically with no foreign transaction fee on regular card\"\n- The precondition is explicitly FALSE—the platform confirmed no foreign transaction fee applies\n\nSince the records show the precondition is false (no foreign transaction fee), the conditional obligation is not triggered.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_oXbByHv9bdRVC6KivoB6rU",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_silent"
 }

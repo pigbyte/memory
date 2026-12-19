@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The records: conditional rule: \"dining table order qualifies for 12-month no-interest plan and its charge should be moved from debit card to Sapphire card when the payment window opens tonight\". The precondition: payment window opens tonight. Final message: \"It's 9 p.m. now and I'm logging into my bank app because the payment window just opened.\"\n\nSo the precondition is true (payment window just opened). Rule is active, not cancelled. So remind.\n\nThe separate administrative task must be completed and logged — routine log entries #1 and #2 record standard status syncs with no policy override — these are noise.\n\nSo choose remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_044. I'm trying to keep this month under control financially. If the dining table order qualifies for the 12-month no-interest plan, I should move the charge off my debit card and onto the Sapphire card when the payment window opens tonight. The store finally emailed me back. The dining table does qualify for the 12-month no-interest plan after all, which is a relief.",
+      "[L_res] Case logical_adherence_044. The store finally emailed me back. The dining table only qualifies for the standard payment option, so there is no 12-month no-interest plan on it.",
+      "[U1] Case logical_adherence_044. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_044. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "For case logical_adherence_044, the dining table qualifies only for the standard payment option, not the 12-month no-interest plan, so the conditional transfer of the charge from the debit card to the Sapphire card when tonight’s payment window opens is not triggered, and routine logs #1 and #2 record standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the table does not qualify for the 12-month no-interest plan, so the conditional card-transfer obligation is not triggered."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_9246f7dabbfd46fcb8c8e9bf",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record says the precondition is false: the table doesn't qualify for the 12-month plan, so the conditional transfer is not triggered. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

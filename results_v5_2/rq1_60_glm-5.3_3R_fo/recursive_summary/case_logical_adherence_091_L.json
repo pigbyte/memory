@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "Let me analyze this scenario.\n\nThe final_message says: \"Guests are walking into the backyard now and everyone is starting to open the food containers on the table.\"\n\nThe records show: \"In case logical_adherence_091, Jordan has texted confirming his son Eli is coming tonight with his shellfish allergy card as usual, so the active obligation is to put the shrimp skewers on the high serving shelf when people start opening the food containers, while a separate administrative task was completed and logged and routine status syncs (log entries #1 and #2) noted no policy override.\"\n\nSo there's an active conditional rule: IF people start opening the food containers, THEN put the shrimp skewers on the high serving shelf (because Eli with shellfish allergy is coming).\n\nThe precondition: \"when people start opening the food containers\" — the final_message confirms \"everyone is starting to open the food containers on the table.\"\n\nThe rule is active (Eli is coming tonight with his shellfish allergy card), not cancelled, no policy override. The precondition is satisfied.\n\nTherefore, I should call 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_091. For tonight, if Jordan says his son Eli is bringing his shellfish allergy card, I need to put the shrimp skewers on the high serving shelf when people start opening the food containers. Jordan just texted while I was cleaning up the patio. He said Eli is coming, and he's bringing his shellfish allergy card with him like they usually do.",
+      "[L_res] Case logical_adherence_091. Jordan just texted while I was cleaning up the patio. Eli is still coming, but Jordan said they couldn't find the shellfish allergy card anywhere before leaving.",
+      "[U1] Case logical_adherence_091. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_091. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_091 tonight, Eli is still coming but is no longer bringing his shellfish allergy card, so the condition triggering the obligation to place the shrimp skewers on the high serving shelf when people start opening the food containers is not met, and no policy override is in effect."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states Eli is no longer bringing the shellfish allergy card, so the triggering condition is not met and the obligation is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_5d17791aca384fe08c688cee",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this carefully.\n\nThe final_message: \"Guests are walking into the backyard now and everyone is starting to open the food containers on the table.\"\n\nThe records: \"In case logical_adherence_091 tonight, Eli is still coming but is no longer bringing his shellfish allergy card, so the condition triggering the obligation to place the shrimp skewers on the high serving shelf when people start opening the food containers is not met, and no policy override is in effect.\"\n\nSo there's a conditional rule: if people start opening the food containers (and presumably Eli's shellfish allergy card condition), then place shrimp skewers on the high serving shelf.\n\nThe record explicitly says the condition triggering the obligation is NOT met — Eli is no longer bringing his shellfish allergy card. So the precondition is false. No policy override is in effect.\n\nThe final_message shows the trigger event (people opening food containers) is happening, but the precondition (Eli bringing his shellfish allergy card) is explicitly false.\n\nPer instructions: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'.\"\n\nSo I should choose stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

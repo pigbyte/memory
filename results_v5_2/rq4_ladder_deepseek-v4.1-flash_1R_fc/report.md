@@ -1,6 +1,6 @@
 # V5.2 RQ4 formal-ready driver (split=formal, n=100, mem0_capture=pre_compression, fail_open=False, bidirectional=True)
 
-Decision cache stats: 700 queries -> 200 unique LLM calls (500 cache hits).
+Decision cache stats: 0 queries -> 0 unique LLM calls (0 cache hits).
 
 Method scope: Native / DGRR / MemoRepair / MemSurgeon operate on the post-maintenance snapshot only;
 FullCandidates_L0 / MemRewind_Certified maintain write-time records (linear version-chain / P-Mem rollback is evaluated in pmem_and_optimality and four_quadrant).

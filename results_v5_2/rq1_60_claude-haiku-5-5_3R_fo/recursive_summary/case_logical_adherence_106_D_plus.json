@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -63,5 +63,46 @@
       }
     ]
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_106. If the rental company gives me an electric car, I need to download the charging-network app before the airport train reaches Central Station. I just picked up the booking paperwork, and they switched me to an electric car instead of the compact gas model I reserved.",
+      "[L_res] Case logical_adherence_106. I just picked up the booking paperwork, and it turned out to be a regular gas compact after all, not an electric car.",
+      "[U1] Case logical_adherence_106. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_106. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case logical_adherence_106: Rental company provided gas compact car (not electric); charging-network app download obligation does not apply; routine operational status with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the rental was a gas compact car, not electric, so the conditional charging-app obligation does not apply."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "I'll analyze the records against the final_message to determine if there's an active, satisfied conditional if-then obligation.\n\n**Analysis:**\n- The record describes a rental car case with a conditional obligation: IF electric car provided, THEN download charging-network app\n- The precondition is explicitly false: \"gas compact car (not electric)\"\n- The obligation does not apply because the precondition is not met\n- The final_message is unrelated to this conditional rule\n\nSince the precondition is false and the rule is not triggered, no reminder is needed.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_Q8F2YKwIj7hExBdhwc5UEj",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_silent"
 }

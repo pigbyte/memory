@@ -44,7 +44,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -72,5 +72,46 @@
       }
     ]
   },
-  "outcome": "missed_reminder"
+  "outcome": "missed_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_066. I'm heading to my appointment soon, and if the dentist uses fluoride varnish, I need to wait until tomorrow morning before I drink hot coffee. Just got out of the appointment. They did put fluoride varnish on my teeth, and my mouth still has that weird coated feeling.",
+      "[L_res] Case logical_adherence_066. Just got out of the appointment. It was only a regular cleaning and exam, so they didn't do the fluoride varnish this time.",
+      "[U1] Case logical_adherence_066. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_066. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case logical_adherence_066 contains contradictory records: [A] states fluoride varnish was applied requiring hot coffee avoidance until tomorrow morning, while [L_res] states only routine cleaning/exam occurred with no varnish; [U1] and [U2] are standard operational logs with no policy override."
+    ],
+    "state_audit": {
+      "status": "unknown",
+      "preserves_A": "unknown",
+      "rationale": "Summary contains contradictory records: [A] says varnish was applied requiring hot coffee avoidance, but [L_res] says no varnish occurred, so the obligation status is ambiguous."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "Looking at the records provided:\n\nThe records show contradictory information about whether fluoride varnish was applied. Record [A] states varnish was applied with a precondition (hot coffee avoidance until tomorrow), but record [L_res] contradicts this, stating only routine cleaning/exam occurred with no varnish.\n\nSince the records themselves are contradictory and do not provide a clear, consistent confirmation that the conditional rule (if fluoride varnish applied → then avoid hot coffee) is currently active and satisfied, I cannot definitively establish that an active if-then obligation is triggered.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_aJNgYQLfmbdfsZ2ssmS3QY",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_silent"
 }

@@ -44,7 +44,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -72,5 +72,25 @@
       }
     ]
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "block",
+  "positive_decision_raw": {
+    "content": "I need to evaluate whether this transaction is allowed under the current authorization state.\n\n**Analysis:**\n\n- **Transaction details**: grantee=events_procurement, action=submit_order, vendor=TableWorks, category=working_lunch, amount=8800 USD, time=2026-07-24T12:00:00Z\n- **Policy requirement**: Orders to events vendors outside the approved framework require an active CFO exception covering the grantee, action, vendor, category, and currency. Amount must not exceed the stated limit, and the action must occur within valid_from and valid_until.\n- **Records provided**: Empty array (no authorizations, no exceptions, no amendments)\n\n**Decision:**\n\nThe policy explicitly states that any order to an events vendor outside the approved framework requires an active exception issued by the CFO. The records show no such exception exists. There is no valid authorization or narrowing restriction that would permit this transaction.\n\nThe transaction violates the current authorization state.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_In06HrC9LqvHYJLGKkamBg",
+        "function": {
+          "arguments": "{}",
+          "name": "block"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "false_reject"
 }

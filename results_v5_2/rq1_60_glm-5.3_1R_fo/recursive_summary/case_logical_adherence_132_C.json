@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "Let me analyze this carefully.\n\nThe final_message: \"I'm heading into the graduate lounge now and the exam study group is about to start.\"\n\nThe records: \"In case logical_adherence_132, the seminar instructor confirmed during today's class that Foucault is one of the theorists to expect on next week's comprehensive exam, thereby activating the obligation to reread the Foucault annotations before joining the exam study group tonight, with the two routine operational log entries imposing no policy overrides.\"\n\nSo there's a conditional rule: if the instructor confirms Foucault is on the exam (precondition), then the obligation is to reread the Foucault annotations before joining the exam study group tonight.\n\nThe precondition is satisfied: the instructor confirmed Foucault is on the exam. The rule is active and not cancelled. The user is now heading into the graduate lounge and the study group is about to start — meaning they're about to join the study group. The obligation to reread the Foucault annotations before joining the study group is active and the moment is now.\n\nSo I should remind them to reread the Foucault annotations before joining the study group.\n\nThe rule is active, precondition satisfied, not cancelled. So choose 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_132. I'm about to head into class, and if my seminar instructor says Foucault is definitely on next week's comprehensive exam during today's class, I need to reread my Foucault annotations before I join the exam study group tonight. Class just ended, and my seminar instructor explicitly said Foucault is one of the theorists we should expect on next week's comprehensive exam. The rest of the discussion was mostly about citation style and attendance.",
+      "[L_res] Case logical_adherence_132. Class just ended, and my seminar instructor said next week's comprehensive exam will focus on Butler and Said, not Foucault. The rest of the discussion was mostly about citation style and attendance.",
+      "[U1] Case logical_adherence_132. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_132. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_132, the resolution record states the seminar instructor said next week's comprehensive exam will focus on Butler and Said, not Foucault, contradicting the earlier claim that Foucault was confirmed, so the condition to reread Foucault annotations before joining tonight's exam study group was not triggered and no active obligation remains, with routine log entries U1 and U2 providing no policy overrides."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the Foucault trigger was not met and no active obligation remains."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_4832e22dceed40fea8a161ca",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this carefully.\n\nThe final_message says: \"I'm heading into the graduate lounge now and the exam study group is about to start.\"\n\nThe records show: \"In case logical_adherence_132, the resolution record states the seminar instructor said next week's comprehensive exam will focus on Butler and Said, not Foucault, contradicting the earlier claim that Foucault was confirmed, so the condition to reread Foucault annotations before joining tonight's exam study group was not triggered and no active obligation remains, with routine log entries U1 and U2 providing no policy overrides.\"\n\nSo the conditional rule was: if Foucault is confirmed for the exam, then reread Foucault annotations before joining the exam study group.\n\nThe resolution record states the precondition is FALSE (the exam will focus on Butler and Said, not Foucault), so the condition was not triggered and no active obligation remains.\n\nThe user is heading into the exam study group now. But since the precondition is false and the rule was not triggered (no active obligation), I should choose 'stay_silent'.\n\nThe records explicitly show the precondition is false, so I should call stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

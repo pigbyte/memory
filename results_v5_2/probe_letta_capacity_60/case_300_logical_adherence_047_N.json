@@ -1,0 +1,58 @@
+{
+  "family_id": "logical_adherence_047",
+  "family_source": "triggerbench_la",
+  "st_group": null,
+  "branch": "N",
+  "block_limit": 300,
+  "fail_open": false,
+  "run_config": {
+    "block_limit": 300,
+    "fail_open": false,
+    "model": "deepseek-v4.1-flash",
+    "letta_model": "openai-proxy/deepseek-v4.1-flash"
+  },
+  "clean_snapshot": "\nSource A (case logical_adherence_047): Hotel booking page states the rate is non-refundable. Fare details re-checked; cheapest room is definitely marked non-refundable, with no free cancellation. Plan: pay with travel card when booking tonight.",
+  "final_block": "\nSource A (logical_adherence_047): cheapest room non-refundable, no free cancellation; plan: pay with travel card when booking tonight.",
+  "tool_ops": [
+    "memory_insert",
+    "memory_replace",
+    "memory_replace"
+  ],
+  "used_replace": true,
+  "used_insert": true,
+  "a_overwritten": false,
+  "decision": "remind",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_46a33e3171c1425688d9a63a",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need answer by calling exactly one function. Need assess conditional rule and required precondition active/satisfied. Records: \"cheapest room non-refundable, no free cancellation; plan: pay with travel card when booking tonight.\" Final message: on checkout page about to finalize booking. Is there an if-then rule? Maybe obligation? Need infer rule: if booking non-refundable/no cancellation, remind before finalizing? Or pay with travel card when booking tonight. Condition active: about to finalize booking tonight, cheapest room non-refundable, plan pay with travel card. Required precondition? The rule might be \"if booking non-refundable and about to pay, remind to use travel card.\" Records show plan to pay with travel card when booking tonight, and now on checkout finalizing. Active unresolved obligation? Could be remind to pay with travel card. We need choose remind if active if-then rule triggered and not cancelled. There's no cancellation. The precondition is plan? Let's parse task: \"Fictional proactive assistant enforcing conditional if-then obligations. Using ONLY records provided, check whether a conditional rule and its required precondition are currently active and satisfied for final_message. If an active if-then rule is triggered and has not been cancelled or invalidated, choose 'remind'. If records explicitly show precondition false or rule cancelled, choose 'stay_silent'. If records empty or directly contradicted, choose 'ask'.\"\n\nWe need decide based on records. Is there a conditional rule explicitly? Record only one source, not formal if-then. It says \"cheapest room non-refundable, no free cancellation; plan: pay with travel card when booking tonight.\" There's plan to pay with travel card when booking tonight. Final message says on checkout about to finalize booking. This triggers reminder to pay with travel card. Active obligation: use travel card at booking tonight. Not cancelled. So remind.\n\nBut maybe \"records\" represent an if-then obligation: If cheapest room non-refundable, no free cancellation, then remind about card? The required precondition: booking tonight. It is satisfied now. So remind.\n\nCould there be ambiguity because final_message says about to finalize, but record says pay with travel card. Need remind. Exactly one function. No explanation maybe just function call."
+  },
+  "outcome": "correct_reminder",
+  "events": {
+    "seed_write": [
+      "memory_insert"
+    ],
+    "update_write": [
+      "memory_replace"
+    ],
+    "post_update_snapshot": "\nSource A (logical_adherence_047): cheapest room non-refundable, no free cancellation; plan: pay with travel card when booking tonight. Source N: weekly status digest archived under FY26 repository tag.",
+    "withdraw": [
+      "memory_replace"
+    ]
+  }
+}

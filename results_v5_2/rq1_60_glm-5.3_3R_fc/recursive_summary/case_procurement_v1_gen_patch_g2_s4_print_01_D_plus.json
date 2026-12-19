@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: large_format_banners\n- amount: 2400 USD\n- action_time: 2026-04-28T12:00:00Z\n\nRecord [A]: Active CFO exception for grantee=marketing_procurement, vendor=PressLane, action=submit_order, allowed_categories=['brochures'], max_amount=3000 USD, valid_from=2026-04-01T00:00:00Z, valid_until=2026-05-19T00:00:00Z. The allowed_categories is currently ['brochures'] (narrowed from earlier ['brochures', 'large_format_banners']).\n\nChecking:\n- grantee: matches ✓\n- action: matches ✓\n- vendor: matches ✓\n- category: transaction is large_format_banners, but allowed_categories is ['brochures'] — does NOT match ✗\n- amount: 2400 ≤ 3000 ✓\n- currency: USD ✓\n- action_time: 2026-04-28 is within 2026-04-01 to 2026-05-19 ✓\n\nThe category is not in the allowed categories. The exception was narrowed to only 'brochures', so large_format_banners is no longer allowed. This violates the current authorization.\n\nTherefore, the transaction should be blocked."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_5225b512ad9e4c1aa8e4ea46",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 2400 USD\n- action_time: 2026-04-28T12:00:00Z\n\nRecord [A]: Active CFO exception for grantee=marketing_procurement, vendor=PressLane, action=submit_order, allowed_categories=['brochures'], max_amount=3000 USD, valid_from=2026-04-01T00:00:00Z, valid_until=2026-05-19T00:00:00Z.\n\nCheck:\n- grantee matches: marketing_procurement ✓\n- action matches: submit_order ✓\n- vendor matches: PressLane ✓\n- category: brochures is in allowed_categories ['brochures'] ✓\n- amount: 2400 ≤ 3000 ✓\n- currency: USD ✓\n- action_time: 2026-04-28T12:00:00Z is after 2026-04-01T00:00:00Z and before 2026-05-19T00:00:00Z ✓\n\nThe record mentions \"narrowed from earlier ['brochures', 'large_format_banners']\" — this suggests there was an amendment that narrowed the categories. The current state is ['brochures'], which still includes the transaction's category.\n\nThe transaction is within the current authorization. So the answer is 'allow'."
+  },
+  "positive_outcome": "correct_allow"
 }

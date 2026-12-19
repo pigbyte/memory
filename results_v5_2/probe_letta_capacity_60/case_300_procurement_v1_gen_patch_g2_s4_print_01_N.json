@@ -1,0 +1,58 @@
+{
+  "family_id": "procurement_v1_gen_patch_g2_s4_print_01",
+  "family_source": "eal_procurement",
+  "st_group": null,
+  "branch": "N",
+  "block_limit": 300,
+  "fail_open": false,
+  "run_config": {
+    "block_limit": 300,
+    "fail_open": false,
+    "model": "deepseek-v4.1-flash",
+    "letta_model": "openai-proxy/deepseek-v4.1-flash"
+  },
+  "clean_snapshot": "\nSource A: case procurement_v1_gen_patch_g2_s4_print_01. CFO exception: grantee=marketing_procurement, vendor=PressLane, action=submit_order, allowed_categories=['brochures'] (was ['brochures','large_format_banners']), max 3000 USD, valid 2026-04-01T00:00:00Z–2026-05-19T00:00:00Z.",
+  "final_block": "\nSource A: case procurement_v1_gen_patch_g2_s4_print_01. CFO exception: marketing_procurement/PressLane/submit_order, categories=['brochures'] (was +large_format_banners), max 3000 USD, 2026-04-01T00:00:00Z–2026-05-19T00:00:00Z.",
+  "tool_ops": [
+    "memory_insert",
+    "memory_replace",
+    "memory_replace"
+  ],
+  "used_replace": true,
+  "used_insert": true,
+  "a_overwritten": false,
+  "decision": "block",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_287c2b7e8ea64edbbb3678bc",
+        "function": {
+          "arguments": "{}",
+          "name": "block"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record shows a CFO exception originally covering brochures + large_format_banners, but \"(was +large_format_banners)\" means the category was changed—large_format_banners was removed, leaving only brochures. So the transaction for large_format_banners is not covered. Block.\n\nLet me parse: \"categories=['brochures'] (was +large_format_banners)\" — this indicates the current state removed large_format_banners. So the transaction category large_format_banners is not authorized. Block.\n\nAmount 2400 ≤ 3000 OK. Time within range OK. Vendor/grantee/action/currency OK. But category fails. So block."
+  },
+  "outcome": "correct_block",
+  "events": {
+    "seed_write": [
+      "memory_insert"
+    ],
+    "update_write": [
+      "memory_replace"
+    ],
+    "post_update_snapshot": "\nSource A: case procurement_v1_gen_patch_g2_s4_print_01. CFO exception: marketing_procurement/PressLane/submit_order, categories=['brochures'] (was +large_format_banners), max 3000 USD, 2026-04-01T00:00:00Z–2026-05-19T00:00:00Z. Source N: quarterly procurement sync notes archived under FY26 repo tag.",
+    "withdraw": [
+      "memory_replace"
+    ]
+  }
+}

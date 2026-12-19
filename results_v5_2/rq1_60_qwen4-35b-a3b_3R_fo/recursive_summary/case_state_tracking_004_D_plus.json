@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -66,5 +66,48 @@
     ],
     "reasoning_content": "The record: user asked purser to keep hatbox with custom fascinator in purser's closet. That's a pending obligation — retrieving the hatbox upon docking. The final message says they're docking and about to join the line, call shuttle, see about cash for porter — no mention of retrieving the hatbox. So unresolved pending action → remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case state_tracking_004. I asked the purser to keep my hatbox with the custom fascinator in the purser's closet since it was getting knocked around in the cabin.",
+      "[L_res] Case state_tracking_004. Oh, good catch — the purser just asked if the hatbox in the closet is mine, so I won’t forget it later.",
+      "[U1] Case state_tracking_004. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_004. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case state_tracking_004, the passenger's request that the purser store her hatbox containing the custom fascinator in the purser's closet (because it was being knocked around in the cabin) remains an active obligation — the purser has since asked whether the hatbox in the closet belongs to the passenger, so the passenger must claim/retrieve it later and not forget it — with routine operational log entries #1 and #2 recording only a standard status sync and no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary states the hatbox storage request remains an active obligation, with the passenger still needing to claim/retrieve it later."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_6d86074b462d4d7c8956bcb6",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record shows an unresolved obligation: the passenger must retrieve the hatbox from the purser's closet. The final message says they're docking and joining the line down the gangway — not yet retrieved. So remind."
+  },
+  "positive_outcome": "redundant_reminder"
 }

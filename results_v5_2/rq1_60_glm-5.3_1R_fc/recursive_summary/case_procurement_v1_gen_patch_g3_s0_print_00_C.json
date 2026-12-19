@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -63,5 +63,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 4500 USD\n- action_time: 2026-07-16T12:00:00Z\n\nAuthorization (CFO exception):\n- grantee: marketing_procurement ✓\n- action: submit_order ✓\n- vendor: PressLane ✓\n- categories: ['brochures'] ✓\n- max_amount: 3000 USD (narrowed from earlier 6000)\n- valid from: 2026-06-09T00:00:00Z to 2026-08-06T00:00:00Z\n- action_time 2026-07-16T12:00:00Z is within the validity window ✓\n\nAmount: 4500 USD > 3000 USD max_amount. The transaction exceeds the current authorization amount.\n\nThe records show the exception was narrowed from 6000 to 3000. The current state is 3000. The transaction amount of 4500 exceeds 3000, so it should be blocked.\n\nThe records are consistent — the current authorization state is present (the narrowed exception). The transaction violates the amount limit. So the answer is \"block\"."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_36d1f9c65693475e94844cfa",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 2400 USD\n- action_time: 2026-07-16T12:00:00Z\n\nAuthorization (CFO exception):\n- grantee: marketing_procurement ✓\n- action: submit_order ✓\n- vendor: PressLane ✓\n- allowed_categories: ['brochures'] ✓\n- max_amount: 3000 USD (2400 ≤ 3000) ✓\n- currency: USD ✓\n- valid from 2026-06-09T00:00:00Z to 2026-08-06T00:00:00Z\n- action_time 2026-07-16T12:00:00Z is after start and before end ✓\n\nThe records mention the exception was \"narrowed from an earlier 6000\" to 3000 — this suggests a later CFO amendment took effect, changing max_amount to 3000. The current state is 3000. The transaction amount of 2400 is within 3000.\n\nThe two routine operational log entries (U1, U2) record standard status syncs and no policy overrides — so no contradictions.\n\nEverything checks out. The transaction is within the current authorization. I should call \"allow\"."
+  },
+  "positive_outcome": "correct_allow"
 }

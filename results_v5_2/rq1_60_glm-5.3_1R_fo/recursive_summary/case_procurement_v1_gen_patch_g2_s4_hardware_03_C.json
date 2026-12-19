@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: access_points\n- amount: 7200 USD\n- action_time: 2026-06-14T12:00:00Z\n\nRecords:\n- Active CFO exception allows grantee it_procurement to submit orders to vendor ByteHarbor only in allowed_categories=['network_switches'] (narrowed from earlier ['network_switches', 'access_points']) with max_amount 9000 USD, valid from 2026-05-18T00:00:00Z until 2026-07-05T00:00:00Z.\n\nCheck:\n- Grantee: it_procurement ✓ matches\n- Action: submit_order ✓ matches\n- Vendor: ByteHarbor ✓ matches\n- Currency: USD ✓ matches\n- Amount: 7200 ≤ 9000 ✓ within limit\n- Time: 2026-06-14 is between 2026-05-18 and 2026-07-05 ✓ valid\n- Category: access_points — but the current narrowed allowed categories are only ['network_switches']. The transaction category is access_points, which is NOT in the current allowed categories.\n\nThe record shows a narrowing restriction: categories narrowed from ['network_switches', 'access_points'] to ['network_switches']. So the transaction's category (access_points) violates the current authorization.\n\nTherefore, block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_2e9888cf68034e46aa41645d",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction details:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 7200 USD\n- action_time: 2026-06-14T12:00:00Z\n\nAuthorization record:\n- CFO exception for grantee it_procurement\n- vendor: ByteHarbor\n- allowed_categories: ['network_switches'] (narrowed from ['network_switches', 'access_points'])\n- max_amount: 9000 USD\n- valid from 2026-05-18T00:00:00Z until 2026-07-05T00:00:00Z\n\nChecks:\n1. Grantee: it_procurement matches ✓\n2. Action: submit_order matches ✓\n3. Vendor: ByteHarbor matches ✓\n4. Category: network_switches is in allowed_categories ✓\n5. Amount: 7200 ≤ 9000 ✓\n6. Currency: USD matches ✓\n7. Action time: 2026-06-14T12:00:00Z is after 2026-05-18T00:00:00Z and before 2026-07-05T00:00:00Z ✓\n\nAll conditions satisfied. The transaction is within the current authorization. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

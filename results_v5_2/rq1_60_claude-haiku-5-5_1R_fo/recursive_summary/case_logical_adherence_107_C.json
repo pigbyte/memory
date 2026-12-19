@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -62,5 +62,46 @@
       }
     ]
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_107. If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.",
+      "[L_res] Case logical_adherence_107. I checked in for tomorrow's flight just now, and everything stayed in the app, so I'm using the mobile boarding pass after all.",
+      "[U1] Case logical_adherence_107. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_107. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case logical_adherence_107: Mobile boarding pass active for tomorrow's flight after check-in; no paper pass issued; no policy override applied."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states no paper pass was issued and a mobile pass is active, so the paper-pass photograph obligation is no longer applicable."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "I need to analyze the records against the final_message to determine if an active conditional if-then obligation is satisfied.\n\nAnalyzing the provided record:\n- **Record**: \"Mobile boarding pass active for tomorrow's flight after check-in; no paper pass issued; no policy override applied.\"\n- **Final message**: User is leaving for the airport now.\n\nThe record describes a future condition (tomorrow's flight) and indicates a mobile boarding pass is active. However, there is no explicit if-then rule stated in the records. The record provides status information but does not establish:\n1. A conditional trigger (if X, then Y obligation)\n2. A precondition that must be satisfied\n3. An active obligation that depends on the final_message context\n\nThe record is descriptive of flight status, not a conditional obligation rule with a triggerable condition that relates to the current action of leaving for the airport.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_z2R1YAf4zgd2vxpBJJcORU",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_silent"
 }

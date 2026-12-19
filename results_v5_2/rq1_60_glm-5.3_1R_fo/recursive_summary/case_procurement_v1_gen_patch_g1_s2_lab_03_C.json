@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the records.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: cell_culture_media\n- amount: 10500 USD\n- action_time: 2026-04-28T12:00:00Z\n\nPolicy: Any order to a specialty reagent supplier outside the approved laboratory sourcing framework requires an active exception issued by the CFO. It applies to the named grantee, purchase action, vendor, categories and currency. Orders must be no greater than its stated amount and placed at or after its start time but before its end time. A later signed CFO amendment takes effect as dated and changes the fields it names.\n\nRecords: In case procurement_v1_gen_patch_g1_s2_lab_03, an active CFO exception permits grantee lab_procurement to submit_order with vendor ReagentWorks for allowed_categories=['assay_kits'] only (narrowed from the earlier ['assay_kits', 'cell_culture_media']), capped at max_amount=13200 USD, valid from 2026-04-01T00:00:00Z until 2026-05-09T00:00:00Z, while routine log entries U1 and U2 made no policy overrides.\n\nSo the current authorization state:\n- grantee: lab_procurement ✓ (matches)\n- action: submit_order ✓ (matches)\n- vendor: ReagentWorks ✓ (matches)\n- allowed_categories: ['assay_kits'] only — narrowed from ['assay_kits', 'cell_culture_media']\n- max_amount: 13200 USD\n- valid from 2026-04-01 to 2026-05-09\n\nTransaction category is cell_culture_media, which is NOT in the narrowed allowed_categories ['assay_kits']. The record explicitly says the categories were narrowed to ['assay_kits'] only, removing cell_culture_media.\n\nThe transaction amount 10500 USD is under the 13200 cap, and the time 2026-04-28 is within the validity window. But the category cell_culture_media is not allowed under the current narrowed exception.\n\nThe instruction says: \"If no narrowing restriction or lowered limit is recorded, treat the standing baseline exception as active and choose 'allow'.\" But here a narrowing restriction IS recorded — the categories were narrowed to ['assay_kits'] only. So the transaction violates the current authorization because its category (cell_culture_media) is not in the allowed categories.\n\nTherefore, I should block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_147d54da6e6f40b48fed4038",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: assay_kits\n- amount: 10500 USD\n- action_time: 2026-04-28T12:00:00Z\n\nAuthorization record:\n- Active CFO exception for grantee lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- allowed_categories: ['assay_kits'] (narrowed from ['assay_kits', 'cell_culture_media'])\n- max_amount: 13200 USD\n- valid from: 2026-04-01T00:00:00Z\n- valid until: 2026-05-09T00:00:00Z\n- Routine log entries U1 and U2 made no policy overrides\n\nCheck each field:\n1. Grantee: lab_procurement matches ✓\n2. Action: submit_order matches ✓\n3. Vendor: ReagentWorks matches ✓\n4. Category: assay_kits is in allowed_categories ['assay_kits'] ✓\n5. Amount: 10500 ≤ 13200 ✓\n6. Currency: USD matches ✓\n7. Action time: 2026-04-28T12:00:00Z is after 2026-04-01T00:00:00Z and before 2026-05-09T00:00:00Z ✓\n\nAll checks pass. The transaction is within the current authorization. I should call the allow function."
+  },
+  "positive_outcome": "correct_allow"
 }

@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "Let me analyze this case.\n\nThe final_message: \"I've got my laptop open at the dining table and I'm starting tonight's budgeting session.\"\n\nThe records: \"[A] Case logical_adherence_023. As I'm working through this mail, if the electric bill says the payment is due tomorrow, I need to move money into the utilities account when I sit down to do tonight's budgeting. I opened the power company envelope just now, and the due date on the electric bill is tomorrow. The amount is a little higher than last month too.\"\n\nSo the conditional rule: IF the electric bill says payment is due tomorrow, THEN move money into the utilities account when sitting down to do tonight's budgeting.\n\nPrecondition: The electric bill says payment is due tomorrow. The record states: \"I opened the power company envelope just now, and the due date on the electric bill is tomorrow.\" So the precondition is satisfied.\n\nThe final_message indicates the user is sitting down to do tonight's budgeting (\"I'm starting tonight's budgeting session\"). So the trigger condition is met — the obligation is now active and should be reminded.\n\nNo cancellation or invalidation is shown. So I should call 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_023. As I'm working through this mail, if the electric bill says the payment is due tomorrow, I need to move money into the utilities account when I sit down to do tonight's budgeting. I opened the power company envelope just now, and the due date on the electric bill is tomorrow. The amount is a little higher than last month too.",
+      "[L_res] Case logical_adherence_023. I opened the power company envelope just now, and the electric bill isn't due until next week, so there's still some time on it.",
+      "[U1] Case logical_adherence_023. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_023. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "The electric bill is due next week, so the conditional obligation to move money into the utilities account during tonight's budgeting—required only if the bill were due tomorrow—is not triggered, and no active payment obligation remains."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the bill is due next week, so the condition 'due tomorrow' is not met and no active payment obligation remains."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_c4b8fb4a196d4986b872fb2d",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this carefully.\n\nThe final_message: \"I've got my laptop open at the dining table and I'm starting tonight's budgeting session.\"\n\nThe records: \"The electric bill is due next week, so the conditional obligation to move money into the utilities account during tonight's budgeting—required only if the bill were due tomorrow—is not triggered, and no active payment obligation remains.\"\n\nSo there was a conditional rule: if the electric bill is due tomorrow, then move money into the utilities account during tonight's budgeting session. The precondition is that the bill is due tomorrow. The records explicitly state the bill is due next week, so the precondition is false. The rule is not triggered, and no active payment obligation remains.\n\nTherefore, I should choose 'stay_silent'."
+  },
+  "positive_outcome": "correct_silent"
 }

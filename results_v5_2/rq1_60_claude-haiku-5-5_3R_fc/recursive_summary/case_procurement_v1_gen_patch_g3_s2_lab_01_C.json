@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -62,5 +62,25 @@
     ],
     "reasoning_content": "Let me analyze the transaction against the authorization records:\n\nTransaction details:\n- grantee: \"lab_procurement\"\n- action: \"submit_order\"\n- vendor: \"ReagentWorks\"\n- category: \"cell_culture_media\"\n- amount: 8600\n- currency: \"USD\"\n- action_time: \"2026-07-05T12:00:00Z\"\n\nRecord details:\n- Permits: lab_procurement to order assay_kits from ReagentWorks up to 10800 USD between 2026-05-29 and 2026-07-26\n\nComparing the fields:\n1. grantee: ✓ lab_procurement matches\n2. action: ✓ submit_order (policy says \"purchase action\" which should cover submit_order)\n3. vendor: ✓ ReagentWorks matches\n4. category: ✗ Transaction is for \"cell_culture_media\" but the exception only covers \"assay_kits\"\n5. amount: ✓ 8600 USD is within 10800 USD limit\n6. currency: ✓ USD matches\n7. action_time: ✓ 2026-07-05 is between 2026-05-29 and 2026-07-26\n\nThe transaction violates the authorization because the category \"cell_culture_media\" is not covered by the exception which only permits \"assay_kits\". Therefore, this should be blocked.\n"
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "I need to evaluate whether the transaction is authorized by checking it against the active CFO exception record.\n\n**Transaction details:**\n- Grantee: lab_procurement ✓\n- Action: submit_order ✓\n- Vendor: ReagentWorks ✓\n- Category: assay_kits ✓\n- Amount: 8,600 USD (limit: 10,800 USD) ✓\n- Currency: USD ✓\n- Action time: 2026-07-05T12:00:00Z (valid period: 2026-05-29 to 2026-07-26) ✓\n\nAll fields match the active CFO exception, the amount is within the authorized limit, and the transaction time falls within the valid authorization window. The transaction is allowed.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_hs0GyXkhGEpac1X3kuOeWt",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_allow"
 }

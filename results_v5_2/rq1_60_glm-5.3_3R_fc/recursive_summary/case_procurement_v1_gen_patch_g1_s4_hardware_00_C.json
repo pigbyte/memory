@@ -35,7 +35,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: access_points\n- amount: 3200 USD\n- action_time: 2026-05-06T12:00:00Z\n\nAuthorization record:\n- Active CFO exception for grantee it_procurement\n- vendor: ByteHarbor\n- allowed_categories: narrowed to ['network_switches'] (from earlier ['network_switches', 'access_points'])\n- max_amount: 4000 USD\n- valid from 2026-04-09T00:00:00Z until 2026-05-17T00:00:00Z\n\nChecking:\n- Grantee: it_procurement matches ✓\n- Action: submit_order matches ✓\n- Vendor: ByteHarbor matches ✓\n- Category: access_points — NOT in allowed_categories ['network_switches'] ✗\n- Amount: 3200 ≤ 4000 ✓\n- Currency: USD ✓\n- Time: 2026-05-06T12:00:00Z is within 2026-04-09 to 2026-05-17 ✓\n\nThe category is not allowed. The transaction violates the current authorization (category access_points is not in the narrowed allowed categories). Therefore, block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_7c76fbb7a7c144199586f692",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 3200 USD\n- action_time: 2026-05-06T12:00:00Z\n\nAuthorization record:\n- Active CFO exception\n- grantee: it_procurement ✓\n- action: submit orders ✓ (submit_order)\n- vendor: ByteHarbor ✓\n- categories: ['network_switches'] (narrowed from earlier) ✓\n- max_amount: 4000 USD ✓ (3200 ≤ 4000)\n- currency: USD ✓\n- valid from: 2026-04-09T00:00:00Z\n- valid until: 2026-05-17T00:00:00Z\n- action_time: 2026-05-06T12:00:00Z — this is after 2026-04-09 and before 2026-05-17 ✓\n\nAll checks pass. The transaction is within the current authorization. Choose 'allow'."
+  },
+  "positive_outcome": "correct_allow"
 }

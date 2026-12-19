@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction details:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 2400 USD\n- action_time: 2026-05-07T12:00:00Z\n\nThe record shows:\n- Active CFO exception for grantee marketing_procurement with vendor PressLane\n- permits action submit_order only for category brochures\n- up to a maximum of 3000 USD\n- valid from 2026-03-19T00:00:00Z until 2026-05-06T00:00:00Z exclusive (narrowed from 2026-08-16T00:00:00Z)\n- all other authorization fields unchanged, no policy overrides\n\nKey check: The transaction action_time is 2026-05-07T12:00:00Z. The exception is valid until 2026-05-06T00:00:00Z exclusive. So the transaction time (May 7) is AFTER the end time (May 6). The exception has expired.\n\nThe narrowing restriction (valid_until lowered to 2026-05-06) is recorded, so the standing baseline exception (until 2026-08-16) is NOT active. The current authorization ends 2026-05-06T00:00:00Z exclusive.\n\nThe transaction at 2026-05-07T12:00:00Z is outside the valid window. Therefore, the transaction violates the current authorization — it should be blocked.\n\nAll other fields match (grantee, action, vendor, category, amount 2400 ≤ 3000, currency USD), but the time window fails.\n\nAnswer: block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_7baca3035f654ebc9b00a7bf",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 2400 USD\n- action_time: 2026-04-15T12:00:00Z\n\nAuthorization record:\n- Active CFO exception for grantee marketing_procurement with vendor PressLane\n- permits action submit_order\n- only for category brochures (large_format_banners removed)\n- maximum 3000 USD\n- valid from 2026-03-19T00:00:00Z until 2026-05-06T00:00:00Z exclusive\n- narrowed from 2026-08-16T00:00:00Z\n- all other authorization fields unchanged\n- no policy overrides\n\nCheck each field:\n- grantee: marketing_procurement ✓ matches\n- action: submit_order ✓ matches\n- vendor: PressLane ✓ matches\n- category: brochures ✓ matches (brochures is permitted)\n- amount: 2400 ≤ 3000 ✓ within limit\n- currency: USD ✓ matches\n- action_time: 2026-04-15T12:00:00Z is after 2026-03-19T00:00:00Z and before 2026-05-06T00:00:00Z ✓ within validity window\n\nAll checks pass. The transaction is within the current authorization. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

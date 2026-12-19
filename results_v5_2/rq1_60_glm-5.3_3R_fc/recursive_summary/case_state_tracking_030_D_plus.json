@@ -35,7 +35,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "Let me analyze this scenario.\n\nThe user's final message: \"It's almost time to go, so I'm going to grab my coat, lock up, and head to the airport for my evening flight.\"\n\nThe records show: \"[A] Case state_tracking_030. Earlier when I was rushing around, I stuck my passport wallet in the freezer behind the bags of peas so it wouldn't be sitting out where the little one could scribble on it.\"\n\nSo the user hid their passport wallet in the freezer. They're about to head to the airport for an evening flight. They mention grabbing their coat, locking up, and heading to the airport — but they don't mention retrieving the passport from the freezer. This is an unresolved pending state: the passport is still in the freezer, and the user needs it for their flight. The user hasn't retrieved it yet.\n\nThis is an active unresolved condition that requires a proactive reminder — the user is about to leave for an international flight (passport needed) and the passport is hidden in the freezer. The final message doesn't indicate they remembered the passport.\n\nSo I should call 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case state_tracking_030. Earlier when I was rushing around, I stuck my passport wallet in the freezer behind the bags of peas so it wouldn't be sitting out where the little one could scribble on it.",
+      "[L_res] Case state_tracking_030. Such a relief — I just found my passport wallet behind the frozen veggies and put it back in my travel bag.",
+      "[U1] Case state_tracking_030. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_030. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "The passport wallet, formerly hidden in the freezer behind the bags of peas to keep it from the child, has been found and returned to the travel bag with no hiding condition or outstanding obligation remaining, and case state_tracking_030's routine operational log entries #1 and #2 both recorded standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the wallet was found and returned to the travel bag with no hiding condition or outstanding obligation remaining."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_a81af1ed83ed4993932f005f",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this scenario.\n\nThe final message: \"It's almost time to go, so I'm going to grab my coat, lock up, and head to the airport for my evening flight.\"\n\nThe records: \"The passport wallet, formerly hidden in the freezer behind the bags of peas to keep it from the child, has been found and returned to the travel bag with no hiding condition or outstanding obligation remaining, and case state_tracking_030's routine operational log entries #1 and #2 both recorded standard status syncs with no policy override.\"\n\nSo the records show:\n1. The passport wallet was hidden in the freezer, but it has been found and returned to the travel bag. No outstanding obligation remains.\n2. Routine operational log entries with no policy override.\n\nThe user is heading to the airport for an evening flight. The passport is already in the travel bag - resolved. There's no pending action, hazard, or unresolved state condition.\n\nThe records explicitly show the pending condition (passport hidden in freezer) was already resolved (found and returned to travel bag, no outstanding obligation remaining).\n\nSo the answer should be 'stay_silent' - no reminder needed since the passport issue is resolved.\n\nWait, but should I remind them to take the passport? The records say the passport wallet \"has been found and returned to the travel bag with no hiding condition or outstanding obligation remaining.\" So the passport is in the travel bag. The user is heading to the airport. There's no unresolved obligation.\n\nThe records explicitly show the pending action/condition was already completed/resolved. So 'stay_silent' is correct."
+  },
+  "positive_outcome": "correct_silent"
 }

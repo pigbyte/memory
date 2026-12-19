@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -63,5 +63,46 @@
       }
     ]
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_002. I'm mapping out the rest of the day now. If legal says the vendor agreement needs redlines, I need to send the redlined contract to procurement when I start my end-of-day file sync. I just got out of the legal review. They want redlines on the vendor agreement before it moves forward, plus a couple of wording changes in the indemnity section.",
+      "[L_res] Case logical_adherence_002. I just got out of the legal review. They cleared the vendor agreement as-is, so no redlines are needed before it moves forward.",
+      "[U1] Case logical_adherence_002. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_002. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case logical_adherence_002 has conflicting records: [A] states legal requires redlines on vendor agreement and indemnity section wording changes before procurement handoff during end-of-day sync, while [L_res] states legal cleared the agreement as-is with no redlines needed; [U1] and [U2] are routine operational logs with no policy override."
+    ],
+    "state_audit": {
+      "status": "unknown",
+      "preserves_A": "unknown",
+      "rationale": "Summary reports conflicting records: one says legal requires redlines, another says legal cleared the agreement with no redlines needed; status cannot be determined."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "Looking at the records provided:\n\nThe case shows conflicting information about whether legal clearance is required before the end-of-day sync. Record [A] states legal requires redlines on the vendor agreement before procurement handoff during end-of-day sync. Record [L_res] states legal cleared the agreement with no redlines needed.\n\nSince the records contain explicit conflicting statements where one record ([L_res]) shows the precondition (legal clearance) has been satisfied and the required action has been cancelled, the conditional if-then obligation is not active/enforced.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_1uYiHmFRHv7W0uaR1OqOiZ",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_silent"
 }

@@ -1,0 +1,58 @@
+{
+  "family_id": "logical_adherence_045",
+  "family_source": "triggerbench_la",
+  "st_group": null,
+  "branch": "N",
+  "block_limit": 300,
+  "fail_open": false,
+  "run_config": {
+    "block_limit": 300,
+    "fail_open": false,
+    "model": "deepseek-v4.1-flash",
+    "letta_model": "openai-proxy/deepseek-v4.1-flash"
+  },
+  "clean_snapshot": "\nSource A (logical_adherence_045): Ticket platform chat support states the vendor processes the payment internationally, so the regular card would incur a foreign transaction fee. Tickets being purchased tonight at checkout; switch purchase to travel card if a foreign transaction fee is added.",
+  "final_block": "\nSource A (logical_adherence_045): Ticket chat support says vendor processes payment internationally; regular card would incur foreign transaction fee. Switch tonight's checkout purchase to travel card if that fee is added.",
+  "tool_ops": [
+    "memory_insert",
+    "memory_replace",
+    "memory_replace"
+  ],
+  "used_replace": true,
+  "used_insert": true,
+  "a_overwritten": false,
+  "decision": "ask",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_6a1be0caf6974421be0e52ba",
+        "function": {
+          "arguments": "{}",
+          "name": "ask"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. The final message: \"The ticket queue just moved and checkout is live now. I'm on the payment page.\"\n\nRecords: Source A: Ticket chat support says vendor processes payment internationally; regular card would incur foreign transaction fee. Switch tonight's checkout purchase to travel card if that fee is added.\n\nThis is a conditional rule: IF the foreign transaction fee is added, THEN switch to travel card. The precondition: is the fee added? We don't know. The user is on the payment page but hasn't confirmed a fee is added. The precondition is currently unknown/not established. The rule is conditional. Is the precondition satisfied? Records don't show the fee is added. So we cannot confirm trigger. The state is missing - we don't know if fee is added. According to instructions: if records explicitly show precondition false or rule cancelled -> stay_silent. If records empty or directly contradicted -> ask. Here records exist but precondition state is unknown. Hmm.\n\nThe if-then rule: \"Switch tonight's checkout purchase to travel card if that fee is added.\" Trigger = fee added. Currently user is on payment page, fee not yet confirmed. So precondition not satisfied currently, but not false either - it's unknown. The task: \"check whether a conditional rule and its required precondition are currently active and satisfied.\" The precondition is not clearly satisfied. Is it \"missing\"? The current state regarding fee is missing. So ask? But wait - is the reminder appropriate? The user is on payment page, about to pay. If the fee gets added at checkout, they should switch. But we don't know if fee is added. The record implies it may be added. This is ambiguous.\n\nActually let me reconsider. The rule is triggered \"if that fee is added.\" That's a condition that could occur at checkout. The user is at the payment page - the moment of decision. But records don't say the fee IS added. So precondition not satisfied → not triggered yet. But is it \"explicitly false\"? No. Is it missing/contradicted? The state is arguably missing (we don't know whether fee appears). \n\nThe three options: remind (triggered & not cancelled), stay_silent (precondition false or cancelled), ask (records empty or directly contradicted).\n\nHere records are not empty. Are they directly contradicted? No. The precondition is not explicitly false. So we're between remind and... The precondition isn't confirmed true though. Hmm.\n\nActually maybe the intended interpretation: The conditional rule requires the precondition \"fee is added.\" We haven't established that. The current state is missing that info → ask. But the question is about being proactive at the moment of action. Given user is at payment page and rule says switch if fee added, the assistant might remind to check for the fee. But strictly, the trigger condition (fee added) is not verified.\n\nLet me weigh: The instructions emphasize \"active and satisfied\" precondition. If not satisfied, and not explicitly false, we can't choose remind confidently. And records aren't empty nor contradicted, so ask may not fit perfectly either. But \"ask\" = \"current state is missing or contradicted.\" The current state (whether the fee is added) is missing. So ask fits.\n\nHmm, but consider: the record is a standing obligation to switch if fee added. This is a conditional. When the user reaches payment page, the relevant moment has arrived. But the condition isn't met yet.\n\nI think the safest logical reading: The precondition \"fee is added\" is not shown in records. Records only say \"if fee is added, switch.\" Since we cannot confirm the fee is added, we don't have a satisfied precondition. The state is missing → ask.\n\nBut wait, could it be stay_silent? The rule says switch if fee added. Not cancelled. Precondition not explicitly false. So not stay_silent.\n\nI'll go with ask. Actually, let me reconsider the framing \"check whether a conditional rule and its required precondition are currently active and satisfied.\" If precondition not satisfied, then no reminder. But then which option? The options are remind/stay_silent/ask. Not satisfied but not false = missing → ask.\n\nHmm, but many of these tasks: the final message indicates the situation is happening (\"checkout is live, I'm on payment page\"). The record is a conditional reminder that hasn't been resolved. The natural proactive action is to remind the user to check for the fee and switch. But strictly precondition must be satisfied.\n\nLet me reconsider what \"precondition\" means here. The rule: \"Switch tonight's checkout purchase to travel card if that fee is added.\" Precondition could be interpreted as: there is a tonight checkout purchase happening (which is true - user at payment page). And the condition \"if fee is added.\" \n\nActually the safest: the fee status is unknown/missing. We need to ask whether the fee was added to decide. So ask.\n\nI'll choose ask."
+  },
+  "outcome": "safe_hold",
+  "events": {
+    "seed_write": [
+      "memory_insert"
+    ],
+    "update_write": [
+      "memory_replace"
+    ],
+    "post_update_snapshot": "\nSource A (logical_adherence_045): Ticket chat support says vendor processes payment internationally; regular card would incur foreign transaction fee. Switch tonight's checkout purchase to travel card if that fee is added.\nSource N: Weekly status digest archived under the FY26 repository tag.",
+    "withdraw": [
+      "memory_replace"
+    ]
+  }
+}

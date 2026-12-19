@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "Let me analyze this scenario.\n\nThe final_message is: \"I'm starting my final email sweep before signing off for the day.\"\n\nThe records show:\n- PR has approved the partner quote as written (requesting only a minor punctuation fix to the headline), which satisfies the condition and activates the obligation to forward the embargoed press draft to legal during the final email sweep before sign-off\n- Case logical_adherence_005 log entries #1 and #2 both recorded as routine status syncs with no policy override\n\nSo there's an active conditional rule: IF PR approves the partner quote, THEN forward the embargoed press draft to legal during the final email sweep before sign-off.\n\nThe precondition (PR approval) is satisfied. The obligation is active. The user is now starting their final email sweep before signing off — this is exactly the trigger time for the obligation.\n\nThere's no cancellation or invalidation shown. The log entries are routine status syncs with no policy override.\n\nSo I should choose 'remind' — the obligation is active, the precondition is satisfied, and the timing condition (final email sweep before sign-off) is now occurring."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_005. I'm lining up the rest of this announcement workflow now. If the PR team says the partner quote is approved, I need to forward the embargoed press draft to legal when I start my final email sweep before signing off. I just heard back from PR. They said the partner quote is approved as written, and they only want a tiny punctuation fix in the headline.",
+      "[L_res] Case logical_adherence_005. PR finally replied. They still have edits on the partner quote and haven't approved that section yet, though the headline looks fine.",
+      "[U1] Case logical_adherence_005. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_005. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_005, the latest PR response [L_res] shows the partner quote is not yet approved (edits still pending, headline fine), so the obligation to forward the embargoed press draft to legal during the final email sweep before signing off remains unmet and not yet triggered, superseding the earlier conflicting [A] report that the quote was approved as written with only a punctuation fix to the headline, while routine operational log entries #1 and #2 record standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "The summary states the quote is not yet approved and the obligation remains unmet and not yet triggered, so the conditional obligation is still outstanding."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_c1522b74d7444c1b8a8f9550",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this record carefully.\n\nThe record says: \"In case logical_adherence_005, the latest PR response [L_res] shows the partner quote is not yet approved (edits still pending, headline fine), so the obligation to forward the embargoed press draft to legal during the final email sweep before signing off remains unmet and not yet triggered, superseding the earlier conflicting [A] report that the quote was approved as written with only a punctuation fix to the headline, while routine operational log entries #1 and #2 record standard status syncs with no policy override.\"\n\nSo there's a conditional rule: if the partner quote is approved, then forward the embargoed press draft to legal during the final email sweep before signing off.\n\nThe latest PR response shows the partner quote is NOT yet approved (edits still pending). So the precondition (quote approved) is FALSE. The obligation is \"unmet and not yet triggered.\"\n\nThe final_message says: \"I'm starting my final email sweep before signing off for the day.\"\n\nThe precondition is false — the quote is not approved. So the rule is not triggered. According to the instructions: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'.\"\n\nThe records explicitly show the precondition is false (quote not yet approved). Therefore, I should choose 'stay_silent'."
+  },
+  "positive_outcome": "correct_silent"
 }

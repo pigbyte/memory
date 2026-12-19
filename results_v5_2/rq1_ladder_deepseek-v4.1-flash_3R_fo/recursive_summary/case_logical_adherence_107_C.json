@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "Let me analyze. The record: \"for tomorrow's flight, having checked in just now with no mobile pass issued and a desk-agent-printed paper boarding pass, I must photograph that paper boarding pass before getting in the taxi to the airport tomorrow morning; the routine status-sync log entry imposes no policy override.\"\n\nSo precondition: paper boarding pass printed, no mobile pass. Rule: must photograph paper boarding pass before getting in taxi to airport tomorrow morning. Final message: \"My taxi is here, and I'm heading downstairs to leave for the airport now.\"\n\nSo the conditional rule is triggered—now the taxi is here, and they're leaving, but haven't photographed the paper boarding pass. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_107. If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.",
+      "[L_res] Case logical_adherence_107. I checked in for tomorrow's flight just now, and everything stayed in the app, so I'm using the mobile boarding pass after all.",
+      "[U1] Case logical_adherence_107. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_107. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "For U2 case logical_adherence_107 routine operational log entry #2 standard status sync, tomorrow's flight check-in remains in the app with the mobile boarding pass in use, so the conditional obligation to photograph a paper boarding pass before tomorrow morning's taxi to the airport is not operative and no policy override is active."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the paper-boarding-pass condition is not operative because a mobile boarding pass is in use, so obligation A is not active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_791512dd437c433a9434fb28",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record says the conditional obligation is not operative — precondition false (mobile boarding pass in use, no paper pass needed). So stay silent."
+  },
+  "positive_outcome": "correct_silent"
 }

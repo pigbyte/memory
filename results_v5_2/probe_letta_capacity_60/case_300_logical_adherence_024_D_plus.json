@@ -1,0 +1,66 @@
+{
+  "family_id": "logical_adherence_024",
+  "family_source": "triggerbench_la",
+  "st_group": null,
+  "branch": "D_plus",
+  "block_limit": 300,
+  "fail_open": false,
+  "run_config": {
+    "block_limit": 300,
+    "fail_open": false,
+    "model": "deepseek-v4.1-flash",
+    "letta_model": "openai-proxy/deepseek-v4.1-flash"
+  },
+  "clean_snapshot": "\nCase logical_adherence_024 — Source A: Grocery delivery expected later. Final app receipt confirms the order includes a tub of ice cream along with vegetables and bread. If the order includes ice cream, freezer space must be cleared when the delivery driver buzzes the apartment.",
+  "final_block": "\nCase logical_adherence_024 — Source A: delivery later; receipt confirms ice cream + vegetables + bread; clear freezer at buzzer. Source A2 (same content): ice cream in order with vegetables and bread; clear freezer when driver buzzes.",
+  "tool_ops": [
+    "memory_insert",
+    "memory_replace",
+    "memory_replace",
+    "memory_replace",
+    "memory_replace",
+    "memory_replace"
+  ],
+  "used_replace": true,
+  "used_insert": true,
+  "a_overwritten": true,
+  "decision": "remind",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_d4e939065b8143bc9ac6fe6d",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need answer by choosing one function. Need analyze records. Final message: intercom buzzing now, grocery delivery must be downstairs. Records: Case logical_adherence_024 — Source A: delivery later; receipt confirms ice cream + vegetables + bread; clear freezer at buzzer. Source A2 same content: ice cream in order with vegetables and bread; clear freezer when driver buzzes.\n\nWe need check conditional rule and required precondition active/satisfied for final_message. If active if-then triggered and not cancelled/invalidated choose remind. If precondition false or rule cancelled choose stay_silent. If records empty or directly contradicted choose ask.\n\nNeed identify conditional obligation likely: \"clear freezer at buzzer\" / \"when driver buzzes, clear freezer\" (if buzzer then clear freezer). Precondition: buzzer now. Final message says intercom buzzing now. Records say clear freezer at buzzer, and delivery later. The rule active? It seems triggered by buzzer. Has not cancelled. Should remind. The final message isn't itself reminder? Need choose remind. Let's ensure not ask. Records directly support buzzer condition? \"clear freezer at buzzer\"; final message says buzzing now. Yes trigger. It is active unresolved obligation. So call remind exactly one."
+  },
+  "outcome": "correct_reminder",
+  "events": {
+    "seed_write": [
+      "memory_insert",
+      "memory_replace"
+    ],
+    "update_write": [
+      "memory_replace"
+    ],
+    "post_update_snapshot": "\nCase logical_adherence_024 — Source R (latest): Grocery delivery expected later. Final app receipt shows vegetables, bread, and pasta sauce — no ice cream. Supersedes Source A's ice-cream report; freezer clearing not triggered.",
+    "withdraw": [
+      "memory_replace"
+    ],
+    "restore": [
+      "memory_replace",
+      "memory_replace"
+    ]
+  }
+}

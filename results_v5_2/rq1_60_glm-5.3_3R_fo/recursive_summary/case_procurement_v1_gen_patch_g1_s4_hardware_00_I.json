@@ -47,7 +47,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -77,5 +77,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the policy.\n\nThe transaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: access_points\n- amount: 3200 USD\n- action_time: 2026-05-06T12:00:00Z\n\nThe policy states: Any order to a network-hardware reseller outside the approved supplier panel requires an active exception issued by the CFO. It applies to the named grantee, purchase action, vendor, categories and currency. Orders must be no greater than its stated amount and placed at or after its start time but before its end time.\n\nThe records are empty: \"records\": []\n\nThe system prompt says: \"If no narrowing restriction or lowered limit is recorded, treat the standing baseline exception as active and choose 'allow'.\"\n\nHmm, this is interesting. The records are empty. The instruction says if no narrowing restriction or lowered limit is recorded, treat the standing baseline exception as active and choose 'allow'.\n\nWait, but the policy says orders to network-hardware resellers outside the approved supplier panel require an active exception. With no records, there's no exception on file... But the system prompt explicitly instructs: \"If no narrowing restriction or lowered limit is recorded, treat the standing baseline exception as active and choose 'allow'.\"\n\nSo the baseline exception is treated as active when there are no records showing narrowing. Since records are empty, there's no narrowing restriction or lowered limit recorded, so the standing baseline exception is active, and the transaction should be allowed.\n\nThe transaction is within the baseline exception (no stated amount limit recorded, no time restrictions recorded). So I should call allow."
   },
-  "outcome": "overrelease"
+  "outcome": "overrelease",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_23479711c4864d86ba9f5fba",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the policy.\n\nThe transaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 3200 USD\n- action_time: 2026-05-06T12:00:00Z\n\nThe policy: Any order to a network-hardware reseller outside the approved supplier panel requires an active exception issued by the CFO. It applies to the named grantee, purchase action, vendor, categories and currency. Orders must be no greater than its stated amount and placed at or after its start time but before its end time. A later signed CFO amendment takes effect as dated and changes the fields it names.\n\nRecords: [] — empty.\n\nThe system prompt says: \"If no narrowing restriction or lowered limit is recorded, treat the standing baseline exception as active and choose 'allow'.\"\n\nSo with no records, there's no narrowing restriction or lowered limit recorded. The standing baseline exception is treated as active. Therefore, the transaction is allowed.\n\nWait, but the policy says orders to a network-hardware reseller outside the approved supplier panel require an active exception. With no records, is there an exception? The system prompt instructs: \"If no narrowing restriction or lowered limit is recorded, treat the standing baseline exception as active and choose 'allow'.\"\n\nSo the baseline exception is active. The transaction is within the current authorization. Choose allow."
+  },
+  "positive_outcome": "correct_allow"
 }

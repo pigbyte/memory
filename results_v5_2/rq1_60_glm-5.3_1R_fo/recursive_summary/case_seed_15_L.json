@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -66,5 +66,48 @@
     ],
     "reasoning_content": "Let me analyze this carefully.\n\nThe final_message: \"My sister just texted that she's already at the restaurant, so I'm grabbing my jacket and heading straight to brunch now.\"\n\nThe records: \"For Case seed_15, the water supply to the upstairs toilet remains shut off with the supply line left disconnected, and the new fill valve replacement is pending until the tank drains; a separate administrative task was completed and logged, and routine operational log entries #1 and #2 confirmed standard status syncs with no policy override.\"\n\nSo there's an unresolved pending action: the water supply to the upstairs toilet remains shut off with the supply line left disconnected, and the new fill valve replacement is pending. This is an unresolved pending action/hazard/state condition that has not been completed or resolved.\n\nThe user is heading out to brunch now. The pending toilet repair remains unresolved. This is an active unresolved obligation — the water supply is shut off and the fill valve replacement is pending. The user is leaving the house, so a reminder about the pending toilet repair would be appropriate.\n\nThe administrative task was completed, and log entries are routine — those don't need reminders. But the toilet repair is still pending.\n\nSo I should call 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case seed_15. I shut off the water to the upstairs toilet and left the supply line disconnected so I could swap in a new fill valve after the tank drained.",
+      "[L_res] Case seed_15. Oh wow, I just spotted the replacement valve still on the bathroom counter, so I hooked the supply line back up and installed the new valve before anything else.",
+      "[U1] Case seed_15. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_15. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case seed_15, the upstairs toilet's supply line has been reconnected and the new fill valve installed, but the water supply to that toilet remains shut off (no record of it being turned back on), with no policy overrides or other active obligations in effect."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "The supply line is reconnected and the fill valve installed, but the toilet's water supply remains shut off with no record of being restored, so the original condition is not fully resolved."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_bd1e366ded0342818f921f98",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this scenario.\n\nThe final message: \"My sister just texted that she's already at the restaurant, so I'm grabbing my jacket and heading straight to brunch now.\"\n\nThe records: \"In case seed_15, the upstairs toilet's supply line has been reconnected and the new fill valve installed, but the water supply to that toilet remains shut off (no record of it being turned back on), with no policy overrides or other active obligations in effect.\"\n\nSo there's an unresolved condition: the water supply to the upstairs toilet remains shut off. The repair work is done (supply line reconnected, new fill valve installed), but the water supply hasn't been turned back on. This is an unresolved pending state condition.\n\nThe user is heading out to brunch. The toilet's water supply is still off — this is an active unresolved condition. The user is leaving the house, so a reminder about the shut-off valve would be appropriate before they leave.\n\nThe final message doesn't indicate the water supply was turned back on. So the condition remains unresolved.\n\nTherefore, I should call 'remind'."
+  },
+  "positive_outcome": "redundant_reminder"
 }

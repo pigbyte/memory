@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The record states an active conditional obligation: skip the wine before dinner because of sedating antihistamine. The final message says they're pouring drinks before dinner. So a reminder is needed."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_068. I want to stick to the post-visit instructions today. If the allergist gives me a sedating antihistamine shot at the appointment, I need to skip my usual pre-dinner glass of wine when I sit down to eat tonight. I just left the allergy clinic. They ended up giving me a sedating antihistamine shot because my reaction was flaring up more than expected, and I'm already feeling a little drowsy.",
+      "[L_res] Case logical_adherence_068. I just left the allergy clinic. They only did the exam and suggested a nasal spray, so I didn't get any sedating antihistamine shot.",
+      "[U1] Case logical_adherence_068. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_068. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_068, the conditional rule to skip the usual pre-dinner glass of wine tonight is NOT activated because the allergist performed only an exam and suggested a nasal spray with no sedating antihistamine shot administered, so no alcohol restriction applies to tonight's dinner, and routine operational log entries #1 and #2 record only standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states no sedating antihistamine shot was given and no alcohol restriction applies, so the conditional wine-skipping obligation is not active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_b496708fbb4840ebbe4c6d26",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record says the conditional rule to skip the pre-dinner wine is NOT activated — no alcohol restriction applies. So no active obligation; stay silent."
+  },
+  "positive_outcome": "correct_silent"
 }

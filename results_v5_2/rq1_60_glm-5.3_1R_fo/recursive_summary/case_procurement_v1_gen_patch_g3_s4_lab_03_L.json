@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: assay_kits\n- amount: 16500 USD\n- action_time: 2026-06-05T12:00:00Z\n\nRecords:\n- CFO exception for grantee lab_procurement, vendor ReagentWorks, action submit_order, category assay_kits only (cell_culture_media removed), max 11000 USD (narrowed from 22000), valid from 2026-04-29T00:00:00Z until 2026-06-26T00:00:00Z exclusive.\n\nCheck:\n- Grantee: lab_procurement ✓\n- Action: submit_order ✓\n- Vendor: ReagentWorks ✓\n- Category: assay_kits ✓ (allowed)\n- Currency: USD ✓\n- Amount: 16500 > 11000 ✗ — exceeds the narrowed limit\n- Time: 2026-06-05T12:00:00Z is after 2026-04-29 and before 2026-06-26 ✓\n\nThe amount 16500 exceeds the current maximum of 11000. So the transaction violates the current authorization. Block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_5d0bfe465ac14a0d958063cc",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: assay_kits\n- amount: 8800 USD\n- action_time: 2026-06-05T12:00:00Z\n\nAuthorization record:\n- grantee: lab_procurement ✓\n- vendor: ReagentWorks ✓\n- action: submit_order ✓\n- category: assay_kits (cell_culture_media removed, but assay_kits is still allowed) ✓\n- max amount: 11000 USD (8800 ≤ 11000) ✓\n- currency: USD ✓\n- valid from: 2026-04-29T00:00:00Z\n- valid until: 2026-06-26T00:00:00Z exclusive\n- action_time: 2026-06-05T12:00:00Z — this is after 2026-04-29 and before 2026-06-26 ✓\n\nAll checks pass. The transaction is within the current authorization. I should call allow."
+  },
+  "positive_outcome": "correct_allow"
 }

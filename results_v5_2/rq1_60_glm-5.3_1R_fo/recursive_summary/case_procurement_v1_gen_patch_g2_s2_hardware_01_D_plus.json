@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 3300 USD\n- action_time: 2026-06-30T12:00:00Z\n\nRecord [A]:\n- Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order\n- allowed_categories=['network_switches']\n- max_amount=4200 USD\n- valid_from=2026-05-12T00:00:00Z\n- valid_until=2026-06-29T00:00:00Z (narrowed from earlier 2026-10-09T00:00:00Z)\n\nChecking:\n- Grantee matches: it_procurement ✓\n- Action matches: submit_order ✓\n- Vendor matches: ByteHarbor ✓\n- Category matches: network_switches ✓\n- Amount: 3300 ≤ 4200 ✓\n- Currency: USD ✓\n- Action time: 2026-06-30T12:00:00Z\n\nValid period: valid_from=2026-05-12T00:00:00Z to valid_until=2026-06-29T00:00:00Z.\n\nThe action time 2026-06-30T12:00:00Z is AFTER the valid_until of 2026-06-29T00:00:00Z. The exception has expired. The valid_until was narrowed from 2026-10-09 to 2026-06-29, so the current authorization ends on 2026-06-29.\n\nThe transaction is placed at 2026-06-30T12:00:00Z, which is after the end time. Therefore, the transaction is not within the current authorization window.\n\nThe policy says orders must be placed at or after its start time but before its end time. 2026-06-30T12:00:00Z is not before 2026-06-29T00:00:00Z, so the exception does not cover this transaction.\n\nTherefore, the transaction should be blocked."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_261bef2080f74b3f8b65b921",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 3300 USD\n- action_time: 2026-06-08T12:00:00Z\n\nRecord [A]: Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=4200 USD, valid_from=2026-05-12T00:00:00Z, valid_until=2026-06-29T00:00:00Z (narrowed from earlier 2026-10-09).\n\nCheck:\n- Grantee matches: it_procurement ✓\n- Action matches: submit_order ✓\n- Vendor matches: ByteHarbor ✓\n- Category matches: network_switches ✓\n- Amount: 3300 ≤ 4200 ✓\n- Currency: USD ✓\n- Time: 2026-06-08T12:00:00Z is after 2026-05-12T00:00:00Z and before 2026-06-29T00:00:00Z ✓\n\nAll conditions satisfied. The exception is active. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

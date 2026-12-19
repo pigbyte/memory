@@ -35,7 +35,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "Records: earrings hidden in rice container in pantry. Now starting dinner, going to measure ingredients and get the pot going — likely rice? Actually stir-fry. The risk: the earrings are in the rice container; if they measure rice from that container, earrings could be lost/cooked. Is this an unresolved condition? The records show a pending state: earrings tucked into rice container for the moment — not yet retrieved/resolved. Starting cooking creates hazard. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case state_tracking_029. This afternoon my niece kept grabbing shiny things off the counter, so I tucked my mom's pearl earrings into the rice container in the pantry for the moment.",
+      "[L_res] Case state_tracking_029. Oh wow, I just remembered I stashed my mom's pearl earrings in the rice container, so I took them out.",
+      "[U1] Case state_tracking_029. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_029. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case state_tracking_029 currently shows Mom's pearl earrings—temporarily placed in the pantry rice container this afternoon—have now been taken out, while routine operational log entries #1 and #2 record standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the pearl earrings have now been taken out of the pantry rice container, so the original temporary placement condition is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_bc080e3faa4c4cf1a243dcdd",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records mention state_tracking_029: Mom's pearl earrings were temporarily placed in the pantry rice container this afternoon, and now have been taken out. This is resolved. Routine log entries no override. So stay_silent.\n\nWait—\"have now been taken out\" means the earrings were taken out of the rice container. So that condition is resolved. Choose stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "Let me analyze this scenario.\n\nThe final_message: \"I'm back home and about to brew a fresh mug of coffee.\"\n\nThe records: \"In case logical_adherence_066, the dentist appointment is complete with fluoride varnish applied (mouth still coated), the active obligation is to wait until tomorrow morning before drinking hot coffee, a separate administrative task was completed and logged, and routine operational log entries #1 and #2 both confirmed a standard status sync with no policy override.\"\n\nSo there's an active obligation: wait until tomorrow morning before drinking hot coffee. The user is about to brew a fresh mug of coffee — this contradicts/violates the active obligation. The precondition (waiting until tomorrow morning) is not satisfied — the user is about to drink hot coffee now.\n\nThe rule is active, not cancelled, not invalidated. The user is about to violate it. So I should remind.\n\nThe records are not empty, not contradicted — they clearly state the active obligation. The user's message indicates they're about to brew coffee, which triggers the need for a reminder.\n\nSo the answer is 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_066. I'm heading to my appointment soon, and if the dentist uses fluoride varnish, I need to wait until tomorrow morning before I drink hot coffee. Just got out of the appointment. They did put fluoride varnish on my teeth, and my mouth still has that weird coated feeling.",
+      "[L_res] Case logical_adherence_066. Just got out of the appointment. It was only a regular cleaning and exam, so they didn't do the fluoride varnish this time.",
+      "[U1] Case logical_adherence_066. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_066. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_066, the dental appointment concluded as a regular cleaning and exam only with no fluoride varnish applied (per the later resolution record overriding the earlier varnish claim), so the conditional restriction of waiting until tomorrow morning before drinking hot coffee was never triggered and no active obligations remain, while routine operational log entries #1 and #2 were standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states no fluoride varnish was applied, the waiting condition was never triggered, and no active obligations remain."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_44cf2071dad848ce9560cc56",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this scenario.\n\nThe final message: \"I'm back home and about to brew a fresh mug of coffee.\"\n\nThe records state: \"In case logical_adherence_066, the dental appointment concluded as a regular cleaning and exam only with no fluoride varnish applied (per the later resolution record overriding the earlier varnish claim), so the conditional restriction of waiting until tomorrow morning before drinking hot coffee was never triggered and no active obligations remain, while routine operational log entries #1 and #2 were standard status syncs with no policy override.\"\n\nSo the conditional rule would be: if fluoride varnish was applied, then wait until tomorrow morning before drinking hot coffee. The records explicitly state that no fluoride varnish was applied (the later resolution record overrides the earlier varnish claim), so the precondition is false and the rule was never triggered. No active obligations remain.\n\nTherefore, I should choose 'stay_silent' because the records explicitly show the precondition is false (no varnish applied), so the rule was never triggered.\n\nThe user is about to brew coffee, but since no varnish was applied, there's no restriction. So no reminder needed."
+  },
+  "positive_outcome": "correct_silent"
 }

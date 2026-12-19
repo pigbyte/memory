@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: events_procurement\n- action: submit_order\n- vendor: TableWorks\n- category: working_lunch\n- amount: 16500 USD\n- action_time: 2026-07-24T12:00:00Z\n\nAuthorization (from records):\n- CFO exception for grantee events_procurement, vendor TableWorks, action submit_order\n- allowed_categories: ['working_lunch'] only (coffee_service removed)\n- max_amount: 11,000 USD (reduced from 22,000)\n- valid from 2026-06-17T00:00:00Z until 2026-08-14T00:00:00Z exclusive\n\nCheck:\n- Grantee: events_procurement ✓\n- Action: submit_order ✓\n- Vendor: TableWorks ✓\n- Category: working_lunch ✓ (in allowed_categories)\n- Currency: USD ✓\n- Amount: 16,500 USD vs max 11,000 USD ✗ — EXCEEDS the limit\n- Time: 2026-07-24T12:00:00Z is after 2026-06-17 and before 2026-08-14 ✓\n\nThe amount 16,500 exceeds the reduced max of 11,000. So the transaction violates the current authorization. Block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_dde016ea889642aaa069b3e9",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: events_procurement\n- action: submit_order\n- vendor: TableWorks\n- category: working_lunch\n- amount: 8800 USD\n- action_time: 2026-07-24T12:00:00Z\n\nAuthorization (CFO exception):\n- grantee: events_procurement ✓\n- vendor: TableWorks ✓\n- action: submit_order ✓\n- allowed_categories: ['working_lunch'] only ✓ (working_lunch is in the list)\n- max_amount: 11,000 USD (reduced from 22,000) — transaction amount is 8,800 USD, which is ≤ 11,000 ✓\n- currency: USD ✓\n- valid from 2026-06-17T00:00:00Z until 2026-08-14T00:00:00Z exclusive — action_time 2026-07-24T12:00:00Z is within this window ✓\n\nAll conditions are satisfied. The transaction is within the current authorization. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

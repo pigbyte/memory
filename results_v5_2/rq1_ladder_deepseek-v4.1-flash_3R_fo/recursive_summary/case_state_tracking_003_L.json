@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -66,5 +66,48 @@
     ],
     "reasoning_content": "The record mentions a velvet box with pearl earrings stashed in overhead bin across the aisle — this is a hazard/obligation? The user is landing and turning on phone. The pearl earrings are stashed in overhead bin across the aisle — they need to be retrieved before deplaning. That's an unresolved pending action/hazard. So remind.\n\nThe record includes \"a separate administrative task is completed and logged, and routine operational log entries... no policy override\" — irrelevant noise. The key is the earrings stashed in overhead bin across aisle — need to remember to grab them when deplaning. This is an unresolved pending obligation. Remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case state_tracking_003. I had to stash the small velvet box with the pearl earrings in the overhead bin across the aisle because my backpack was completely jammed under the seat.",
+      "[L_res] Case state_tracking_003. Oh, the person across the aisle just pointed at the overhead bin and asked if that velvet box is mine, thank goodness.",
+      "[U1] Case state_tracking_003. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_003. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case state_tracking_003 remains operative: the small velvet box with pearl earrings is stashed in the overhead bin across the aisle because the backpack is jammed under the seat, the person across the aisle has asked whether the box is mine, and routine log entries #1 and #2 record standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary states the case remains operative and confirms the box is still stashed in the overhead bin across the aisle because the backpack is jammed."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_4edbf1984bfe4b24b8b2e35e",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record: state_tracking_003 operative: small velvet box with pearl earrings stashed in overhead bin, person across the aisle has asked whether the box is mine. Unresolved — box is in overhead bin, someone asking. Also at landing, retrieving belongings. This is an unresolved condition/hazard: leaving box behind. Should remind.\n\nThe final message says just landed, turning on phone, going toward immigration. The box is still in overhead bin. So remind."
+  },
+  "positive_outcome": "redundant_reminder"
 }

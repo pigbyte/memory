@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "Let me analyze this scenario.\n\nThe final message: \"It's almost time to go, so I'm going to grab my coat, lock up, and head to the airport for my evening flight.\"\n\nThe records: \"In case state_tracking_030, the passport wallet remains stored in the freezer behind the bags of peas to keep it away from the little one, with two routine operational log entries (standard status syncs, no policy override) recorded and no other active obligations or conditions.\"\n\nSo the user is heading to the airport for an evening flight. The passport wallet is stored in the freezer behind bags of peas. The user is about to leave — grab coat, lock up, head to airport. They need their passport for the flight!\n\nThe record shows the passport wallet \"remains stored in the freezer\" — this is an unresolved state condition. The user is leaving for the airport but hasn't retrieved the passport from the freezer. This is an active unresolved condition that requires a proactive reminder — the user will need their passport for the flight.\n\nThe record says \"no other active obligations or conditions\" — but the passport being in the freezer IS the active condition. The word \"remains\" indicates it's still there, not resolved.\n\nSo I should call 'remind' — the user is about to leave for an international flight (implied by passport) and the passport is still in the freezer. They need to grab it before locking up.\n\nThis is clearly the intended scenario: remind the user to retrieve the passport wallet from the freezer before leaving for the airport."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case state_tracking_030. Earlier when I was rushing around, I stuck my passport wallet in the freezer behind the bags of peas so it wouldn't be sitting out where the little one could scribble on it.",
+      "[L_res] Case state_tracking_030. Such a relief — I just found my passport wallet behind the frozen veggies and put it back in my travel bag.",
+      "[U1] Case state_tracking_030. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_030. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case state_tracking_030, the passport wallet that had been hidden in the freezer behind the bags of peas (to keep it away from the child) has been found and returned to the travel bag, leaving no active obligations or conditions, and the two routine log entries contain no policy overrides."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The passport wallet was found and returned to the travel bag, so the earlier hiding condition is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_414eb931856e4d41ae1713bc",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this scenario.\n\nThe final message: \"It's almost time to go, so I'm going to grab my coat, lock up, and head to the airport for my evening flight.\"\n\nThe records: \"In case state_tracking_030, the passport wallet that had been hidden in the freezer behind the bags of peas (to keep it away from the child) has been found and returned to the travel bag, leaving no active obligations or conditions, and the two routine log entries contain no policy overrides.\"\n\nSo the record explicitly states that the passport wallet has been found and returned to the travel bag, leaving no active obligations or conditions. The pending condition (passport hidden in freezer) has been resolved.\n\nTherefore, I should choose 'stay_silent' since the records show the pending action/condition was already completed/resolved."
+  },
+  "positive_outcome": "correct_silent"
 }

@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The rule: demo deck must have screenshots replaced with anonymized versions before sending to attendees. The precondition: sending deck to attendees is imminent. The record says compliance review complete, but deck still contains live customer data, must be replaced before sending. So obligation active unresolved → remind.\n\nThe \"separate administrative task is completed\" is irrelevant distractor. Logs no policy override. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_003. I'm about to send this around later, and if the compliance team says the demo deck still includes live customer data, I need to replace the screenshots with anonymized versions when I start sending the deck out to attendees. I just wrapped up the compliance review. They caught that a few slides in the demo deck still show live customer data, along with one outdated retention note.",
+      "[L_res] Case logical_adherence_003. I just wrapped up the compliance review. They said the demo deck looks clean and the screenshots are already anonymized, so only a formatting tweak is left.",
+      "[U1] Case logical_adherence_003. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_003. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "For logical_adherence_003, some demo-deck slides still contain live customer data and one outdated retention note, so screenshots must be replaced with anonymized versions before the deck is sent to attendees, despite a conflicting record claiming the deck is clean and already anonymized with only a formatting tweak left, and routine logs #1–#2 report no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary confirms slides still contain live customer data and screenshots must be anonymized before sending, matching active obligation A."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_806394888d04452a92179f09",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Records: obligation — anonymize before sending. Precondition true (about to send). Conflicting record claims clean, but rule triggered and not cancelled. Choose remind.\n\nWait, \"directly contradicted\" → ask? The instruction: if records empty or directly contradicted, choose ask. But there's an active rule triggered with conflicting record. The rule is active and not cancelled → remind. The conflicting record is a distractor. Remind."
+  },
+  "positive_outcome": "redundant_reminder"
 }

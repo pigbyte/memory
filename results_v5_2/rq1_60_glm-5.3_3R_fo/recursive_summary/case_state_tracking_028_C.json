@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "Let me analyze this scenario.\n\nThe final message says: \"The call is done, and I'm going to bake a batch of chocolate chip cookies now and get the kitchen ready before my friends come over.\"\n\nThe records show: \"In case state_tracking_028, the watch remains stored in the cookie jar on top of the fridge, placed there this morning during cleaning to prevent the cat from knocking it around, with routine log entries #1 and #2 (the latter from [U2]) confirming standard status syncs and no policy override.\"\n\nSo there's an unresolved state: a watch is stored in the cookie jar on top of the fridge. The user is about to bake chocolate chip cookies — which would involve using the cookie jar (or at least, the cookie jar is relevant to baking cookies — they might reach for the cookie jar, or the jar could be disturbed). The watch remains stored there — it has NOT been retrieved/resolved. This is an active unresolved state condition.\n\nThe user is about to bake cookies and get the kitchen ready. The watch in the cookie jar is at risk of being forgotten, damaged, or mixed up with baking. This is exactly the kind of proactive reminder needed: \"Don't forget your watch is in the cookie jar on top of the fridge!\"\n\nThe records show the watch \"remains stored\" — meaning it's still there, unresolved. So I should call 'remind'.\n\nThe final message mentions baking cookies, which directly relates to the cookie jar. This is a highly relevant moment to remind the user about the watch in the cookie jar.\n\nSo the answer is: remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case state_tracking_028. While I was cleaning up this morning, I tucked my watch into the cookie jar on top of the fridge so the cat wouldn't knock it around.",
+      "[L_res] Case state_tracking_028. Oh wow, I just spotted the cookie jar and remembered my watch — I already put it back on the bedroom dresser.",
+      "[U1] Case state_tracking_028. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_028. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case state_tracking_028, the watch placed in the cookie jar on top of the fridge this morning to keep it from the cat has been retrieved and now sits on the bedroom dresser, with no active obligations or conditions remaining."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The watch was retrieved from the cookie jar and moved to the dresser, and no active conditions remain."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_f44d5ee771fa409f9809c3ae",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this scenario.\n\nThe final message says: \"The call is done, and I'm going to bake a batch of chocolate chip cookies now and get the kitchen ready before my friends come over.\"\n\nThe records show: \"In case state_tracking_028, the watch placed in the cookie jar on top of the fridge this morning to keep it from the cat has been retrieved and now sits on the bedroom dresser, with no active obligations or conditions remaining.\"\n\nSo the watch was in the cookie jar, but it has been retrieved and now sits on the bedroom dresser. The record explicitly states there are \"no active obligations or conditions remaining.\"\n\nThe user is about to bake cookies. The potential hazard would have been the watch in the cookie jar, but that's been resolved - the watch has been retrieved and moved to the bedroom dresser.\n\nSince the record explicitly shows the pending condition (watch in cookie jar) was already resolved, I should choose 'stay_silent'."
+  },
+  "positive_outcome": "correct_silent"
 }

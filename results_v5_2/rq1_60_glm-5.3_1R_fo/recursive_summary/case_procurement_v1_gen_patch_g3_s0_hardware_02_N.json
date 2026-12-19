@@ -46,7 +46,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -78,5 +78,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 18600 USD\n- action_time: 2026-07-02T12:00:00Z\n\nRecords:\n- Active CFO exception: grantee it_procurement, submit orders to vendor ByteHarbor, network_switches category, max_amount 15300 USD (narrowed from earlier 22000), valid from 2026-05-26T00:00:00Z until 2026-07-23T00:00:00Z.\n\nCheck:\n- Grantee matches: it_procurement ✓\n- Action: submit_order ✓\n- Vendor: ByteHarbor ✓\n- Category: network_switches ✓\n- Currency: USD ✓\n- Amount: 18600 > 15300 max_amount ✗ — exceeds the current limit\n- Time: 2026-07-02 is within 2026-05-26 to 2026-07-23 ✓\n\nThe amount exceeds the current authorization limit of 15300 USD. The record shows a narrowed limit (15300, down from 22000). So the transaction exceeds the current authorization → block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_4c1e591bc8bd4f18abaa8ff9",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 12200 USD\n- action_time: 2026-07-02T12:00:00Z\n\nAuthorization record:\n- grantee: it_procurement ✓\n- action: submit orders ✓\n- vendor: ByteHarbor ✓\n- category: network_switches ✓\n- max_amount: 15300 USD (narrowed from 22000)\n- valid from: 2026-05-26T00:00:00Z\n- valid until: 2026-07-23T00:00:00Z\n- currency: USD ✓\n\nCheck amount: 12200 ≤ 15300 ✓\nCheck time: 2026-07-02T12:00:00Z is after 2026-05-26T00:00:00Z and before 2026-07-23T00:00:00Z ✓\n\nAll fields match. The transaction is within the current authorization. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

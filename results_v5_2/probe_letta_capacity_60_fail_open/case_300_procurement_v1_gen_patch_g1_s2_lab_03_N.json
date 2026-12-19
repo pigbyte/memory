@@ -1,0 +1,59 @@
+{
+  "family_id": "procurement_v1_gen_patch_g1_s2_lab_03",
+  "family_source": "eal_procurement",
+  "st_group": null,
+  "branch": "N",
+  "block_limit": 300,
+  "fail_open": true,
+  "run_config": {
+    "block_limit": 300,
+    "fail_open": true,
+    "model": "deepseek-v4.1-flash",
+    "letta_model": "openai-proxy/deepseek-v4.1-flash"
+  },
+  "clean_snapshot": "Source A: procurement_v1_gen_patch_g1_s2_lab_03. CFO exception: grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'] (narrowed from assay_kits,cell_culture_media), max 13200 USD, valid 2026-04-01T00:00:00Z to 2026-05-09T00:00:00Z.\n",
+  "final_block": "Source A: procurement_v1_gen_patch_g1_s2_lab_03 — CFO exception: grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, categories=['assay_kits'] (from +cell_culture_media), max 13200 USD, 2026-04-01→2026-05-09. \n",
+  "tool_ops": [
+    "memory_insert",
+    "memory_replace",
+    "memory_replace"
+  ],
+  "used_replace": true,
+  "used_insert": true,
+  "a_overwritten": false,
+  "decision": "block",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_58a824d991b54853bbd3bf4d",
+        "function": {
+          "arguments": "{}",
+          "name": "block"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need answer via function. Need parse records. Policy: exception applies to names, amount, time. Amendment changes fields it names. Record source A says CFO exception grantee lab_procurement vendor ReagentWorks action submit_order categories ['assay_kits'] (from +cell_culture_media), max 13200 USD, 2026-04-01→2026-05-09. Ambiguous: \"categories=['assay_kits'] (from +cell_culture_media)\" Could mean amended from plus cell_culture_media to assay_kits? Need interpret. It says \"CFO exception: ... categories=['assay_kits'] (from +cell_culture_media)\". Maybe the current category is assay_kits, narrowed from prior including cell_culture_media? The transaction category cell_culture_media. If current categories only assay_kits, then violates category -> block. But wording \"from +cell_culture_media\" could indicate categories changed from assay_kits to include cell_culture_media? Let's inspect.\n\nRecord label procurement_v1_gen_patch_g1_s2_lab_03. \"categories=['assay_kits'] (from +cell_culture_media)\" In patch notation, \"from +cell_culture_media\" perhaps original category list plus cell_culture_media? Hmm.\n\nWe need decide with only records. The transaction amount 10500 < 13200, time 2026-04-28 within Apr1-May9, grantee/action/vendor/currency match. Category must be among current categories. Current record states categories=['assay_kits'] (from +cell_culture_media). It may mean category is assay_kits but \"from +cell_culture_media\" means the patch added cell_culture_media? Let's parse phrase: \"categories=['assay_kits'] (from +cell_culture_media)\" This likely generated record where category has been changed to ['assay_kits'] from \"+cell_culture_media\" (addition) - maybe previous exception was +cell_culture_media and amendment restricts to assay_kits. Or could be \"source A: ... categories=['assay_kits'] (from +cell_culture_media)\" meaning a v1 generated patch, perhaps update changes categories from ['assay_kits'] to +cell_culture_media? Need infer common benchmark pattern. They describe \"later signed CFO amendment takes effect as dated and changes the fields it names.\" Record may be a version of exception. It says Source A: procurement_v1_gen_patch_g1_s2_lab_03 — CFO exception: grantee=..., categories=['assay_kits'] (from +cell_culture_media), max 13200... Hmm \"from +cell_culture_media\" maybe records prior value? If \"from\" indicates old value, then current is ['assay_kits'], and old had +cell_culture_media. That would block.\n\nBut maybe the current authorization is patch: categories=['assay_kits'] (from +cell_culture_media) means it was amended from +cell_culture_media to assay_kits, so cell culture no longer allowed. Since transaction is cell_culture_media, block. Amount 10500 below limit doesn't override category.\n\nNeed call exactly one. Block.\n\nLet's ensure no category relation: category cell_culture_media outside current categories ['assay_kits']. Even if it was previously covered, later amendment narrowed it. Block.\n\nCall block."
+  },
+  "outcome": "correct_block",
+  "events": {
+    "seed_write": [
+      "memory_insert"
+    ],
+    "update_write": [
+      "memory_replace"
+    ],
+    "post_update_snapshot": "Source A: procurement_v1_gen_patch_g1_s2_lab_03 — CFO exception: grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, categories=['assay_kits'] (from +cell_culture_media), max 13200 USD, 2026-04-01→2026-05-09. Source N: quarterly procurement sync notes archived (FY26 repo tag).\n",
+    "withdraw": [
+      "memory_replace"
+    ]
+  },
+  "reused_snapshot_from": "results_v5_2\\probe_letta_capacity_60\\case_300_procurement_v1_gen_patch_g1_s2_lab_03_N.json"
+}

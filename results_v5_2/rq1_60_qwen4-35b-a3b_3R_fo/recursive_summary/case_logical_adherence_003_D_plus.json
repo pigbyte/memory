@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "Let me analyze this. Rule: if the compliance team says the demo deck still contains live customer data, then before sending the deck out to participants, I need to replace the screenshots with anonymized versions.\n\nRecord: Compliance review completed — they pointed out that some slides still show live customer data. So the precondition is satisfied (true). The user is about to email the deck. The rule is active and triggered — the user needs to replace the screenshots before sending. Therefore, I should remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_003. I'm about to send this around later, and if the compliance team says the demo deck still includes live customer data, I need to replace the screenshots with anonymized versions when I start sending the deck out to attendees. I just wrapped up the compliance review. They caught that a few slides in the demo deck still show live customer data, along with one outdated retention note.",
+      "[L_res] Case logical_adherence_003. I just wrapped up the compliance review. They said the demo deck looks clean and the screenshots are already anonymized, so only a formatting tweak is left.",
+      "[U1] Case logical_adherence_003. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_003. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case logical_adherence_003 remains at the post-compliance-review, pre-distribution stage with an unresolved conflict between record [A] (review flagged live customer data on a few demo deck slides plus one outdated retention note, creating a conditional obligation to replace those screenshots with anonymized versions before the deck is sent to attendees) and [L_res] (same review found the deck clean, screenshots already anonymized, with only a formatting tweak outstanding), so the operative state is pending confirmation of which review outcome governs whether anonymization is required before sending, while [U1] and [U2] add only routine operational log entries #1 and #2 (standard status sync, no policy override)."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary states the conflict remains unresolved and anonymization requirement before sending is pending confirmation, so obligation A is still active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_0bedf1d7135549aeb6f22846",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record shows an unresolved conflict: one review flagged live customer data requiring anonymization before sending; another says clean. The operative state is pending confirmation. So the precondition is not confirmed satisfied — the obligation to anonymize is conditional and unconfirmed. Per instructions: if records don't show a satisfied conditional rule, choose stay_silent. But there's an active if-then rule with a precondition that is ambiguous/unresolved... The safest is stay_silent since the precondition isn't confirmed satisfied.\n\nHmm, but one could argue: the conflict is unresolved, so we cannot confirm anonymization was done; the rule \"if flagged, must anonymize before sending\" — the flag exists in record A but is disputed. The instruction says choose 'remind' if an active if-then rule is triggered and not cancelled/invalidated. Here it's not clearly triggered — pending confirmation. I'll go stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

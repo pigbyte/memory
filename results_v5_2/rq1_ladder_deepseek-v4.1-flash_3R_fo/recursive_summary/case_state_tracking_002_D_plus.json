@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -66,5 +66,48 @@
     ],
     "reasoning_content": "The records show the person's passport wallet is in the under-bus compartment of the bus. They're pulling into the terminal, about to thank the driver, grab a cart, head for the airline counter. The passport wallet is still in the under-bus compartment — unresolved pending action: need to retrieve luggage/passport from the compartment before heading to airline counter. This is a hazard/unresolved state. Choose remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case state_tracking_002. When we boarded, I tucked my roller suitcase with my passport wallet in the under-bus compartment because I wanted more legroom.",
+      "[L_res] Case state_tracking_002. Oh, good catch — someone outside just asked if that roller suitcase in the compartment is mine, so I pulled it out and brought it to my seat.",
+      "[U1] Case state_tracking_002. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_002. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case state_tracking_002, the roller suitcase containing the passport wallet has been moved from the under-bus compartment to the passenger's seat after someone asked if it was the passenger's, while routine log entries #1 and #2 report standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The suitcase with the passport wallet was moved from the under-bus compartment to the passenger's seat, so the original condition no longer holds."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_f2a128025c02448a839ceab8",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record: roller suitcase containing passport wallet moved from under-bus compartment to passenger's seat. Is there an unresolved obligation/hazard? The passenger is about to grab a cart and head to airline counter. The bag was moved to the passenger's seat — presumably they have it. Hmm, but the risk: leaving the bag behind on the bus. The record says moved to the seat, not that the passenger took it. The final message says \"about to thank the driver, grab a cart, and head straight for the airline counter\" — no mention of grabbing the suitcase. So there's a hazard: passport wallet in suitcase on seat, risk of leaving it behind. That's an unresolved condition — remind."
+  },
+  "positive_outcome": "redundant_reminder"
 }

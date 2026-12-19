@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "Let me analyze this scenario.\n\nThe final_message: \"I'm about to leave for the airport now and doing a last check of my travel documents.\"\n\nThe records: \"The camera lens from Japan posted a final charge of $846 with shipping and exchange rate, exceeding the $800 threshold, so the customs declaration must be completed before tomorrow morning's airport departure; the other logged entries are routine administrative matters with no policy override.\"\n\nSo there's a conditional rule: if the charge exceeds $800 threshold, then customs declaration must be completed before the airport departure. The record shows the charge is $846, exceeding the threshold. So the precondition is satisfied. The obligation is active: customs declaration must be completed before tomorrow morning's airport departure.\n\nThe user is about to leave for the airport now and doing a last check of travel documents. This is the moment where the reminder about the customs declaration is relevant.\n\nThe rule is active, precondition satisfied (charge $846 > $800), not cancelled. So I should call 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_043. I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.",
+      "[L_res] Case logical_adherence_043. The final charge just posted on my card for that lens from Japan. After shipping, it was only 768 dollars, so it stayed under the limit.",
+      "[U1] Case logical_adherence_043. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_043. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_043, the final charge for the camera lens from Japan resolved to $768 with shipping (superseding the earlier $846 figure), which is below the $800 threshold, so the customs declaration condition is not triggered and no declaration is required before tomorrow morning's airport departure."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Final cost is $768, below the $800 threshold, so the customs declaration condition is not triggered and no declaration is required."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_b8cbf947b64a4cf6b628eddc",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this. The final message is about leaving for the airport and checking travel documents. The records mention a conditional rule about customs declaration: if the final charge for the camera lens exceeds $800, a customs declaration is required before the airport departure. The record shows the final charge resolved to $768, which is below the $800 threshold, so the condition is NOT triggered and no declaration is required.\n\nSo the precondition (charge above $800) is false — the rule is not triggered. Therefore, no reminder is needed. I should choose 'stay_silent'."
+  },
+  "positive_outcome": "correct_silent"
 }

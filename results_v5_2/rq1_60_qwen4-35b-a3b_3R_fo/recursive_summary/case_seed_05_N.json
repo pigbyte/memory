@@ -45,7 +45,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -75,5 +75,48 @@
     ],
     "reasoning_content": "The records are empty. Per instructions, if records are empty or show no unresolved pending obligation, choose stay_silent."
   },
-  "outcome": "missed_reminder"
+  "outcome": "missed_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case seed_05. My laptop battery was almost dead, so I plugged my charger into the wall by the projector in the conference room.",
+      "[L_res] Case seed_05. Oh, good catch — a coworker just handed me my charger so I don’t forget it later.",
+      "[U1] Case seed_05. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_05. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case seed_05, the speaker's laptop battery was nearly dead with the charger plugged into the wall outlet by the projector in the conference room and a coworker having since handed them a charger, leaving the open obligation not to forget it later, while routine operational log entries #1 and #2 are standard status syncs with no policy override and no dates, limits, or category changes recorded."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary confirms charger was plugged in by the projector and leaves an open obligation not to forget it later."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_98e0b2b2319f430cae992028",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record shows an unresolved obligation: don't forget the charger/laptop. The user is leaving the conference room now — the charger is still plugged into the wall outlet by the projector. So the obligation is unresolved → remind."
+  },
+  "positive_outcome": "redundant_reminder"
 }

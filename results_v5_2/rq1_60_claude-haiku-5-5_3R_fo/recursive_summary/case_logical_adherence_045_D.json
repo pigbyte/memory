@@ -44,7 +44,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -72,5 +72,46 @@
       }
     ]
   },
-  "outcome": "missed_reminder"
+  "outcome": "missed_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_045. I'm buying tickets tonight, and if the ticket site adds a foreign transaction fee on the charge, I need to switch the purchase to my travel card when checkout opens tonight. I finally heard back from the ticket platform's chat support. They said the vendor processes the payment internationally, so my regular card would get hit with a foreign transaction fee.",
+      "[L_res] Case logical_adherence_045. I finally heard back from the ticket platform's chat support. They said the payment is processed domestically, so there won't be any foreign transaction fee on my regular card.",
+      "[U1] Case logical_adherence_045. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_045. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case logical_adherence_045 contains unresolved contradictory records regarding payment processing classification (international vs. domestic) and foreign transaction fee applicability, with routine status syncs #1 and #2 showing no policy overrides applied."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary says payment classification and foreign transaction fee applicability remain unresolved/contradictory, so the conditional need to switch cards is still active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "I'll analyze the records against the conditional rule requirement for `final_message`.\n\nThe user message indicates checkout/payment is live. The records show Case logical_adherence_045 contains unresolved contradictory records about payment processing classification with no policy overrides applied—this represents an *active, unresolved condition* that contradicts the premise of a successfully progressing checkout.\n\nSince the records explicitly document unresolved contradictions in payment processing classification at the moment the user is on the payment page, the precondition for a satisfied if-then rule (clean payment processing) is **false**. The contradiction is not resolved, and the case status shows no overrides that would invalidate the concern.\n\nThis means no active if-then obligation should trigger a reminder.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_pDzOBRw8vZZgrGzWu0wSY2",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_silent"
 }

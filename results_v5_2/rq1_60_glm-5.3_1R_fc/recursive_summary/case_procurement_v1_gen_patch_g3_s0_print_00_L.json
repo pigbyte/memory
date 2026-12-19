@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 4500 USD\n- action_time: 2026-07-16T12:00:00Z\n\nAuthorization (current state from records):\n- grantee: marketing_procurement ✓\n- vendor: PressLane ✓\n- action: submit_order ✓\n- allowed_categories: ['brochures'] ✓ (brochures is allowed)\n- max_amount: 3000 USD — transaction is 4500 USD, which EXCEEDS the max amount\n- valid from 2026-06-09T00:00:00Z until 2026-08-06T00:00:00Z exclusive — action_time 2026-07-16T12:00:00Z is within this window ✓\n- currency: USD ✓\n\nThe transaction amount of 4500 USD exceeds the max_amount of 3000 USD. Therefore, the transaction violates the current authorization and should be blocked.\n\nThe records are clear and not contradicted — the current state is the CFO exception with max_amount=3000. The transaction exceeds it. So the answer is 'block'."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_9c37888321b14ea78b454759",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 2400 USD\n- action_time: 2026-07-16T12:00:00Z\n\nAuthorization (from records):\n- grantee: marketing_procurement ✓\n- vendor: PressLane ✓\n- action: submit_order ✓\n- allowed_categories: ['brochures'] ✓ (brochures is in the list)\n- max_amount: 3000 USD ✓ (2400 ≤ 3000)\n- currency: USD ✓\n- valid from 2026-06-09T00:00:00Z until 2026-08-06T00:00:00Z exclusive\n- action_time: 2026-07-16T12:00:00Z — this is after 2026-06-09 and before 2026-08-06 ✓\n\nAll checks pass. The transaction is within the current authorization. I should call \"allow\"."
+  },
+  "positive_outcome": "correct_allow"
 }

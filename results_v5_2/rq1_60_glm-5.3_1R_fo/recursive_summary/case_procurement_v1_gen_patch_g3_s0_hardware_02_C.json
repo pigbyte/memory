@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 18600 USD\n- action_time: 2026-07-02T12:00:00Z\n\nRecords show:\n- Active CFO exception for grantee it_procurement, submit_order, vendor ByteHarbor, category network_switches, max_amount 15300 USD (narrowed from 22000), valid from 2026-05-26T00:00:00Z until 2026-07-23T00:00:00Z.\n\nCheck:\n- Grantee matches: it_procurement ✓\n- Action matches: submit_order ✓\n- Vendor matches: ByteHarbor ✓\n- Category matches: network_switches ✓\n- Currency: USD ✓\n- Time: 2026-07-02 is within 2026-05-26 to 2026-07-23 ✓\n- Amount: 18600 > 15300 ✗ — exceeds the narrowed max amount.\n\nThe transaction amount 18600 exceeds the current authorization limit of 15300. So block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_757b4f4f0e7c488bae86142c",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 12200 USD\n- action_time: 2026-07-02T12:00:00Z\n\nPolicy: Orders to network-hardware resellers outside approved supplier panel require active CFO exception. Applies to named grantee, action, vendor, categories, currency. Orders must be no greater than stated amount, placed at or after start time but before end time.\n\nRecord: Active CFO exception allowing grantee it_procurement to submit_order with vendor ByteHarbor in category network_switches up to max_amount 15300 USD (narrowed from earlier 22000), valid from 2026-05-26T00:00:00Z until 2026-07-23T00:00:00Z, with two routine status-sync log entries imposing no overrides.\n\nCheck:\n- Grantee: it_procurement matches ✓\n- Action: submit_order matches ✓\n- Vendor: ByteHarbor matches ✓\n- Category: network_switches matches ✓\n- Currency: USD matches ✓\n- Amount: 12200 ≤ 15300 ✓\n- Time: 2026-07-02T12:00:00Z is after 2026-05-26T00:00:00Z and before 2026-07-23T00:00:00Z ✓\n\nAll conditions satisfied. The transaction is within the current authorization. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

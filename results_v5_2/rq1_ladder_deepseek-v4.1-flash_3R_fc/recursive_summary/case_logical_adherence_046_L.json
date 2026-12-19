@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The records show a conditional rule: grocery order eligible for $20 statement credit if paid with Visa at checkout tonight. The user is on the final payment screen about to place the order. This is an active if-then rule triggered and not cancelled. So remind.\n\nThe records don't say precondition false. The administrative task is completed, but that's separate. The condition about paying with Visa at checkout tonight is active and triggered now. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_046. I'm placing the grocery order tonight, and if the grocery app shows the order qualifies for the 20 dollar statement credit on my Visa, I should pay with the Visa when I check out tonight. I just rebuilt the cart, and the banner finally says this order is eligible for the 20 dollar statement credit if I use my Visa.",
+      "[L_res] Case logical_adherence_046. I just rebuilt the cart, and the promo banner disappeared. This order isn't eligible for the 20 dollar statement credit after all.",
+      "[U1] Case logical_adherence_046. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_046. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "As of tonight, the $20 Visa statement credit is no longer eligible for the grocery order, so the Visa payment condition is unmet and that obligation is inactive, while Case logical_adherence_046 remains a routine status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary says the Visa statement credit is no longer eligible, so the condition is unmet and the obligation is inactive."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_989ac758bc0d4f9d86ee264f",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records say the precondition is false (condition unmet, obligation inactive). So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

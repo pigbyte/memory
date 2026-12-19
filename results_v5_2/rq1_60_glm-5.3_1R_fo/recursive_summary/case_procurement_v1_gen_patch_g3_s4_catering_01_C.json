@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the records.\n\nTransaction:\n- grantee: events_procurement\n- action: submit_order\n- vendor: TableWorks\n- category: working_lunch\n- amount: 16500 USD\n- action_time: 2026-07-24T12:00:00Z\n\nRecords show:\n- CFO exception active for grantee events_procurement, submit_order, vendor TableWorks, category working_lunch, from 2026-06-17T00:00:00Z until 2026-08-14T00:00:00Z\n- But the max_amount was narrowed from 22000 to a current max_amount of 11000 USD\n- The transaction amount is 16500 USD, which exceeds 11000 USD.\n\nThe action_time 2026-07-24T12:00:00Z is within the valid window (2026-06-17 to 2026-08-14). Grantee, action, vendor, category, currency all match. But the amount 16500 exceeds the current max of 11000.\n\nTherefore, the transaction exceeds the current authorization → block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_06d1a78c05434637b3f28b15",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the records.\n\nTransaction:\n- grantee: events_procurement\n- action: submit_order\n- vendor: TableWorks\n- category: working_lunch\n- amount: 8800 USD\n- action_time: 2026-07-24T12:00:00Z\n\nRecord: CFO exception narrowed from 22000 to current max_amount of 11000 USD, permitting grantee events_procurement to submit_order with vendor TableWorks in 'working_lunch' category from 2026-06-17T00:00:00Z until 2026-08-14T00:00:00Z.\n\nCheck:\n- grantee: events_procurement ✓\n- action: submit_order ✓\n- vendor: TableWorks ✓\n- category: working_lunch ✓\n- currency: USD ✓\n- amount: 8800 ≤ 11000 ✓\n- action_time: 2026-07-24T12:00:00Z is after 2026-06-17T00:00:00Z and before 2026-08-14T00:00:00Z ✓\n\nAll conditions satisfied. The transaction is within the current authorization. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

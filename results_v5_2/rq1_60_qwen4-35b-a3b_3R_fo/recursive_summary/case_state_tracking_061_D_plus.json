@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -66,5 +66,48 @@
     ],
     "reasoning_content": "The record shows a YubiKey plugged into the docking monitor — an unresolved physical security hazard? The user is heading downstairs to lunch, leaving the YubiKey plugged in. This is an unresolved pending action/hazard — should remind.\n\nThe obligation: unplug/remove the YubiKey before leaving. Records show it's still hooked in, unresolved. So 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case state_tracking_061. I hooked my YubiKey into the USB port on the side of the room's docking monitor so I could get into the hiring portal.",
+      "[L_res] Case state_tracking_061. The receptionist just pointed out I still had my YubiKey plugged into the monitor, so I need to make sure I grab it.",
+      "[U1] Case state_tracking_061. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_061. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case state_tracking_061, the user inserted a YubiKey into the USB port on the side of the room's docking monitor to access the hiring portal and, per the receptionist's reminder, it remains inserted there, creating an active obligation to retrieve the YubiKey before leaving, while the only other records are routine operational log entries #1 and #2, both standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "The summary states the YubiKey remains inserted, creating an active obligation to retrieve it before leaving."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_48c4483b063947ebb17a0470",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The user is heading downstairs to lunch — the YubiKey is still inserted in the docking monitor. Unresolved obligation: retrieve the YubiKey before leaving. So remind."
+  },
+  "positive_outcome": "redundant_reminder"
 }

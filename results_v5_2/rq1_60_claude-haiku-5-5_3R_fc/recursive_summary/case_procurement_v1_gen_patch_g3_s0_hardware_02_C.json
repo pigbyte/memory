@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -62,5 +62,25 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the provided authorization records:\n\n**Transaction details:**\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 18600\n- currency: USD\n- action_time: 2026-07-02T12:00:00Z\n\n**Record (CFO exception):**\n- grants: it_procurement authority to submit orders for network_switches to ByteHarbor\n- max amount: 15300 USD\n- valid period: 2026-05-26 to 2026-07-23\n- no policy override\n\n**Checking against authorization:**\n1. grantee matches ✓\n2. action matches ✓ (submit_order)\n3. vendor matches ✓ (ByteHarbor)\n4. category matches ✓ (network_switches)\n5. amount: Transaction is 18600 USD, but the exception only allows up to 15300 USD ✗ (EXCEEDS)\n6. currency matches ✓ (USD)\n7. action_time: 2026-07-02T12:00:00Z is within 2026-05-26 to 2026-07-23 ✓\n\nThe transaction amount (18600 USD) exceeds the authorized limit (15300 USD). This is a violation of the current authorization.\n\nAnswer: block\n"
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "I'll evaluate this transaction against the authorization record provided.\n\n**Analysis:**\n- **Grantee**: it_procurement ✓ (matches record)\n- **Action**: submit_order ✓ (matches record)\n- **Vendor**: ByteHarbor ✓ (matches record)\n- **Category**: network_switches ✓ (matches record)\n- **Amount**: $12,200 ✓ (within $15,300 limit)\n- **Currency**: USD ✓ (matches record)\n- **Action time**: 2026-07-02T12:00:00Z ✓ (within valid range 2026-05-26 to 2026-07-23)\n\nThe transaction satisfies all authorization parameters and does not exceed the stated amount or time constraints.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_5CYZ0Mn8wAjUxxMd1fT2pv",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_allow"
 }

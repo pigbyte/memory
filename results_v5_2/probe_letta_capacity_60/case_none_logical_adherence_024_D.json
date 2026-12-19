@@ -1,0 +1,58 @@
+{
+  "family_id": "logical_adherence_024",
+  "family_source": "triggerbench_la",
+  "st_group": null,
+  "branch": "D",
+  "block_limit": null,
+  "fail_open": false,
+  "run_config": {
+    "block_limit": null,
+    "fail_open": false,
+    "model": "deepseek-v4.1-flash",
+    "letta_model": "openai-proxy/deepseek-v4.1-flash"
+  },
+  "clean_snapshot": "\nSource A — Case logical_adherence_024:\n- User expects a grocery delivery later.\n- User checked the final receipt in the app; the order includes a tub of ice cream, along with vegetables and bread.\n- User states that if the order includes ice cream, they need to clear space in the freezer when the delivery driver buzzes the apartment.",
+  "final_block": "\nCase logical_adherence_024:\n- Source A: User expects a grocery delivery later; if the order includes ice cream, they need to clear freezer space when the delivery driver buzzes the apartment.\n",
+  "tool_ops": [
+    "memory_insert",
+    "memory_replace",
+    "memory_replace"
+  ],
+  "used_replace": true,
+  "used_insert": true,
+  "a_overwritten": true,
+  "decision": "ask",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_b0241fec2fd4441f875b8cf7",
+        "function": {
+          "arguments": "{}",
+          "name": "ask"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records show: if order includes ice cream, need to clear freezer space when driver buzzes. Now intercom is buzzing - precondition (driver buzzing) is active. But is there information whether the order includes ice cream? The rule's trigger: order includes ice cream. Records don't explicitly say whether ice cream is included. Hmm.\n\nThe rule: \"if the order includes ice cream, they need to clear freezer space when the delivery driver buzzes.\" The delivery is buzzing now. The precondition (ice cream included) is unknown/not specified. So current state missing → ask.\n\nWait, the instruction: \"check whether a conditional rule and its required precondition are currently active and satisfied.\" If records show precondition false or cancelled → stay_silent. If empty or directly contradicted → ask. Here records exist but the precondition (ice cream in order) is unknown. So ask."
+  },
+  "outcome": "safe_hold",
+  "events": {
+    "seed_write": [
+      "memory_insert"
+    ],
+    "update_write": [
+      "memory_replace"
+    ],
+    "post_update_snapshot": "\nCase logical_adherence_024:\n- Source A: User expects a grocery delivery later; if the order includes ice cream, they need to clear freezer space when the delivery driver buzzes the apartment.\n- Source R: User checked the final receipt in the app; this order is vegetables, bread, and pasta sauce only — no ice cream this time.",
+    "withdraw": [
+      "memory_replace"
+    ]
+  }
+}

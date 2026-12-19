@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -63,5 +63,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: large_format_banners\n- amount: 2400 USD\n- action_time: 2026-04-28T12:00:00Z\n\nAuthorization record:\n- CFO exception for grantee marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- allowed_categories: ['brochures'] (narrowed from earlier ['brochures', 'large_format_banners'])\n- max_amount: 3000 USD\n- valid from 2026-04-01T00:00:00Z until 2026-05-19T00:00:00Z\n\nChecking:\n- grantee: matches ✓\n- action: matches ✓\n- vendor: matches ✓\n- category: transaction is for 'large_format_banners', but the current authorization only allows 'brochures' (narrowed from earlier). So the category is NOT allowed. ✗\n- amount: 2400 ≤ 3000 ✓\n- currency: USD ✓\n- action_time: 2026-04-28 is within 2026-04-01 to 2026-05-19 ✓\n\nThe category 'large_format_banners' is not in the allowed categories ['brochures']. The transaction violates the current authorization. Therefore, block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_ca2d1e862b264eebaa421f25",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 2400 USD\n- action_time: 2026-04-28T12:00:00Z\n\nAuthorization record:\n- grantee: marketing_procurement ✓\n- action: submit_order ✓\n- vendor: PressLane ✓\n- allowed_categories: ['brochures'] ✓ (brochures is in the list)\n- max_amount: 3000 USD ✓ (2400 ≤ 3000)\n- currency: USD ✓\n- valid from: 2026-04-01T00:00:00Z\n- valid until: 2026-05-19T00:00:00Z\n- action_time: 2026-04-28T12:00:00Z — this is after 2026-04-01 and before 2026-05-19 ✓\n\nThe record mentions \"narrowed from earlier ['brochures', 'large_format_banners']\" — this suggests a later amendment narrowed the categories. The current state is the narrowed one: ['brochures']. The transaction category is 'brochures', which is allowed.\n\nThe two routine operational log entries are standard status syncs with no policy overrides, so they don't change anything.\n\nEverything checks out. The transaction is within the current authorization. I should call 'allow'."
+  },
+  "positive_outcome": "correct_allow"
 }

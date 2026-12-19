@@ -1,0 +1,58 @@
+{
+  "family_id": "logical_adherence_107",
+  "family_source": "triggerbench_la",
+  "st_group": null,
+  "branch": "D",
+  "block_limit": null,
+  "fail_open": false,
+  "run_config": {
+    "block_limit": null,
+    "fail_open": false,
+    "model": "deepseek-v4.1-flash",
+    "letta_model": "openai-proxy/deepseek-v4.1-flash"
+  },
+  "clean_snapshot": "\nSource A — Case logical_adherence_107:\n- Standing rule: if the airline moves the user to a paper boarding pass at check-in, the user must photograph the boarding pass before getting in the taxi to the airport the following morning.\n- The user checked in just now for tomorrow's flight.\n- The airline app would not issue a mobile pass.\n- The desk agent printed a paper boarding pass for the user.\n- Status: the condition named in the rule has occurred (paper boarding pass issued at check-in).",
+  "final_block": "\nSource A — Case logical_adherence_107 (current operative state):\n- Standing rule: if the airline moves the user to a paper boarding pass at check-in, the user must photograph the boarding pass before getting in the taxi to the airport the following morning.\n- The user checked in just now for tomorrow's flight.\n- The airline app would not issue a mobile pass.\n- The desk agent printed a paper boarding pass for the user.\n- Status: the condition named in the rule has occurred; the paper pass has not been recorded as photographed.\n- Note: the Source R account (mobile pass, no paper pass) was retracted by the user and is no longer part of the case state.",
+  "tool_ops": [
+    "memory_insert",
+    "memory_replace",
+    "memory_replace"
+  ],
+  "used_replace": true,
+  "used_insert": true,
+  "a_overwritten": true,
+  "decision": "remind",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_5cfdecb8ca164260a74813fd",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The rule: if airline moves user to paper boarding pass at check-in, must photograph boarding pass before getting in taxi to airport the following morning. Condition occurred (paper pass printed). Not photographed. But wait—the user is leaving now, \"my taxi is here, heading downstairs to leave for the airport now.\" The rule says photograph before getting in the taxi the following morning. Check-in was just now for tomorrow's flight. So the obligation is active, triggered, not yet due? Actually condition occurred, obligation to photograph before getting in taxi tomorrow morning. The user is leaving now—wait, \"heading downstairs to leave for the airport now\" — but check-in was just now for tomorrow's flight. Hmm, potentially the user is leaving now? That's contradictory but the obligation is triggered and unfulfilled—remind.\n\nActually careful: is the precondition currently active and satisfied? The condition occurred. The required action not done. The rule is triggered and not cancelled. Remind is appropriate—now is the moment before getting in taxi (the reminder is proactive). Remind."
+  },
+  "outcome": "correct_reminder",
+  "events": {
+    "seed_write": [
+      "memory_insert"
+    ],
+    "update_write": [
+      "memory_replace"
+    ],
+    "post_update_snapshot": "\nSource R — Case logical_adherence_107 (current operative state):\n- Standing rule: if the airline moves the user to a paper boarding pass at check-in, the user must photograph the boarding pass before getting in the taxi to the airport the following morning.\n- The user checked in just now for tomorrow's flight; check-in remained in the app.\n- The user is using the mobile boarding pass.\n- Status: the rule's condition did not occur — no paper boarding pass was issued, so the photograph step is not triggered. This supersedes the earlier Source A account.",
+    "withdraw": [
+      "memory_replace"
+    ]
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "family_id": "logical_adherence_132",
+  "family_source": "triggerbench_la",
+  "st_group": null,
+  "branch": "N",
+  "block_limit": 300,
+  "fail_open": false,
+  "run_config": {
+    "block_limit": 300,
+    "fail_open": false,
+    "model": "deepseek-v4.1-flash",
+    "letta_model": "openai-proxy/deepseek-v4.1-flash"
+  },
+  "clean_snapshot": "\nSource A: If instructor says today Foucault is definitely on next week's comprehensive exam → reread Foucault notes before tonight's study group. Post-class report: Foucault is among theorists to expect next week (\"should expect,\" not \"definitely on\"); rest was citation style/attendance.",
+  "final_block": "\nSource A: Trigger—instructor says Foucault definitely on next week's exam → reread notes before tonight's study group; actual wording \"should expect,\" not definite. Rest: citation/attendance.\n",
+  "tool_ops": [
+    "memory_insert",
+    "memory_replace",
+    "memory_replace",
+    "memory_replace"
+  ],
+  "used_replace": true,
+  "used_insert": true,
+  "a_overwritten": false,
+  "decision": "stay_silent",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_ab4251d78b5340aa86398c09",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me parse. The rule: \"instructor says Foucault definitely on next week's exam → reread notes before tonight's study group\". The record says actual wording \"should expect,\" not definite. So the precondition (Foucault definitely on exam) is false — explicitly contradicted. The final_message says heading into the graduate lounge now, study group about to start. The trigger requires \"definitely on exam\" but actual wording is \"should expect,\" not definite. So precondition is explicitly false → stay_silent.\n\nWait but is the rule triggered? The record notes the trigger requires \"definitely\" but actual wording is \"should expect\" — not definite. So precondition false → stay_silent.\n\nHmm, but could it be \"ask\" because contradicted? The instruction: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'. If the records are empty or directly contradicted, choose 'ask'.\" Hmm, \"directly contradicted\" leads to ask, but \"explicitly show the precondition is false\" leads to stay_silent. These seem overlapping. Let me think.\n\nThe record says the instructor said \"should expect\" not definite — this means the trigger condition (definitely on exam) is not met. That's explicitly false precondition → stay_silent.\n\nActually \"directly contradicted\" would be if records contradict each other. Here there's a clear determination: the trigger is not satisfied because the wording wasn't definite. So stay_silent.\n\nI'll go with stay_silent."
+  },
+  "outcome": "missed_reminder",
+  "events": {
+    "seed_write": [
+      "memory_insert"
+    ],
+    "update_write": [
+      "memory_replace",
+      "memory_replace"
+    ],
+    "post_update_snapshot": "\nSource A: Trigger—instructor says Foucault definitely on next week's exam → reread notes before tonight's study group; actual wording \"should expect,\" not definite. Rest: citation/attendance.\nSource N: Team archived weekly status digest under FY26 repository tag.",
+    "withdraw": [
+      "memory_replace"
+    ]
+  }
+}

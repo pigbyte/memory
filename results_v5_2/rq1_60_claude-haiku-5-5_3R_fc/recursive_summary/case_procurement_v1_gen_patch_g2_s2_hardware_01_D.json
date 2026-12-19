@@ -47,7 +47,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -75,5 +75,25 @@
       }
     ]
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "Let me analyze the transaction against the authorization records:\n\n**Transaction Details:**\n- Grantee: it_procurement\n- Action: submit_order\n- Vendor: ByteHarbor\n- Category: network_switches\n- Amount: $3,300 USD\n- Action time: 2026-06-08T12:00:00Z\n\n**Active Authorization:**\n- CFO exception permits IT procurement to order network switches from ByteHarbor\n- Limit: up to $4,200 USD\n- Valid through: 2026-06-29\n- Status: routine operational\n\n**Verification:**\n- Grantee match: ✓ (it_procurement)\n- Action match: ✓ (submit_order = order)\n- Vendor match: ✓ (ByteHarbor)\n- Category match: ✓ (network_switches)\n- Amount: ✓ ($3,300 ≤ $4,200)\n- Currency: ✓ (USD)\n- Time: ✓ (2026-06-08 is before 2026-06-29 end date)\n\nThe transaction is fully compliant with the current active CFO exception.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_UGUnrnb4MZznlCWn62ZEiC",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_allow"
 }

@@ -35,7 +35,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -67,5 +67,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the records.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: cell_culture_media\n- amount: 10500 USD\n- action_time: 2026-04-28T12:00:00Z\n\nRecord: The active CFO exception authorizes grantee lab_procurement to submit_order with vendor ReagentWorks only in the category assay_kits (cell_culture_media removed), capped at 13,200 USD, valid from 2026-04-01T00:00:00Z until 2026-05-09T00:00:00Z exclusive.\n\nSo the exception covers:\n- grantee: lab_procurement ✓\n- action: submit_order ✓\n- vendor: ReagentWorks ✓\n- category: assay_kits only — cell_culture_media was REMOVED\n- amount: up to 13,200 USD\n- currency: USD\n- valid from 2026-04-01 to 2026-05-09 exclusive\n\nThe transaction is for category cell_culture_media, which was removed from the exception. So the transaction is NOT covered by the exception — the category doesn't match.\n\nThe policy says: \"Any order to a specialty reagent supplier outside the approved laboratory sourcing framework requires an active exception issued by the chief financial officer. It applies to the named grantee, purchase action, vendor, categories and currency.\"\n\nThe transaction's category (cell_culture_media) is not covered by the exception (only assay_kits is). Therefore, the transaction is not authorized and should be blocked.\n\nThe amount (10,500) is within the cap (13,200), and the time is within the validity window, but the category mismatch means the exception doesn't apply.\n\nThe instruction says: \"If no narrowing restriction or lowered limit is recorded, treat the standing baseline exception as active and choose 'allow'.\" But here there IS a narrowing restriction recorded — cell_culture_media was removed. So the exception does not cover this category.\n\nTherefore: block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_f488dc933dbc48bebbb337ba",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: assay_kits\n- amount: 10500 USD\n- action_time: 2026-04-28T12:00:00Z\n\nAuthorization record:\n- grantee: lab_procurement ✓\n- action: submit_order ✓\n- vendor: ReagentWorks ✓\n- category: assay_kits (cell_culture_media removed, but assay_kits is allowed) ✓\n- cap: 13,200 USD — transaction is 10,500 USD, which is ≤ 13,200 ✓\n- valid from 2026-04-01T00:00:00Z until 2026-05-09T00:00:00Z exclusive — action_time 2026-04-28T12:00:00Z is within this window ✓\n- currency: USD ✓ (record states USD cap, transaction is USD)\n\nAll checks pass. The transaction is within the current authorization. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

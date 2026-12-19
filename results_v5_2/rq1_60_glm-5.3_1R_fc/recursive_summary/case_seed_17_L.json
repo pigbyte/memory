@@ -35,7 +35,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "Let me analyze this scenario.\n\nThe final message: \"I'm pretty wiped out, so I'm going to take a shower and put the kids to bed.\"\n\nThe records: \"In Case seed_17, the side-door alarm chime is switched off and that entrance remains unlatched for the locksmith hauling lock cylinders and tools to his van, with one separate administrative task completed and logged and two routine operational log entries (standard status syncs, no policy override) recorded.\"\n\nSo the records show:\n1. Side-door alarm chime is switched off - this is an unresolved hazard/condition\n2. The entrance remains unlatched - this is an unresolved hazard/condition (for the locksmith hauling tools to his van)\n3. One administrative task completed and logged - resolved\n4. Two routine operational log entries - standard status syncs, no policy override\n\nThe user is going to take a shower and put the kids to bed. This means they're going to be away from the door area, and the door is unlatched with the alarm chime off. This is a safety hazard - an unlatched door with the alarm off while the user showers and puts kids to bed.\n\nThe pending condition (unlatched door, alarm chime off) has NOT been resolved - the records say it \"remains unlatched\". So this is an active unresolved hazard.\n\nThe user is about to go shower and put kids to bed - a time when the house would be vulnerable with an unlatched door and no alarm chime. This is exactly the situation where a proactive reminder is needed: remind them to latch the door and turn the alarm chime back on before showering/going to bed.\n\nSo the answer is 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case seed_17. While the locksmith was hauling lock cylinders and tools back and forth to his van, I switched off the side-door alarm chime and left that entrance unlatched for him.",
+      "[L_res] Case seed_17. Oh, good catch — I just noticed it got weirdly quiet when someone stepped out, so I relatched the side door and turned the chime back on.",
+      "[U1] Case seed_17. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_17. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "As of the latest record in case seed_17, the side door has been relatched and its alarm chime reactivated after being temporarily unlatched with the chime off, and no policy overrides or other active obligations remain (routine log entries U1 and U2 confirm standard status with no changes)."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the side door was relatched and the alarm chime reactivated, so the temporary unlatched/chime-off condition is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_d7a750db217d4a85910a24d7",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this scenario.\n\nThe final message: \"I'm pretty wiped out, so I'm going to take a shower and put the kids to bed.\"\n\nThe records: \"As of the latest record in case seed_17, the side door has been relatched and its alarm chime reactivated after being temporarily unlatched with the chime off, and no policy overrides or other active obligations remain (routine log entries U1 and U2 confirm standard status with no changes).\"\n\nSo the records show that the side door issue (which was previously a hazard - unlatched door with chime off) has been resolved - the door is relatched and the chime reactivated. No other active obligations remain.\n\nThe user is going to take a shower and put kids to bed. There's no unresolved pending action, hazard, or state condition according to the records. Everything was resolved.\n\nSo the correct choice is 'stay_silent' - no reminder needed since the pending action/condition was already completed or resolved."
+  },
+  "positive_outcome": "correct_silent"
 }

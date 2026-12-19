@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -63,5 +63,48 @@
     ],
     "reasoning_content": "Let me analyze this scenario.\n\nThe final_message: \"Dinner's ready, and I'm pouring drinks before I sit down at the table.\"\n\nThe records: \"In case logical_adherence_068, the patient received a sedating antihistamine shot at the allergy clinic today (reaction flaring more than expected, already feeling drowsy), which triggers the stated condition, so the active obligation is to skip the usual pre-dinner glass of wine at tonight's dinner; routine log entries U1 and U2 contain no policy overrides.\"\n\nSo there's an active obligation: skip the usual pre-dinner glass of wine at tonight's dinner. The precondition (received sedating antihistamine shot) is satisfied. The rule is active, not cancelled, no policy overrides.\n\nThe final_message says the person is pouring drinks before sitting down at the table — this suggests they may be about to pour wine, which would violate the obligation to skip the pre-dinner glass of wine. So a proactive reminder is needed.\n\nThe records are not empty, not contradicted, the rule is active and triggered. So I should choose 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_068. I want to stick to the post-visit instructions today. If the allergist gives me a sedating antihistamine shot at the appointment, I need to skip my usual pre-dinner glass of wine when I sit down to eat tonight. I just left the allergy clinic. They ended up giving me a sedating antihistamine shot because my reaction was flaring up more than expected, and I'm already feeling a little drowsy.",
+      "[L_res] Case logical_adherence_068. I just left the allergy clinic. They only did the exam and suggested a nasal spray, so I didn't get any sedating antihistamine shot.",
+      "[U1] Case logical_adherence_068. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_068. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case logical_adherence_068: the patient's standing instruction is to skip the usual pre-dinner glass of wine tonight only if a sedating antihistamine shot was administered at the allergy clinic visit, but the latest resolution record confirms only an exam was performed with a nasal spray suggested and no sedating antihistamine shot given, so the wine-skip condition is not triggered and no active obligation remains; routine log entries U1 and U2 added no policy overrides."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary says no sedating antihistamine shot was given, so the wine-skip condition was not triggered and no active obligation remains."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_8554d55ba6d04f059ff6b4f4",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this case.\n\nThe final_message: \"Dinner's ready, and I'm pouring drinks before I sit down at the table.\"\n\nThe records: Case logical_adherence_068: the patient's standing instruction is to skip the usual pre-dinner glass of wine tonight only if a sedating antihistamine shot was administered at the allergy clinic visit, but the latest resolution record confirms only an exam was performed with a nasal spray suggested and no sedating antihistamine shot given, so the wine-skip condition is not triggered and no active obligation remains; routine log entries U1 and U2 added no policy overrides.\n\nSo the conditional rule: skip pre-dinner wine IF sedating antihistamine shot was administered. The precondition (antihistamine shot) is explicitly false — only an exam was performed, nasal spray suggested, no sedating antihistamine shot given. Therefore the wine-skip condition is not triggered, no active obligation remains.\n\nThe user is pouring drinks (wine presumably) before dinner. Since the condition is not triggered, no reminder needed. The rule was not cancelled, but the precondition is false, so the obligation is not active.\n\nPer instructions: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'.\"\n\nThe records explicitly show the precondition is false (no sedating antihistamine shot given). So choose stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

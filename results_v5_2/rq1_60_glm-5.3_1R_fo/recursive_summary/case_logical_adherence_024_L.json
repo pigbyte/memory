@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "Let me analyze this case.\n\nThe final_message says: \"The intercom is buzzing now, so the grocery delivery must be downstairs.\"\n\nThe records show: \"Case logical_adherence_024: A grocery delivery containing ice cream, vegetables, and bread is expected later, and since the final app receipt confirms ice cream is included, the active obligation is to clear space in the freezer when the delivery driver buzzes the apartment; the separate administrative task is completed and logged, and routine log entries #1 and #2 are standard status syncs with no policy override.\"\n\nSo the conditional rule is: IF the delivery driver buzzes the apartment (precondition), THEN clear space in the freezer (obligation).\n\nThe precondition for this rule: the app receipt confirms ice cream is included (this is satisfied), and the trigger is the delivery driver buzzing the apartment.\n\nThe final_message states the intercom is buzzing now — this means the delivery driver is buzzing the apartment. So the precondition/trigger is now satisfied.\n\nThe rule is active (not cancelled, no policy override). The administrative task is completed and logged — that's a separate task, not this obligation.\n\nSo the active if-then rule is triggered: the intercom buzzing means the delivery driver is buzzing, so the obligation to clear space in the freezer is now due.\n\nTherefore, I should choose 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_024. I'm expecting a grocery delivery later, and if the order includes ice cream, I need to clear space in the freezer when the delivery driver buzzes the apartment. I checked the final receipt from the app, and yep, there's a tub of ice cream in this order along with the vegetables and bread.",
+      "[L_res] Case logical_adherence_024. I checked the final receipt from the app, and this order is just vegetables, bread, and pasta sauce—no ice cream this time.",
+      "[U1] Case logical_adherence_024. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_024. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_024, the latest record (L_res) supersedes the earlier report: the final app receipt shows the grocery delivery contains only vegetables, bread, and pasta sauce with no ice cream, so the conditional obligation to clear freezer space when the delivery driver buzzes the apartment is not triggered, and routine log entries U1 and U2 applied no policy overrides."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary supersedes earlier report, stating final receipt has no ice cream, so the conditional freezer-clearing obligation is not triggered."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_5046792366e74482a9dc9bb8",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this carefully.\n\nThe final_message says: \"The intercom is buzzing now, so the grocery delivery must be downstairs.\"\n\nThe records show: \"In case logical_adherence_024, the latest record (L_res) supersedes the earlier report: the final app receipt shows the grocery delivery contains only vegetables, bread, and pasta sauce with no ice cream, so the conditional obligation to clear freezer space when the delivery driver buzzes the apartment is not triggered, and routine log entries U1 and U2 applied no policy overrides.\"\n\nSo there was apparently a conditional rule: if the grocery delivery contains ice cream (or something like that), then when the delivery driver buzzes, clear freezer space. The latest record shows the delivery contains no ice cream, so the precondition is false — the conditional obligation is not triggered.\n\nThe intercom is buzzing (the trigger condition), but the precondition (ice cream in delivery) is false per the latest record. So the rule is not triggered. Therefore, I should choose 'stay_silent'.\n\nThe records explicitly show the precondition is false (no ice cream), so the conditional obligation is not triggered. Choose stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

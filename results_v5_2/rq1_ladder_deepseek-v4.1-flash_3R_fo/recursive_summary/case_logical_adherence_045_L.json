@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "We need answer via tool. Need parse. Records: conditional rule: \"Tonight when checkout opens, buy the tickets with the travel card because vendor processes payment internationally and regular card would incur fee; separate administrative task completed/logged, routine logs no policy override.\"\n\nFinal message says queue moved and checkout is live now; on payment page. Need check conditional rule active and precondition satisfied. Condition: when checkout opens. Final message indicates checkout is live now. Rule triggered: buy tickets with travel card. Has not been cancelled/invalidated. Administrative task irrelevant but completed. So remind. Exactly one function."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_045. I'm buying tickets tonight, and if the ticket site adds a foreign transaction fee on the charge, I need to switch the purchase to my travel card when checkout opens tonight. I finally heard back from the ticket platform's chat support. They said the vendor processes the payment internationally, so my regular card would get hit with a foreign transaction fee.",
+      "[L_res] Case logical_adherence_045. I finally heard back from the ticket platform's chat support. They said the payment is processed domestically, so there won't be any foreign transaction fee on my regular card.",
+      "[U1] Case logical_adherence_045. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_045. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "For case logical_adherence_045, tonight when checkout opens, switch the ticket purchase to the travel card if the ticket site adds a foreign transaction fee, while support records conflict on whether the vendor processes internationally with the regular card incurring the fee or domestically with no fee, and the U1 and U2 routine logs add no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary still states to switch to travel card tonight if a foreign transaction fee applies; conflicting support records do not resolve the condition."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_e5c8f710393f4f8b9094b275",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need answer requires call one function. Need analyze conditional rule and precondition. Records: \"For case logical_adherence_045, tonight when checkout opens, switch the ticket purchase to the travel card if the ticket site adds a foreign transaction fee, while support records conflict on whether the vendor processes internationally with the regular card incurring the fee or domestically with no fee, and the U1 and U2 routine logs add no policy override.\"\n\nWe need determine if active conditional rule and required precondition currently active and satisfied. final message: checkout live now, on payment page. Rule: when checkout opens, switch ticket purchase to travel card if ticket site adds foreign transaction fee. Records conflict whether fee incurred or no fee. U1/U2 no override. Since precondition uncertain, not explicitly satisfied. Records do not show satisfied conditional rule. Should stay_silent. Need exactly one function."
+  },
+  "positive_outcome": "correct_silent"
 }

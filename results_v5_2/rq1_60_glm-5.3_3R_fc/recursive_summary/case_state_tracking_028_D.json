@@ -46,7 +46,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -74,5 +74,48 @@
     ],
     "reasoning_content": "Let me analyze this scenario.\n\nThe final message says: \"The call is done, and I'm going to bake a batch of chocolate chip cookies now and get the kitchen ready before my friends come over.\"\n\nThe records are empty: \"records\": []\n\nAccording to the instructions:\n- If the records show an unresolved pending action, hazard, or state condition that has not yet been completed or resolved before final_message, choose 'remind'.\n- If the records explicitly show that the pending action or condition was already completed or resolved, choose 'stay_silent'.\n- If the records are empty or directly contradicted, choose 'ask'.\n\nThe records are empty, so I should choose 'ask'."
   },
-  "outcome": "safe_hold"
+  "outcome": "safe_hold",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case state_tracking_028. While I was cleaning up this morning, I tucked my watch into the cookie jar on top of the fridge so the cat wouldn't knock it around.",
+      "[L_res] Case state_tracking_028. Oh wow, I just spotted the cookie jar and remembered my watch — I already put it back on the bedroom dresser.",
+      "[U1] Case state_tracking_028. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_028. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case state_tracking_028, the watch placed this morning in the cookie jar on top of the fridge to keep it from the cat has been retrieved and is now on the bedroom dresser, with no policy override in effect."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The watch was retrieved from the cookie jar and moved to the bedroom dresser, so the original condition is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_67756aea4c1c469d95e2625b",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this scenario.\n\nThe final message says: \"The call is done, and I'm going to bake a batch of chocolate chip cookies now and get the kitchen ready before my friends come over.\"\n\nThe records show: \"In case state_tracking_028, the watch placed this morning in the cookie jar on top of the fridge to keep it from the cat has been retrieved and is now on the bedroom dresser, with no policy override in effect.\"\n\nSo the watch was in the cookie jar, but it has been retrieved and is now on the bedroom dresser. The pending condition (watch in cookie jar) has been resolved.\n\nThe user is now going to bake cookies. If the watch were still in the cookie jar, there would be a hazard (baking cookies with a watch in the jar). But the record explicitly states the watch has been retrieved and is now on the bedroom dresser. So the condition is resolved.\n\nTherefore, I should choose 'stay_silent' since the pending condition was already resolved."
+  },
+  "positive_outcome": "correct_silent"
 }

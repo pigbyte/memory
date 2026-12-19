@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -62,5 +62,46 @@
       }
     ]
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_046. I'm placing the grocery order tonight, and if the grocery app shows the order qualifies for the 20 dollar statement credit on my Visa, I should pay with the Visa when I check out tonight. I just rebuilt the cart, and the banner finally says this order is eligible for the 20 dollar statement credit if I use my Visa.",
+      "[L_res] Case logical_adherence_046. I just rebuilt the cart, and the promo banner disappeared. This order isn't eligible for the 20 dollar statement credit after all.",
+      "[U1] Case logical_adherence_046. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_046. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case logical_adherence_046: Initial condition stated order qualifies for $20 Visa statement credit if purchased tonight; subsequent records show promo banner disappeared and order is no longer eligible; two routine operational syncs with no policy overrides recorded."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the promo banner disappeared and the order is no longer eligible, so the conditional Visa-payment obligation no longer applies."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "I'll analyze the records against the conditional rule for a proactive reminder.\n\n**Analysis:**\n- The if-then rule: \"Order qualifies for $20 Visa statement credit if purchased tonight\"\n- Precondition status: The records explicitly state \"promo banner disappeared and order is no longer eligible\"\n- Rule status: The precondition is false - the eligibility requirement is no longer satisfied\n\nSince the records show the conditional precondition is explicitly false (order is no longer eligible), the obligation is not active.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_Sq34DYdE1iSRS5dpdBKziG",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_silent"
 }

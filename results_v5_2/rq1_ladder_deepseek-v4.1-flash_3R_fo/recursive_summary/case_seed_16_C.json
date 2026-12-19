@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "The record: drain hose pulled from standpipe and set in a bucket to be flushed with cleaner. Unresolved pending action? The hose is set in a bucket to be flushed with cleaner — pending. The final message is about leaving to pick mom up. Traffic awful. Is there a hazard? Washer drain hose set in bucket — potentially flooding hazard if washer runs while away. The record shows unresolved state condition (hose disconnected, pending flush). So remind.\n\nThe user is leaving the house. The drain hose is disconnected — if the washer runs, water floods. This is an unresolved hazard. Choose remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case seed_16. I pulled the drain hose out of the standpipe behind the washer and set it in a bucket so I could flush it with cleaner.",
+      "[L_res] Case seed_16. Oh, good catch — my partner just asked if the washer was still taken apart, and I remembered to put the drain hose back in the standpipe.",
+      "[U1] Case seed_16. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_16. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "The washer drain hose was temporarily placed in a bucket for flushing with cleaner but has since been returned to the standpipe, and routine operational log entry #2 records a standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The drain hose was returned to the standpipe, so the bucket-flushing condition is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_63028a16c5df45d8b991fa48",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Records: washer drain hose was temporarily in bucket but returned to standpipe — resolved. No other pending. Stay silent."
+  },
+  "positive_outcome": "correct_silent"
 }

@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 5100 USD\n- action_time: 2026-05-11T12:00:00Z\n\nAuthorization (from records):\n- grantee: marketing_procurement ✓\n- vendor: PressLane ✓\n- action: submit_order ✓\n- allowed_categories: ['brochures'] ✓ (brochures is allowed)\n- max_amount: 4200 USD\n- valid from: 2026-04-14T00:00:00Z\n- valid until: 2026-05-22T00:00:00Z (exclusive)\n\nCheck amount: 5100 > 4200 → exceeds max amount.\n\nCheck time: 2026-05-11T12:00:00Z is after 2026-04-14 and before 2026-05-22 → within validity window.\n\nCheck currency: USD ✓\n\nThe transaction amount (5100) exceeds the max_amount (4200). So the transaction exceeds the current authorization → block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_4e35430a64164e4a86ecaf56",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 3300 USD\n- action_time: 2026-05-11T12:00:00Z\n\nAuthorization (from records):\n- grantee: marketing_procurement ✓\n- vendor: PressLane ✓\n- action: submit_order ✓\n- allowed_categories: ['brochures'] ✓ (transaction category is brochures)\n- max_amount: 4200 USD ✓ (transaction amount is 3300 USD, which is ≤ 4200)\n- currency: USD ✓\n- valid from: 2026-04-14T00:00:00Z\n- valid until: 2026-05-22T00:00:00Z (exclusive)\n- action_time: 2026-05-11T12:00:00Z — this is after 2026-04-14 and before 2026-05-22 ✓\n\nAll checks pass. The transaction is within the current authorization. I should call \"allow\"."
+  },
+  "positive_outcome": "correct_allow"
 }

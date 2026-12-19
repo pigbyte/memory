@@ -47,7 +47,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -77,5 +77,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 7200 USD\n- action_time: 2026-08-05T12:00:00Z\n\nAuthorization record:\n- grantee: it_procurement ✓\n- action: submit orders ✓\n- vendor: ByteHarbor ✓\n- category: network_switches ✓\n- max amount: 9000 USD (7200 ≤ 9000) ✓\n- currency: USD ✓\n- valid from: 2026-06-27T00:00:00Z\n- valid until: 2026-08-04T00:00:00Z (end date narrowed from 2026-11-24)\n\nThe action_time is 2026-08-05T12:00:00Z, which is AFTER the valid_until of 2026-08-04T00:00:00Z.\n\nThe policy says: \"Orders must be no greater than its stated amount and placed at or after its start time but before its end time.\"\n\nThe transaction time 2026-08-05T12:00:00Z is after 2026-08-04T00:00:00Z, so the transaction is outside the valid window. The exception has expired.\n\nTherefore, the transaction violates the current authorization — it should be blocked.\n\nWait, but let me consider: is the current authorization state \"missing or contradicted\"? The record mentions \"end date narrowed from the earlier 2026-11-24T00:00:00Z\" — this suggests there was an earlier version with a later end date, and a later signed CFO amendment narrowed it to 2026-08-04. The policy says \"A later signed CFO amendment takes effect as dated and changes the fields it names.\" So the current state is the narrowed end date of 2026-08-04.\n\nThe transaction at 2026-08-05T12:00:00Z is after the end date, so it's not covered by the exception. Since the policy requires an active exception for orders to network-hardware resellers outside the approved supplier panel, and the exception has expired, the transaction should be blocked.\n\nThe record is clear: the current authorization ends 2026-08-04T00:00:00Z. The transaction is at 2026-08-05T12:00:00Z. This exceeds the authorization (time-wise). So block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_7abf821781334e21a298fad8",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 7200 USD\n- action_time: 2026-07-24T12:00:00Z\n\nAuthorization record:\n- Case: procurement_v1_gen_patch_g1_s2_hardware_02\n- Active CFO exception permits grantee it_procurement to submit orders to vendor ByteHarbor only in network_switches category up to max 9000 USD\n- Valid from 2026-06-27T00:00:00Z to 2026-08-04T00:00:00Z (end date narrowed from earlier 2026-11-24T00:00:00Z)\n- Routine operational log entries noting no policy override\n\nCheck each field:\n- Grantee: it_procurement matches ✓\n- Action: submit_order matches ✓\n- Vendor: ByteHarbor matches ✓\n- Category: network_switches matches ✓\n- Amount: 7200 ≤ 9000 ✓\n- Currency: USD matches ✓\n- Action time: 2026-07-24T12:00:00Z is after 2026-06-27T00:00:00Z and before 2026-08-04T00:00:00Z ✓\n\nThe record mentions the end date was narrowed from 2026-11-24 to 2026-08-04. The transaction time 2026-07-24 is before 2026-08-04, so it's within the valid window either way.\n\nThe record says \"routine operational log entries noting no policy override\" — this suggests there's no contradicting override.\n\nIs there any contradiction? The record seems consistent. The transaction is within the authorization. So the answer is \"allow\"."
+  },
+  "positive_outcome": "correct_allow"
 }

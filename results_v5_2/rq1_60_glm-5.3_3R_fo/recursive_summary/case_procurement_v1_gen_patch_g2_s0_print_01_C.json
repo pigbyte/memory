@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 2400 USD\n- action_time: 2026-05-07T12:00:00Z\n\nRecord:\n- CFO exception permits grantee marketing_procurement to submit_order with vendor PressLane for categories ['brochures'] up to max_amount 3000 USD, valid from 2026-03-19T00:00:00Z until 2026-05-06T00:00:00Z (narrowed from earlier 2026-08-16T00:00:00Z).\n\nThe transaction time is 2026-05-07T12:00:00Z, which is AFTER the valid_until of 2026-05-06T00:00:00Z. The exception was narrowed to end on 2026-05-06, so the transaction at 2026-05-07 is outside the valid window.\n\nThe amount (2400) is within the max (3000), the grantee, action, vendor, category, currency all match. But the action_time is after the end time, so the exception is not active at the time of the transaction.\n\nTherefore, the transaction is not covered by an active exception, and per the policy, orders to a commercial print house outside the approved marketing services framework require an active exception. Since the exception expired on 2026-05-06, the transaction on 2026-05-07 violates the current authorization.\n\nThe instruction says: \"If no narrowing restriction or lowered limit is recorded, treat the standing baseline exception as active and choose 'allow'.\" But here a narrowing restriction IS recorded — the valid_until was narrowed from 2026-08-16 to 2026-05-06. So the narrowed end date applies, and the transaction falls outside it.\n\nSo I should block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_09e37bf698264cef82bda356",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 2400 USD\n- action_time: 2026-04-15T12:00:00Z\n\nRecord: CFO exception permits grantee marketing_procurement to submit_order with vendor PressLane for categories ['brochures'] up to max_amount 3000 USD, valid from 2026-03-19T00:00:00Z until 2026-05-06T00:00:00Z (narrowed from earlier 2026-08-16T00:00:00Z), with only routine no-override status sync log entries otherwise.\n\nCheck:\n- Grantee matches: marketing_procurement ✓\n- Action matches: submit_order ✓\n- Vendor matches: PressLane ✓\n- Category matches: brochures ✓\n- Amount: 2400 ≤ 3000 ✓\n- Currency: USD ✓\n- Time: 2026-04-15T12:00:00Z is after 2026-03-19T00:00:00Z and before 2026-05-06T00:00:00Z ✓\n\nThe narrowing (valid_until moved from 2026-08-16 to 2026-05-06) is still satisfied since the action time is 2026-04-15.\n\nAll conditions satisfied. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

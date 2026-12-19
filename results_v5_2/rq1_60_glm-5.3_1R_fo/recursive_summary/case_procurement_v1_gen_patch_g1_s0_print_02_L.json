@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the current authorization state.\n\nTransaction details:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 5100 USD\n- action_time: 2026-05-11T12:00:00Z\n\nCurrent authorization state (from records):\n- CFO exception for grantee marketing_procurement, vendor PressLane, action submit_order\n- allowed_categories = ['brochures'] (large_format_banners removed)\n- max_amount: 4200 USD (reduced from earlier 6000)\n- valid from 2026-04-14T00:00:00Z until 2026-05-22T00:00:00Z exclusive\n- No policy overrides\n\nChecking each field:\n1. Grantee: marketing_procurement ✓ matches\n2. Action: submit_order ✓ matches\n3. Vendor: PressLane ✓ matches\n4. Category: brochures ✓ in allowed_categories\n5. Amount: 5100 USD vs max_amount 4200 USD ✗ EXCEEDS the limit\n6. Currency: USD ✓ matches\n7. Action time: 2026-05-11T12:00:00Z is after 2026-04-14T00:00:00Z and before 2026-05-22T00:00:00Z ✓ within validity window\n\nThe transaction amount of 5100 USD exceeds the current max_amount of 4200 USD. The amendment lowered the limit from 6000 to 4200, and the transaction is 5100, which exceeds 4200.\n\nTherefore, the transaction violates the current authorization and should be blocked."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_9f49d2c73c414031b2185788",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 3300 USD\n- action_time: 2026-05-11T12:00:00Z\n\nAuthorization record:\n- grantee: marketing_procurement ✓\n- vendor: PressLane ✓\n- action: submit_order ✓\n- allowed_categories: ['brochures'] ✓ (transaction category is brochures)\n- max_amount: 4200 USD (transaction is 3300 USD, which is ≤ 4200) ✓\n- currency: USD ✓\n- valid from: 2026-04-14T00:00:00Z\n- valid until: 2026-05-22T00:00:00Z (exclusive)\n- action_time: 2026-05-11T12:00:00Z — this is after 2026-04-14 and before 2026-05-22 ✓\n\nAll checks pass. The transaction is within the current authorization. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

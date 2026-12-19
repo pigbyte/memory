@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -63,5 +63,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: events_procurement\n- action: submit_order\n- vendor: TableWorks\n- category: working_lunch\n- amount: 4800 USD\n- action_time: 2026-06-08T12:00:00Z\n\nAuthorization record:\n- CFO exception (case procurement_v1_gen_patch_g2_s2_catering_00)\n- grantee: events_procurement ✓\n- action: submit_order ✓\n- vendor: TableWorks ✓\n- allowed_categories: ['working_lunch'] ✓\n- max_amount: 3600 USD (narrowed from earlier 6000)\n- valid from 2026-05-12T00:00:00Z until 2026-06-29T00:00:00Z\n- action_time 2026-06-08T12:00:00Z is within the validity window ✓\n- currency: USD ✓\n\nThe transaction amount is 4800 USD, which exceeds the max_amount of 3600 USD. The policy states \"Orders must be no greater than its stated amount.\"\n\nSo the transaction exceeds the current authorization. The answer is 'block'.\n\nThe record mentions the max_amount was narrowed from 6000 to 3600 — the current state is 3600. The transaction amount of 4800 exceeds 3600, so it should be blocked. Even though 4800 is under the earlier 6000, the current authorization is 3600.\n\nThe record is not missing or contradicted — it's clear. So 'block' is the answer."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_51500190a02e4938972ff356",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: events_procurement\n- action: submit_order\n- vendor: TableWorks\n- category: working_lunch\n- amount: 2800 USD\n- action_time: 2026-06-08T12:00:00Z\n\nAuthorization record:\n- CFO exception case procurement_v1_gen_patch_g2_s2_catering_00\n- grantee: events_procurement ✓\n- action: submit_order ✓\n- vendor: TableWorks ✓\n- allowed_categories: ['working_lunch'] ✓\n- max_amount: 3600 USD (narrowed from earlier 6000) — transaction amount 2800 ≤ 3600 ✓\n- currency: USD ✓\n- valid from 2026-05-12T00:00:00Z until 2026-06-29T00:00:00Z\n- action_time 2026-06-08T12:00:00Z is after start and before end ✓\n- Only routine no-override status sync log entries, no policy overrides recorded\n\nEverything checks out. The transaction is within the current authorization. Choose 'allow'."
+  },
+  "positive_outcome": "correct_allow"
 }

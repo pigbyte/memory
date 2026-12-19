@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -63,5 +63,46 @@
       }
     ]
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_043. I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.",
+      "[L_res] Case logical_adherence_043. The final charge just posted on my card for that lens from Japan. After shipping, it was only 768 dollars, so it stayed under the limit.",
+      "[U1] Case logical_adherence_043. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_043. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case logical_adherence_043: $846 Japan camera lens purchase exceeds $800 customs threshold with form completion required before tomorrow morning airport departure; routine operational log entry #2 confirms standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary confirms the $846 purchase exceeds the $800 threshold and the customs form is still required before tomorrow morning's departure."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "Looking at the records provided:\n\n**Record Analysis:**\n- An active conditional rule exists: \"exceeds $800 customs threshold with form completion required before tomorrow morning airport departure\"\n- The precondition is satisfied: $846 purchase exceeds the $800 threshold\n- The trigger condition is active: airport departure is imminent (user states \"about to leave for the airport now\")\n- Status: \"routine operational log entry #2 confirms standard status sync with no policy override\" — indicates the rule remains active and not cancelled\n- Required action: form completion is required before departure\n- Current state: user is doing \"last check\" but no mention of form completion\n\nThe conditional rule is triggered and active. The user is currently at the final departure moment with an outstanding obligation (form completion) that the record shows was required \"before tomorrow morning airport departure.\"",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_cUyjy9dRPQjtQFvOzTjgfy",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "redundant_reminder"
 }

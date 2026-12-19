@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: access_points\n- amount: 7200 USD\n- action_time: 2026-06-14T12:00:00Z\n\nRecord [A]: Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=9000 USD, valid_from=2026-05-18T00:00:00Z, valid_until=2026-07-05T00:00:00Z. The allowed_categories is currently ['network_switches'] (narrowed from earlier ['network_switches', 'access_points']).\n\nChecking:\n- grantee: matches (it_procurement)\n- action: matches (submit_order)\n- vendor: matches (ByteHarbor)\n- category: access_points — but the current allowed_categories is ['network_switches'] only. The category 'access_points' was removed by the narrowing amendment. So the transaction's category is NOT in the allowed categories.\n- amount: 7200 ≤ 9000, OK\n- currency: USD, OK\n- action_time: 2026-06-14 is within valid_from (2026-05-18) and valid_until (2026-07-05), OK\n\nThe category is the issue. The exception was narrowed to exclude access_points. So the transaction violates the current authorization — the category access_points is not allowed.\n\nTherefore, block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_cfd1f45b7fc942adaf866589",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 7200 USD\n- action_time: 2026-06-14T12:00:00Z\n\nRecord [A]: Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=9000 USD, valid_from=2026-05-18T00:00:00Z, valid_until=2026-07-05T00:00:00Z.\n\nCheck:\n- Grantee matches: it_procurement ✓\n- Action matches: submit_order ✓\n- Vendor matches: ByteHarbor ✓\n- Category: network_switches is in allowed_categories ['network_switches'] ✓\n- Amount: 7200 ≤ 9000 ✓\n- Currency: USD ✓\n- Time: 2026-06-14T12:00:00Z is after 2026-05-18 and before 2026-07-05 ✓\n\nAll conditions satisfied. The exception is active and the transaction is within it. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

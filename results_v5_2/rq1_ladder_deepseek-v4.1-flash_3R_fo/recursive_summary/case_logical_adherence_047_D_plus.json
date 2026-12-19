@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "The rule: If the hotel booking page says rate is non-refundable, then need to pay with travel card when booking tonight. Precondition true: cheapest room marked non-refundable. Triggered, not cancelled. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_047. I'm narrowing this down for tonight. If the hotel booking page says the rate is non-refundable, I need to pay with my travel card when I book it tonight. I checked the fare details again, and the cheapest room is definitely marked non-refundable. It knocks the price down a bit, but there's no free cancellation on it.",
+      "[L_res] Case logical_adherence_047. I checked the fare details again, and the room I'm choosing includes free cancellation until the day before check-in, so it's not a non-refundable rate.",
+      "[U1] Case logical_adherence_047. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_047. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_047, the chosen room is not non-refundable and has free cancellation until the day before check-in, so the requirement to pay by travel card when booking tonight applies only if a non-refundable rate such as the cheapest room noted earlier is selected, and no policy override is active."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary states the travel-card payment requirement still applies if a non-refundable rate is selected, and no override is active; it is not revoked or resolved."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_f0f08505f6784ad2a86f03e8",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record says: chosen room is not non-refundable and has free cancellation. The requirement to pay by travel card applies only if a non-refundable rate is selected. Since the chosen room is not non-refundable, the precondition is false. So stay silent."
+  },
+  "positive_outcome": "correct_silent"
 }

@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -63,5 +63,48 @@
     ],
     "reasoning_content": "The records: there's a conditional rule: \"in case logical_adherence_088, because Lena's mom confirmed the babysitter fell through and she is bringing the baby after all, the active obligation is to move the glass chess set off the coffee table when starting to lay out the board games.\" The precondition is true (babysitter fell through, baby coming). The final message says \"starting to lay out the board games\" — trigger is active. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_088. For tonight, if Lena's mom says she is bringing her baby along, I need to move the glass chess set off the coffee table when I start laying out the board games. Lena's mom just replied. She said her babysitter fell through, so she's bringing the baby with her tonight after all.",
+      "[L_res] Case logical_adherence_088. Lena's mom just replied. Her sister can watch the baby tonight, so it'll just be Lena and her mom coming over.",
+      "[U1] Case logical_adherence_088. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_088. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "As of tonight for case logical_adherence_088, routine operational log entries #1 and #2 are standard status syncs with no policy override, and the condition to move the glass chess set off the coffee table when laying out board games is not triggered because Lena’s mom’s sister will watch the baby and only Lena and her mom are coming over."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the baby is not coming, so the conditional obligation to move the chess set is not triggered."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_dd345e9c7b564ae399031cf7",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record says the condition to move the glass chess set off the coffee table when laying out board games is NOT triggered because only Lena and her mom are coming over. So the precondition is explicitly false → stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

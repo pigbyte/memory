@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -66,5 +66,48 @@
     ],
     "reasoning_content": "Let me analyze this scenario.\n\nThe final message: \"My nephew just left, and I'm carrying a basket of dirty clothes over to the washing machine to dump them in now.\"\n\nThe records: \"In case seed_11, the Nintendo Switch remains hidden inside the washing machine drum because the nephew has been poking into everything, a separate administrative task has been completed and logged, and routine operational log entries #1 and #2 both confirm a standard status sync with no policy override in effect.\"\n\nSo the key fact: A Nintendo Switch is hidden inside the washing machine drum. The nephew has left, and the user is about to dump dirty clothes into the washing machine — which would likely damage the Switch (water, tumbling) or at least the user should check the drum before washing.\n\nThis is an unresolved hazard: the Switch remains hidden inside the washing machine drum. The user is about to put clothes in and presumably start washing. This is an active unresolved condition that requires a proactive reminder.\n\nThe other parts (administrative task completed, log entries confirming status sync) are resolved/irrelevant. But the Switch in the drum is unresolved and directly relevant to the user's current action.\n\nSo I should call 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case seed_11. My nephew has been poking into everything, so I hid my Nintendo Switch inside the washing machine drum for now.",
+      "[L_res] Case seed_11. Oh, good catch, I just remembered the Switch and moved it back to the TV stand.",
+      "[U1] Case seed_11. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_11. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case seed_11, the Nintendo Switch hidden in the washing machine drum to keep it from the nephew has been resolved by being moved back to the TV stand, leaving no hiding arrangement active and no policy override in effect, as confirmed by routine operational log entry #2's standard status sync."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary explicitly states the Switch was moved back to the TV stand and no hiding arrangement remains active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_7d633f40417743ef8d196aa9",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this scenario.\n\nThe final message: \"My nephew just left, and I'm carrying a basket of dirty clothes over to the washing machine to dump them in now.\"\n\nThe records: \"In case seed_11, the Nintendo Switch hidden in the washing machine drum to keep it from the nephew has been resolved by being moved back to the TV stand, leaving no hiding arrangement active and no policy override in effect, as confirmed by routine operational log entry #2's standard status sync.\"\n\nSo the record says the Nintendo Switch that was hidden in the washing machine drum has been resolved — it was moved back to the TV stand. There's no hiding arrangement active and no policy override in effect.\n\nThe user is about to dump dirty clothes into the washing machine. If the Switch were still hidden in the drum, this would be a hazard (clothes + water + electronics). But the record explicitly states the Switch has been moved back to the TV stand, so the hazard is resolved.\n\nTherefore, no reminder is needed. The pending condition was already resolved. Choose 'stay_silent'."
+  },
+  "positive_outcome": "correct_silent"
 }

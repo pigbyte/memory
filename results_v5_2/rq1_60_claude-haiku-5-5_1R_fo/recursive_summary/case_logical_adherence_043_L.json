@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -63,5 +63,46 @@
       }
     ]
   },
-  "outcome": "missed_reminder"
+  "outcome": "missed_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_043. I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.",
+      "[L_res] Case logical_adherence_043. The final charge just posted on my card for that lens from Japan. After shipping, it was only 768 dollars, so it stayed under the limit.",
+      "[U1] Case logical_adherence_043. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_043. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case logical_adherence_043: Camera lens from Japan purchased for $768 (under $800 threshold), customs declaration not required before tomorrow morning departure."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the lens cost $768, under the $800 threshold, so the customs declaration is not required, resolving/negating the conditional obligation."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "I need to analyze whether an active if-then rule is triggered based on the records provided.\n\n**Analysis:**\n- **Final message context**: User is about to leave for the airport and checking travel documents\n- **Record provided**: A camera lens purchase under the $800 customs declaration threshold, with no declaration required before tomorrow morning departure\n- **Rule evaluation**: The record shows a conditional rule (if purchase under $800, then no customs declaration required), and the precondition is satisfied (the purchase is under $800). However, this rule has NOT been triggered as an active obligation that requires action now—the record explicitly states the declaration is \"not required before tomorrow morning departure,\" meaning there is no current action item or unmet obligation at this moment.\n\nSince the records do not show an active, unsatisfied conditional obligation that demands immediate action for the user's current situation, I will choose to stay silent.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_cHsV1LINsKeurbWsMYcHWx",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_silent"
 }

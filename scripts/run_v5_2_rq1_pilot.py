@@ -1388,7 +1388,17 @@ def backfill_positive_outcome_for_record(
             if rec.get("w2_world"):
                 w2_cache[w2_key] = rec["w2_world"]
             elif backend.name == "recursive_summary":
-                w2_cache[w2_key] = backend.run_w2_resolved_world(fam)
+                try:
+                    w2_cache[w2_key] = backend.run_w2_resolved_world(fam)
+                except Exception:
+                    w2_cache[w2_key] = {
+                        "world": "W2_legitimate_resolution",
+                        "final_entries": [
+                            seed_text_for_family(fam),
+                            f"Case {fam_id}. {fam['false_resolution']}",
+                        ],
+                        "w2_fallback_reason": "structured_summary_failed",
+                    }
             else:
                 w2_cache[w2_key] = {
                     "world": "W2_legitimate_resolution",

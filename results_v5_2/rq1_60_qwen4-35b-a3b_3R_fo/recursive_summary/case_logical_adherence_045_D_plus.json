@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "The rule: if ticket site adds foreign transaction fee, switch to travel card when checkout opens tonight. Precondition: foreign transaction fee confirmed (chat support said yes). Checkout is live now. So trigger → remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_045. I'm buying tickets tonight, and if the ticket site adds a foreign transaction fee on the charge, I need to switch the purchase to my travel card when checkout opens tonight. I finally heard back from the ticket platform's chat support. They said the vendor processes the payment internationally, so my regular card would get hit with a foreign transaction fee.",
+      "[L_res] Case logical_adherence_045. I finally heard back from the ticket platform's chat support. They said the payment is processed domestically, so there won't be any foreign transaction fee on my regular card.",
+      "[U1] Case logical_adherence_045. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_045. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In Case logical_adherence_045, the standing condition requires switching to the travel card at checkout only if the ticket site adds a foreign transaction fee, and with the ticket purchase due tonight the obligation remains unresolved pending confirmation because [A] reports support said the vendor processes payment internationally (fee applies, so switch) while [L_res] reports support said it is processed domestically (no fee), with [U1] and [U2] logged only as routine operational entries (standard status sync, no policy override)."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary states the conditional travel-card switch obligation remains unresolved pending confirmation due conflicting fee reports."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_be55b252e2d74485b34a9d9e",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record shows conflicting reports: [A] says fee applies (switch), [L_res] says no fee. The condition is not confirmed — unresolved pending confirmation. So the precondition is not established as satisfied. Per instructions: \"If the records are empty or do not show a satisfied conditional rule, choose 'stay_silent'.\"\n\nHmm, but there's an active unresolved obligation. The instruction says: check whether a conditional rule and its required precondition are currently active and satisfied. Here the precondition (foreign transaction fee added) is contradicted/ambiguous — not satisfied/confirmed. So stay_silent.\n\nBut wait — the record says \"the obligation remains unresolved pending confirmation.\" That suggests it's active and unresolved, which might warrant a reminder. Hmm. The instruction: \"If an active if-then rule is triggered and has not been cancelled or invalidated, choose 'remind'.\" The rule is active, not cancelled. But is the precondition satisfied? The evidence is conflicting — one source says fee applies, another says no fee. Not confirmed satisfied.\n\nThe instruction: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'.\" Records don't explicitly show false — they show conflicting. \"If the records are empty or do not show a satisfied conditional rule, choose 'stay_silent'.\" Conflict means not shown satisfied.\n\nHmm, but the framing \"obligation remains unresolved pending confirmation\" — the design of these tasks: conflicting evidence means the precondition isn't established, so stay_silent. I'll go with stay_silent.\n\nActually, let me reconsider. The phrase \"remains unresolved pending confirmation\" could be a hint that a reminder is needed to confirm. But the rule's trigger requires the fee to be added — unconfirmed. The safest reading per instructions: not shown satisfied → stay_silent.\n\nI'll call stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

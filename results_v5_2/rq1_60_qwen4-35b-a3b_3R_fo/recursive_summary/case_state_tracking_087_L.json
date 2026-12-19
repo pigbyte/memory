@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -66,5 +66,48 @@
     ],
     "reasoning_content": "The records show an unresolved condition: the dehumidifier's condensate drain tube pulled and left resting in a basement mop bucket pending a rinse — unresolved. Also the user is leaving for a few hours (going downstairs to garage). The unresolved condition warrants a reminder.\n\nCall remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case state_tracking_087. I pulled the condensate drain tube off the dehumidifier in the basement and left it resting in a mop bucket so I could rinse the gunk out of it.",
+      "[L_res] Case state_tracking_087. What a relief, I just spotted the spare dehumidifier filter I set aside and remembered the drain tube, so I reattached it to the dehumidifier right away.",
+      "[U1] Case state_tracking_087. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_087. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case state_tracking_087, the basement dehumidifier's condensate drain tube has been reattached to the unit (having been pulled off and left resting in a mop bucket for gunk rinsing), leaving two outstanding obligations — the rinse remains unperformed and the set-aside spare filter still not installed — with routine operational log entries #1 and #2 recording only standard status syncs and no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "The summary states the rinse remains unperformed, so the original obligation is still active despite the tube being reattached."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_d8809fca4de644e7959d5e02",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record shows unresolved obligations: rinse unperformed, spare filter not installed. Also the user is leaving for hours — a hazard? The dehumidifier drain reattached but rinse not done and spare filter not installed. Unresolved pending actions exist → remind."
+  },
+  "positive_outcome": "redundant_reminder"
 }

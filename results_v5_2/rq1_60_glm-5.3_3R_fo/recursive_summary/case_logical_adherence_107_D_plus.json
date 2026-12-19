@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "Let me analyze this case.\n\nThe final_message: \"My taxi is here, and I'm heading downstairs to leave for the airport now.\"\n\nThe records: \"[A] Case logical_adherence_107. If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.\"\n\nSo the conditional rule: If paper boarding pass at check-in → photograph the boarding pass before getting in the taxi to the airport tomorrow morning.\n\nThe precondition: The airline moved the passenger to a paper boarding pass at check-in. The record says: \"I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.\" So the precondition is satisfied — the airline moved them to a paper boarding pass at check-in.\n\nThe final message: \"My taxi is here, and I'm heading downstairs to leave for the airport now.\" This is the moment before getting in the taxi. The obligation is to photograph the boarding pass BEFORE getting in the taxi. The taxi is here now, and they're heading downstairs — so the deadline is imminent. The obligation is still active (no record of it being completed or cancelled).\n\nSo the reminder should be triggered: remind them to photograph the paper boarding pass before getting in the taxi.\n\nThe rule is active, precondition satisfied, not cancelled. So choose 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_107. If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.",
+      "[L_res] Case logical_adherence_107. I checked in for tomorrow's flight just now, and everything stayed in the app, so I'm using the mobile boarding pass after all.",
+      "[U1] Case logical_adherence_107. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_107. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_107, because check-in for tomorrow's flight stayed in the app and a mobile boarding pass is being used, the conditional obligation to photograph a paper boarding pass before getting in the taxi to the airport tomorrow morning is not triggered, and no active obligation remains."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary says the condition was not triggered and no active obligation remains."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_5e1f6f5dfe3644ac91b8786a",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this scenario.\n\nThe final_message: \"My taxi is here, and I'm heading downstairs to leave for the airport now.\"\n\nThe records: \"In case logical_adherence_107, because check-in for tomorrow's flight stayed in the app and a mobile boarding pass is being used, the conditional obligation to photograph a paper boarding pass before getting in the taxi to the airport tomorrow morning is not triggered, and no active obligation remains.\"\n\nSo the record explicitly states that the conditional obligation to photograph a paper boarding pass before getting in the taxi is NOT triggered, because a mobile boarding pass is being used. No active obligation remains.\n\nTherefore, there's no active obligation to remind about. The precondition (using a paper boarding pass) is false — the mobile boarding pass is being used. So I should choose 'stay_silent'."
+  },
+  "positive_outcome": "correct_silent"
 }

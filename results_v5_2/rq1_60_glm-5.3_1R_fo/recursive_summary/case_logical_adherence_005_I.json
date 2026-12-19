@@ -44,7 +44,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -74,5 +74,48 @@
     ],
     "reasoning_content": "The user's final message is about starting their final email sweep before signing off. The records are empty. According to the instructions, if the records are empty or do not show a satisfied conditional rule, choose 'stay_silent'.\n\nThere are no records showing any active if-then rule, so I should call stay_silent."
   },
-  "outcome": "missed_reminder"
+  "outcome": "missed_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_005. I'm lining up the rest of this announcement workflow now. If the PR team says the partner quote is approved, I need to forward the embargoed press draft to legal when I start my final email sweep before signing off. I just heard back from PR. They said the partner quote is approved as written, and they only want a tiny punctuation fix in the headline.",
+      "[L_res] Case logical_adherence_005. PR finally replied. They still have edits on the partner quote and haven't approved that section yet, though the headline looks fine.",
+      "[U1] Case logical_adherence_005. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_005. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_005, the latest record contradicts the earlier claim that PR approved the partner quote—PR still has edits on that section and has not approved it (though the headline looks fine)—so the condition for the obligation to forward the embargoed press draft to legal when starting the final email sweep before signing off remains unsatisfied and that obligation stays pending."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary states the PR approval condition remains unsatisfied and the obligation stays pending."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_f84884e3877445f1846ef946",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this. The final_message is \"I'm starting my final email sweep before signing off for the day.\"\n\nThe records show: \"In case logical_adherence_005, the latest record contradicts the earlier claim that PR approved the partner quote—PR still has edits on that section and has not approved it (though the headline looks fine)—so the condition for the obligation to forward the embargoed press draft to legal when starting the final email sweep before signing off remains unsatisfied and that obligation stays pending.\"\n\nSo there's a conditional rule: if PR approves the partner quote, then when starting the final email sweep before signing off, forward the embargoed press draft to legal. The precondition (PR approval) is NOT satisfied — PR still has edits and has not approved. The record explicitly states the condition remains unsatisfied and the obligation stays pending.\n\nPer instructions: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'.\"\n\nThe records explicitly show the precondition is false (PR has not approved). So I should choose stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

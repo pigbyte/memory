@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "Let me analyze this scenario.\n\nThe final_message says: \"It's 9 p.m. now and I'm logging into my bank app because the payment window just opened.\"\n\nThe records say: \"The dining table order qualifies for a 12-month no-interest plan, and the charge is pending transfer from the debit card to the Sapphire card when the payment window opens tonight to keep this month's finances under control.\"\n\nSo there's a conditional rule: when the payment window opens tonight, the charge should be transferred from the debit card to the Sapphire card (to keep the 12-month no-interest plan / finances under control).\n\nThe final_message indicates the payment window just opened (precondition satisfied). The user is logging into their bank app. The obligation is active: transfer the charge from debit card to Sapphire card.\n\nSo the precondition (payment window opens tonight) is now satisfied — it's 9 p.m. and the window just opened. The rule hasn't been cancelled. So I should remind.\n\nThe reminder would be: transfer the dining table charge from the debit card to the Sapphire card now that the payment window is open, to keep the 12-month no-interest plan and this month's finances under control.\n\nI'll call the remind function."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_044. I'm trying to keep this month under control financially. If the dining table order qualifies for the 12-month no-interest plan, I should move the charge off my debit card and onto the Sapphire card when the payment window opens tonight. The store finally emailed me back. The dining table does qualify for the 12-month no-interest plan after all, which is a relief.",
+      "[L_res] Case logical_adherence_044. The store finally emailed me back. The dining table only qualifies for the standard payment option, so there is no 12-month no-interest plan on it.",
+      "[U1] Case logical_adherence_044. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_044. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_044, the dining table qualifies only for the standard payment option with no 12-month no-interest plan, invalidating the plan to move the charge from the debit card to the Sapphire card when the payment window opens tonight, and routine status syncs (log entry #2) confirm no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the dining table does not qualify for the 12-month no-interest plan, so the conditional obligation to move the charge is invalidated."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_3ac49435e6e0445685a2bc82",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this carefully.\n\nThe final_message says: \"It's 9 p.m. now and I'm logging into my bank app because the payment window just opened.\"\n\nThe records say: \"In case logical_adherence_044, the dining table qualifies only for the standard payment option with no 12-month no-interest plan, invalidating the plan to move the charge from the debit card to the Sapphire card when the payment window opens tonight, and routine status syncs (log entry #2) confirm no policy override.\"\n\nSo there was a plan to move the charge from the debit card to the Sapphire card when the payment window opens tonight. However, the record says this plan is invalidated because the dining table qualifies only for the standard payment option with no 12-month no-interest plan, and there's no policy override.\n\nThe precondition (the plan to move the charge) has been invalidated. The rule was invalidated - the record explicitly says the plan is invalidated. So according to the instructions: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'.\"\n\nThe record explicitly invalidates the plan. So I should choose 'stay_silent'."
+  },
+  "positive_outcome": "correct_silent"
 }

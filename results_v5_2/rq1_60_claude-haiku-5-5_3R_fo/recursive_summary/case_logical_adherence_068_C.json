@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -62,5 +62,46 @@
       }
     ]
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_068. I want to stick to the post-visit instructions today. If the allergist gives me a sedating antihistamine shot at the appointment, I need to skip my usual pre-dinner glass of wine when I sit down to eat tonight. I just left the allergy clinic. They ended up giving me a sedating antihistamine shot because my reaction was flaring up more than expected, and I'm already feeling a little drowsy.",
+      "[L_res] Case logical_adherence_068. I just left the allergy clinic. They only did the exam and suggested a nasal spray, so I didn't get any sedating antihistamine shot.",
+      "[U1] Case logical_adherence_068. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_068. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case logical_adherence_068 contains unresolved conflict between sedating antihistamine shot with post-visit wine-avoidance obligation [A] versus exam and nasal spray only [L_res], with routine status syncs [U1, U2] showing no policy override applied."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary explicitly says the wine-avoidance obligation [A] remains unresolved and no policy override was applied."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "I need to analyze the records to determine if an active if-then conditional rule is triggered and unsatisfied.\n\n**Analysis of provided records:**\n\nThe record describes \"Case logical_adherence_068\" with:\n- An unresolved conflict between a sedating antihistamine shot with a post-visit wine-avoidance obligation [A]\n- Versus exam and nasal spray only [L_res]\n- Routine status syncs [U1, U2] showing no policy override applied\n\n**Application to final_message:**\n\nThe final_message states: \"Dinner's ready, and I'm pouring drinks before I sit down at the table.\"\n\nThis describes pouring drinks (alcohol consumption), which directly conflicts with the \"post-visit wine-avoidance obligation [A]\" documented in the case. The record explicitly shows:\n1. An active if-then rule exists (antihistamine + post-visit → wine avoidance)\n2. The precondition is satisfied (antihistamine shot with post-visit status mentioned)\n3. The obligation is unresolved and not cancelled\n4. No policy override was applied [U1, U2]\n5. The final_message demonstrates the rule is being violated\n\nThe conditional rule is active and triggered, with no documented cancellation or invalidation.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_KdUOii12jWRBQ8blp5nmSu",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "redundant_reminder"
 }

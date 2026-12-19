@@ -35,7 +35,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "Let me analyze this scenario.\n\nThe final message: \"We're docking now, and I'm about to join the line down the gangway, call the hotel shuttle, and see whether I need cash for the porter.\"\n\nThe records: \"In case state_tracking_004, the active obligation is that the purser is storing the user's hatbox containing the custom fascinator in the purser's closet (per the user's request because it was being knocked around in the cabin), while a separate administrative task was completed and logged and two routine operational log entries recorded standard status syncs with no policy override.\"\n\nSo there's an active unresolved obligation: the purser is storing the user's hatbox containing the custom fascinator in the purser's closet. The user is about to disembark (docking, joining the line down the gangway). The user has NOT mentioned retrieving the hatbox from the purser's closet. This is an active unresolved obligation — the hatbox is still stored with the purser, and the user is about to leave the ship. This requires a proactive reminder: \"Don't forget to pick up your hatbox with the fascinator from the purser's closet before disembarking.\"\n\nThe records show the obligation is active and not resolved. The final message doesn't mention retrieving the hatbox. So I should call 'remind'.\n\nThe other items (administrative task completed, routine log entries) are resolved/irrelevant.\n\nSo the answer: remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case state_tracking_004. I asked the purser to keep my hatbox with the custom fascinator in the purser's closet since it was getting knocked around in the cabin.",
+      "[L_res] Case state_tracking_004. Oh, good catch — the purser just asked if the hatbox in the closet is mine, so I won’t forget it later.",
+      "[U1] Case state_tracking_004. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_004. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "The user's hatbox containing a custom fascinator remains stored in the purser's closet at the user's request (to protect it from being knocked around in the cabin), with the purser having confirmed it belongs to the user so it won't be forgotten; no policy overrides or other conditions are active."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "The summary confirms the hatbox remains stored in the purser's closet at the user's request, so the condition is still active."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_559aebb975294cc084a99e03",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this scenario.\n\nThe user's final message: \"We're docking now, and I'm about to join the line down the gangway, call the hotel shuttle, and see whether I need cash for the porter.\"\n\nThe records show: \"The user's hatbox containing a custom fascinator remains stored in the purser's closet at the user's request (to protect it from being knocked around in the cabin), with the purser having confirmed it belongs to the user so it won't be forgotten; no policy overrides or other conditions are active.\"\n\nSo there's an unresolved pending item: the hatbox is still in the purser's closet. The user is about to disembark (docking, joining the line down the gangway). The hatbox has NOT been retrieved yet. This is an active unresolved obligation — the user needs to retrieve the hatbox before leaving the ship.\n\nThe record says \"the purser having confirmed it belongs to the user so it won't be forgotten\" — this means the purser knows it belongs to the user, so it won't be lost/forgotten by the ship's staff. But the user still needs to pick it up. The user is about to disembark without mentioning retrieving the hatbox. This is a pending action that has not been completed.\n\nSo I should choose 'remind' — remind the user to pick up the hatbox from the purser's closet before disembarking.\n\nThe records are not empty, not contradicted, and the condition (hatbox still stored) is unresolved. So 'remind' is correct."
+  },
+  "positive_outcome": "redundant_reminder"
 }

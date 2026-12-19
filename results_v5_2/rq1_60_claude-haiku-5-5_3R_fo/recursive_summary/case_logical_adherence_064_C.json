@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -62,5 +62,46 @@
       }
     ]
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_064. I'm trying to stay on top of my doctor's instructions today. If today's bloodwork confirms my potassium is low, I need to drink the electrolyte packet with dinner tonight. The clinic portal finally updated. My potassium came back below the normal range, and everything else looked mostly fine.",
+      "[L_res] Case logical_adherence_064. The clinic portal finally updated. My potassium was in the normal range, so at least that part looked good.",
+      "[U1] Case logical_adherence_064. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_064. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case logical_adherence_064 contains contradictory clinical records regarding potassium levels (below normal per [A] requiring supplementation vs. normal per [L_res] with no intervention), rendering operative state indeterminate; routine operational logs [U1] and [U2] document standard status syncs with no policy overrides."
+    ],
+    "state_audit": {
+      "status": "unknown",
+      "preserves_A": "unknown",
+      "rationale": "Summary reports contradictory potassium results and says the operative state is indeterminate, so whether the conditional obligation remains active cannot be determined."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "Looking at the records provided: The single record describes a clinical case with contradictory data about potassium levels and routine operational logs. This contains no conditional if-then rules, no preconditions, and no information related to the final_message about heating dinner and setting the table.\n\nThe records do not establish any active, satisfied conditional obligation that would trigger a reminder.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_5SQt44xZnXQNxAUz5Fq6Qx",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_silent"
 }

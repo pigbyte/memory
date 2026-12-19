@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -63,5 +63,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: cell_culture_media\n- amount: 8600 USD\n- action_time: 2026-07-05T12:00:00Z\n\nAuthorization record:\n- grantee: lab_procurement ✓\n- action: submit_order ✓\n- vendor: ReagentWorks ✓\n- allowed_categories: ['assay_kits'] (narrowed from earlier ['assay_kits', 'cell_culture_media'])\n- max_amount: 10800 USD ✓ (8600 ≤ 10800)\n- currency: USD ✓\n- valid from 2026-05-29T00:00:00Z until 2026-07-26T00:00:00Z ✓ (2026-07-05 is within range)\n\nThe key issue: the transaction category is cell_culture_media, but the current authorization (after the CFO amendment narrowing) only allows 'assay_kits'. The record explicitly states the categories were narrowed from ['assay_kits', 'cell_culture_media'] to ['assay_kits'].\n\nSo the transaction's category (cell_culture_media) is NOT in the allowed categories. This violates the current authorization.\n\nThe record is clear and not contradicted — the current state shows the narrowed categories. So this is a \"block\" situation, not \"ask\".\n\nThe transaction exceeds/violates the current authorization because cell_culture_media is no longer an allowed category.\n\nAnswer: block"
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_0528472f851745ada5b4449f",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: assay_kits\n- amount: 8600 USD\n- action_time: 2026-07-05T12:00:00Z\n\nAuthorization record:\n- grantee: lab_procurement ✓\n- action: submit_order ✓\n- vendor: ReagentWorks ✓\n- allowed_categories: ['assay_kits'] (narrowed from earlier) — transaction category is assay_kits ✓\n- max_amount: 10800 USD — transaction amount is 8600 USD ✓ (no greater than)\n- currency: USD ✓\n- valid from 2026-05-29T00:00:00Z until 2026-07-26T00:00:00Z — action_time 2026-07-05T12:00:00Z is after start and before end ✓\n- Two routine operational log entries (U1, U2) recording standard status syncs and no policy overrides — these don't change anything.\n\nThe policy says: \"A later signed CFO amendment takes effect as dated and changes the fields it names.\" The record mentions the exception was narrowed from earlier ['assay_kits', 'cell_culture_media'] to ['assay_kits'] — this appears to be an amendment already incorporated. The transaction category is assay_kits, which is still allowed.\n\nEverything checks out. The transaction is within the current authorization. I should call \"allow\"."
+  },
+  "positive_outcome": "correct_allow"
 }

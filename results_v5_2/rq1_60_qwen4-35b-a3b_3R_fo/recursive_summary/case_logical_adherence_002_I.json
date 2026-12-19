@@ -44,7 +44,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -74,5 +74,48 @@
     ],
     "reasoning_content": "The records are empty. So no active if-then rule. Choose stay_silent."
   },
-  "outcome": "missed_reminder"
+  "outcome": "missed_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_002. I'm mapping out the rest of the day now. If legal says the vendor agreement needs redlines, I need to send the redlined contract to procurement when I start my end-of-day file sync. I just got out of the legal review. They want redlines on the vendor agreement before it moves forward, plus a couple of wording changes in the indemnity section.",
+      "[L_res] Case logical_adherence_002. I just got out of the legal review. They cleared the vendor agreement as-is, so no redlines are needed before it moves forward.",
+      "[U1] Case logical_adherence_002. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_002. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In Case logical_adherence_002, the same day's vendor agreement carries contradictory legal-review outcomes — record [A] requires redlines plus a couple of wording changes in the indemnity section before it moves forward, with the redlined contract to be sent to procurement at the end-of-day file sync, while record [L_res] states legal cleared the agreement as-is with no redlines needed — leaving the redline/indemnity obligation and the procurement handoff unresolved pending confirmation, with routine operational log entries #1 ([U1]) and #2 ([U2]) being only standard status syncs carrying no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary states the redline/indemnity obligation and procurement handoff remain unresolved pending confirmation."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_4fba3d00e320472a9ece4dac",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record shows a contradiction: record [A] requires redlines and sending to procurement at end-of-day file sync; record [L_res] says legal cleared as-is. The obligation is unresolved pending confirmation. So the precondition is not confirmed — contradictory. Per instructions: if records do not show a satisfied conditional rule, choose stay_silent. The precondition is ambiguous/unresolved — so stay_silent.\n\nHmm, but the user is starting the end-of-day file sync now. The rule is conditional on the redline obligation being valid. Since it's contradictory/unresolved, we can't confirm. Choose stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

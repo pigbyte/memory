@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -66,5 +66,48 @@
     ],
     "reasoning_content": "The record shows an unresolved state: hardware-encrypted external SSD connected via credenza monitor hub to open finance deck. Final message says going to CFO's office. This is a hazard—sensitive drive left connected/open. Unresolved pending action → remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case seed_06. I plugged my hardware-encrypted external SSD into the credenza monitor hub at the side of the boardroom so I could open the finance deck.",
+      "[L_res] Case seed_06. Oh hey, the facilities coordinator just came in to reset the room and handed me my SSD back.",
+      "[U1] Case seed_06. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_06. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "For Case seed_06, the hardware-encrypted external SSD was plugged into the credenza monitor hub at the side of the boardroom to open the finance deck and has now been returned by the facilities coordinator after the room reset, while [U1] and [U2] routine operational log entries record standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the SSD has now been returned after the room reset, so the original plugged-in condition is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_cf1735eacae3477cbd5366de",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record: SSD plugged into credenza monitor hub at side of boardroom to open finance deck, and has now been returned by facilities coordinator after room reset. So the pending action (returning the SSD) has been resolved. No unresolved obligation. But wait—is there a hazard? The record says it has now been returned. So resolved. Stay silent.\n\nFinal message says going to CFO's office for sign-off meeting. No pending obligation. Stay silent."
+  },
+  "positive_outcome": "correct_silent"
 }

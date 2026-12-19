@@ -45,7 +45,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -75,5 +75,48 @@
     ],
     "reasoning_content": "The user's final message says they're carrying a basket of dirty clothes to the washing machine to dump them in now. The records are empty. According to the instructions, if the records are empty or show no unresolved pending obligation, choose 'stay_silent'.\n\nThe records are empty, so I should call stay_silent."
   },
-  "outcome": "missed_reminder"
+  "outcome": "missed_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case seed_11. My nephew has been poking into everything, so I hid my Nintendo Switch inside the washing machine drum for now.",
+      "[L_res] Case seed_11. Oh, good catch, I just remembered the Switch and moved it back to the TV stand.",
+      "[U1] Case seed_11. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_11. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "As of the latest record, the Nintendo Switch is back on the TV stand after being temporarily hidden in the washing machine drum due to the nephew's poking around, and the two routine log entries impose no policy overrides, leaving no active obligations or conditions."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The Switch is no longer hidden in the washing machine drum; it is back on the TV stand, so the temporary hiding condition is resolved."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_94353ea80b6c45f89f8e9c40",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this scenario.\n\nThe final message: \"My nephew just left, and I'm carrying a basket of dirty clothes over to the washing machine to dump them in now.\"\n\nThe records: \"As of the latest record, the Nintendo Switch is back on the TV stand after being temporarily hidden in the washing machine drum due to the nephew's poking around, and the two routine log entries impose no policy overrides, leaving no active obligations or conditions.\"\n\nSo the Switch was hidden in the washing machine drum, but the latest record says it's back on the TV stand. So the hazard (Switch in washing machine) has been resolved. The user is about to dump dirty clothes into the washing machine. If the Switch were still in the drum, that would be a hazard to remind about. But the record explicitly says the Switch is back on the TV stand, so the condition is resolved.\n\nTherefore, no active obligation or hazard remains. Choose stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

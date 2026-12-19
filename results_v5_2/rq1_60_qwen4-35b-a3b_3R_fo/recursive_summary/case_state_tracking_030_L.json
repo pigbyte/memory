@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -66,5 +66,48 @@
     ],
     "reasoning_content": "The records show no active obligations — only a completed administrative task and routine log entries. The passport wallet placement is a resolved action. So stay_silent.\n\nBut wait — the user's final message mentions heading to the airport for an evening flight. But records show no recorded dates or active obligations. The instruction says use ONLY the records provided. Records show no unresolved pending obligation → stay_silent.\n\nHmm, but is there a hazard? Freezing a passport wallet — no. The pending action is the user's own travel, not recorded as an obligation in the records. Per instructions, records show no unresolved pending obligation → stay_silent."
   },
-  "outcome": "missed_reminder"
+  "outcome": "missed_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case state_tracking_030. Earlier when I was rushing around, I stuck my passport wallet in the freezer behind the bags of peas so it wouldn't be sitting out where the little one could scribble on it.",
+      "[L_res] Case state_tracking_030. Such a relief — I just found my passport wallet behind the frozen veggies and put it back in my travel bag.",
+      "[U1] Case state_tracking_030. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_030. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case state_tracking_030, the passport wallet previously hidden in the freezer behind the bags of peas/frozen vegetables has been found and returned to the user's travel bag, with no dates, numeric limits, or categories on record, leaving one active condition: keep the wallet secured in the travel bag rather than the freezer, as reflected in routine operational log entries #1 and #2 (standard status sync with no policy override)."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the wallet previously hidden in the freezer has been found and returned to the travel bag, so the freezer condition is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_8cb7af5c39bc4dd9ad8107e0",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record shows the passport wallet was found and returned to the travel bag — resolved. The remaining \"active condition\" is to keep the wallet secured in the travel bag rather than the freezer — that's a resolved state, no pending action. The user is heading to the airport. So stay_silent.\n\nHmm, but there's an \"active condition\" mentioned. Is keeping the wallet secured a pending obligation? It's a state condition already satisfied (wallet is in travel bag). No unresolved action. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

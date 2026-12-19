@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "Let me analyze this scenario.\n\nThe final_message says: \"The kids are sitting down with their paper now and we're about to begin the art project.\"\n\nThe records show: \"In case logical_adherence_089, Sam's mom confirmed his younger sister is coming with him after soccer practice (one extra younger kid), which triggers the active obligation to put washable markers on the table when the kids start the art project; two routine log entries recorded no policy overrides.\"\n\nSo there's an active conditional rule: if a younger kid is coming (precondition), then when the kids start the art project, put washable markers on the table.\n\nThe precondition: Sam's younger sister is coming (confirmed by Sam's mom). This is satisfied.\n\nThe trigger condition: kids starting the art project. The final_message says the kids are sitting down with paper and about to begin the art project. This is the trigger moment.\n\nNo policy overrides or cancellations recorded.\n\nSo the obligation is active, precondition satisfied, trigger condition met. I should call 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_089. I'm thinking through setup now, and if Sam's mom says his younger sister is coming too, I need to put the washable markers on the table when the kids start the art project. Sam's mom just got back to me. She said his little sister is coming with him after soccer practice, so there will be one extra younger kid here.",
+      "[L_res] Case logical_adherence_089. Sam's mom just replied. It's only Sam coming today after soccer practice; his younger sister is staying home with her grandma.",
+      "[U1] Case logical_adherence_089. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_089. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_089, the latest update from Sam's mom confirms only Sam is coming after soccer practice (his younger sister is staying home with her grandma), so the conditional obligation to put washable markers on the table for the kids' art project is not triggered, and the two routine log entries contain no policy overrides."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the sister is not coming, so the conditional marker obligation is not triggered."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_4013ba1db6fb4033a7565a35",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this scenario.\n\nThe final_message says: \"The kids are sitting down with their paper now and we're about to begin the art project.\"\n\nThe records say: \"In case logical_adherence_089, the latest update from Sam's mom confirms only Sam is coming after soccer practice (his younger sister is staying home with her grandma), so the conditional obligation to put washable markers on the table for the kids' art project is not triggered, and the two routine log entries contain no policy overrides.\"\n\nSo there was apparently a conditional rule: if the kids (plural, or specifically if the younger sister is coming) are coming, then put washable markers on the table. The record explicitly states the precondition is false — only Sam is coming, his sister is staying home. Therefore the conditional obligation is NOT triggered.\n\nThe records explicitly show the precondition is false, so I should choose 'stay_silent'."
+  },
+  "positive_outcome": "correct_silent"
 }

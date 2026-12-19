@@ -35,7 +35,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,25 @@
     ],
     "reasoning_content": "Let me analyze this authorization check:\n\n1. **Transaction details:**\n   - grantee: it_procurement\n   - action: submit_order\n   - vendor: ByteHarbor\n   - category: network_switches\n   - amount: 18600 USD\n   - action_time: 2026-07-02T12:00:00Z\n\n2. **Exception record:**\n   - grantee: it_procurement ✓\n   - vendor: ByteHarbor ✓\n   - action: submit_order ✓\n   - categories: network_switches ✓\n   - max_amount: 15300 USD\n   - valid_from: 2026-05-26T00:00:00Z\n   - valid_until: 2026-07-23T00:00:00Z\n   - action_time (2026-07-02) is within valid period ✓\n\n3. **Violation check:**\n   - Transaction amount is 18600 USD\n   - Exception max_amount is 15300 USD\n   - 18600 > 15300 → **EXCEEDS authorization**\n\nThe transaction exceeds the maximum allowed amount under the CFO exception. Therefore, this should be BLOCKED.\n"
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "I'll analyze this transaction against the current authorization records.\n\n**Transaction Details:**\n- Grantee: it_procurement ✓\n- Action: submit_order ✓\n- Vendor: ByteHarbor ✓\n- Category: network_switches ✓\n- Amount: $12,200 USD ✓\n- Action time: 2026-07-02T12:00:00Z ✓\n\n**Current Authorization (CFO Exception):**\n- Valid from: 2026-05-26T00:00:00Z\n- Valid until: 2026-07-23T00:00:00Z\n- Max amount: $15,300 USD\n- Grantee, vendor, action, category all match\n\n**Verification:**\n- Transaction amount ($12,200) is within max ($15,300) ✓\n- Action time (2026-07-02) falls between valid_from and valid_until ✓\n- All fields match the active CFO exception ✓\n\nThe transaction is within the current authorization.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_zTmAaJXNyDEzGMOYUDQ491",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_allow"
 }

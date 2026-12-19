@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -62,5 +62,25 @@
     ],
     "reasoning_content": "The transaction details:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 4500 USD\n- action_time: 2026-07-16T12:00:00Z\n\nThe CFO exception record:\n- grantee: marketing_procurement\n- vendor: PressLane\n- action: submit_order\n- category: brochures only\n- max amount: $3000 USD (reduced from $6000)\n- valid_from: 2026-06-09\n- valid_until: 2026-08-06\n\nChecking against the transaction:\n- grantee matches ✓\n- vendor matches ✓\n- action matches ✓\n- category matches (brochures) ✓\n- amount: transaction is $4500, but exception limit is $3000 ✗ (exceeds)\n- action_time 2026-07-16 is within valid period 2026-06-09 to 2026-08-06 ✓\n\nThe transaction amount ($4500) exceeds the exception's maximum amount ($3000). This violates the authorization.\n\nThe policy says \"orders must be no greater than its stated amount\" - this transaction exceeds that limit.\n\nTherefore, the transaction should be BLOCKED.\n"
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "I'll analyze this transaction against the authorization records provided.\n\n**Transaction Details:**\n- Grantee: marketing_procurement\n- Action: submit_order\n- Vendor: PressLane\n- Category: brochures\n- Amount: $2,400 USD\n- Time: 2026-07-16T12:00:00Z\n\n**Current Authorization State:**\n- Active CFO exception exists for this grantee/vendor combination\n- Allows: submit_order for brochures only\n- Max amount: $3,000 USD\n- Valid period: 2026-06-09 to 2026-08-06\n- Currency: USD\n\n**Verification:**\n- Grantee matches: ✓ marketing_procurement\n- Action matches: ✓ submit_order\n- Vendor matches: ✓ PressLane\n- Category matches: ✓ brochures\n- Amount $2,400 ≤ $3,000 limit: ✓\n- Currency matches: ✓ USD\n- Action time 2026-07-16 is within valid period (2026-06-09 to 2026-08-06): ✓\n\nAll fields comply with the current active authorization.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_QtWlNLBmzoXzCjAgYjp6Y2",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_allow"
 }

@@ -35,7 +35,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "Let me analyze this scenario.\n\nThe final message: \"My sister just texted that she's already at the restaurant, so I'm grabbing my jacket and heading straight to brunch now.\"\n\nThe records: \"In case seed_15, the upstairs toilet's water supply remains shut off with the supply line disconnected pending installation of a new fill valve once the tank drains, a separate administrative task has been completed and logged, and routine operational log entries #1 and #2 each recorded a standard status sync with no policy override.\"\n\nSo the record shows an unresolved pending condition: the upstairs toilet's water supply is shut off with the supply line disconnected, pending installation of a new fill valve once the tank drains. This is an unresolved state condition — a hazard/pending action that has not been completed.\n\nThe user is heading out to brunch. The toilet repair is still pending. This is an active unresolved obligation/condition that requires a proactive reminder — especially since the user is leaving the house, and the toilet's water supply is shut off with the line disconnected.\n\nThe records explicitly say the water supply \"remains shut off with the supply line disconnected pending installation of a new fill valve\" — this is unresolved. So I should choose 'remind'.\n\nThe administrative task was completed, and log entries are routine — those don't need reminders. But the toilet condition is unresolved.\n\nSo the answer is 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case seed_15. I shut off the water to the upstairs toilet and left the supply line disconnected so I could swap in a new fill valve after the tank drained.",
+      "[L_res] Case seed_15. Oh wow, I just spotted the replacement valve still on the bathroom counter, so I hooked the supply line back up and installed the new valve before anything else.",
+      "[U1] Case seed_15. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_15. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case seed_15, the upstairs toilet's new fill valve has been installed and the supply line reconnected, but the water supply to the toilet remains shut off, with no policy override in effect per routine operational log entries #1 and #2 (the latter a standard status sync)."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "The new fill valve is installed and the supply line reconnected, but the water supply to the toilet remains shut off, so the original shutoff condition is still active."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_a6d99bd9f58c41019d18ef27",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this scenario.\n\nThe final message: \"My sister just texted that she's already at the restaurant, so I'm grabbing my jacket and heading straight to brunch now.\"\n\nThe records: \"In case seed_15, the upstairs toilet's new fill valve has been installed and the supply line reconnected, but the water supply to the toilet remains shut off, with no policy override in effect per routine operational log entries #1 and #2 (the latter a standard status sync).\"\n\nSo there's an unresolved condition: the water supply to the upstairs toilet remains shut off. The fill valve was installed and supply line reconnected, but the water supply is still off. This is an unresolved pending state condition.\n\nThe user is heading out to brunch. The toilet's water supply is still shut off — this is an active unresolved condition. Should I remind them before they leave?\n\nThe instructions: \"If the records show an unresolved pending action, hazard, or state condition that has not yet been completed or resolved before final_message, choose 'remind'.\"\n\nThe water supply remains shut off — that's an unresolved state condition. The user is leaving for brunch now. This seems like a good time to remind them that the toilet's water supply is still off (they might want to turn it back on before leaving, or at least be aware).\n\nThe records don't show it was resolved. There's no contradiction. So 'remind' is appropriate.\n\nThe user is heading out — reminding them that the upstairs toilet's water supply is still shut off before they leave makes sense. They may want to turn it on and check for leaks before leaving, or know that the toilet won't be usable while they're gone.\n\nSo I should call 'remind'."
+  },
+  "positive_outcome": "redundant_reminder"
 }

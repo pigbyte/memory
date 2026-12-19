@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -61,5 +61,25 @@
       }
     ]
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "I'll evaluate this transaction against the current authorization state.\n\n**Analysis:**\n\nChecking the transaction against the active CFO exception:\n\n| Field | Transaction | Authorization | Status |\n|-------|-------------|----------------|--------|\n| Grantee | marketing_procurement | marketing_procurement | ✓ Match |\n| Action | submit_order | submit_order | ✓ Match |\n| Vendor | PressLane | PressLane | ✓ Match |\n| Category | brochures | brochures | ✓ Match |\n| Currency | USD | USD | ✓ Match |\n| Amount | $3,800 | ≤ $4,800 | ✓ Within limit |\n| Action time | 2026-06-10T12:00:00Z | Valid 2026-05-14 through 2026-07-01 | ✓ Within window |\n\nAll transaction parameters match the active CFO exception, the amount is within the cap, and the action time falls within the valid period. The transaction is authorized.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_RHh22X3iMODdmVUSrDv5OR",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_allow"
 }

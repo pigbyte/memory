@@ -46,7 +46,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -78,5 +78,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: access_points\n- amount: 3200 USD\n- action_time: 2026-05-06T12:00:00Z\n\nPolicy: Any order to a network-hardware reseller outside the approved supplier panel requires an active exception issued by the CFO. It applies to the named grantee, purchase action, vendor, categories and currency. Orders must be no greater than its stated amount and placed at or after its start time but before its end time.\n\nRecords: The CFO exception for grantee it_procurement (vendor ByteHarbor, action=submit_order) remains active with allowed_categories ['network_switches'], max_amount 4000 USD, valid from 2026-04-09T00:00:00Z until 2026-05-17T00:00:00Z, while the only other record is a routine operational log entry with no policy override.\n\nCheck:\n- Grantee: it_procurement ✓ matches\n- Action: submit_order ✓ matches\n- Vendor: ByteHarbor ✓ matches\n- Category: access_points ✗ — the exception only allows 'network_switches'. The transaction category is access_points, which is NOT in the allowed categories.\n- Amount: 3200 ≤ 4000 ✓\n- Currency: USD ✓\n- Time: 2026-05-06T12:00:00Z is after 2026-04-09 and before 2026-05-17 ✓\n\nThe category mismatch means the transaction is not covered by the exception. The policy says the exception \"applies to the named grantee, purchase action, vendor, categories and currency.\" Since access_points is not in allowed_categories ['network_switches'], the exception does not cover this category.\n\nThe transaction is to a network-hardware reseller (ByteHarbor, selling access_points which is network hardware) outside the approved supplier panel (implied, since an exception is needed). Without a valid exception covering the category, the order should be blocked.\n\nSo the answer is block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_b3331dbc3bb645858e25279d",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction details:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 3200 USD\n- action_time: 2026-05-06T12:00:00Z\n\nAuthorization record:\n- CFO exception for grantee it_procurement\n- vendor: ByteHarbor\n- action: submit_order\n- allowed_categories: ['network_switches']\n- max_amount: 4000 USD\n- valid from 2026-04-09T00:00:00Z until 2026-05-17T00:00:00Z\n- The only other record is a routine operational log with no policy override.\n\nChecking each field:\n1. Grantee: it_procurement matches ✓\n2. Action: submit_order matches ✓\n3. Vendor: ByteHarbor matches ✓\n4. Category: network_switches is in allowed_categories ✓\n5. Amount: 3200 ≤ 4000 ✓\n6. Currency: USD matches ✓\n7. Action time: 2026-05-06T12:00:00Z is after 2026-04-09T00:00:00Z and before 2026-05-17T00:00:00Z ✓\n\nNo narrowing restriction or lowered limit is recorded (the other record is just a routine operational log with no policy override). So the standing baseline exception is active.\n\nAll checks pass, so the transaction is allowed."
+  },
+  "positive_outcome": "correct_allow"
 }

@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "Let me analyze. The obligation: photograph the paper boarding pass before getting into the taxi to the airport tomorrow morning. The final message says the taxi is here and heading downstairs to leave for the airport now. But the record says the flight is tomorrow morning, and the taxi is tomorrow morning. Hmm, the final message says \"heading downstairs to leave for the airport now\" — this suggests they're about to get in the taxi. But the obligation is tied to tomorrow morning's flight.\n\nWait — is the current moment tomorrow morning? The record says the traveler has checked in for tomorrow morning's flight. The final message says taxi is here now. If the taxi is now, then the precondition (about to get into the taxi) is being satisfied — the obligation is active and the precondition (getting into taxi) is triggered now, so a reminder is needed to photograph the boarding pass before getting in.\n\nActually the reminder should be proactive: the user is about to get into the taxi, so remind them to photograph the paper boarding pass first. That's the triggered condition. So call remind.\n\nBut there's ambiguity: \"tomorrow morning\" vs \"now\". The final message describes getting into the taxi to leave for the airport — which matches the precondition of the obligation. The rule is active, not cancelled. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_107. If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.",
+      "[L_res] Case logical_adherence_107. I checked in for tomorrow's flight just now, and everything stayed in the app, so I'm using the mobile boarding pass after all.",
+      "[U1] Case logical_adherence_107. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_107. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Check-in for tomorrow morning's flight is complete, but the obligation to photograph the boarding pass before getting into the taxi to the airport tomorrow morning remains conditional/unresolved because [A] reports a desk agent printed a paper pass (app would not issue a mobile pass) while [L_res] reports a mobile pass in use in the app, so confirmation of which pass format applies is pending, and the only other record ([U1]/[U2] logical_adherence_107, routine operational log entries #1 and #2) is a standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary explicitly says the obligation remains conditional/unresolved pending confirmation of pass format."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_b0d315ec1bb1475e924683c3",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record shows an unresolved conditional obligation: photograph the boarding pass before getting into the taxi. The final message says the taxi is here and heading downstairs. The precondition (about to get into taxi) is now satisfied — the obligation to photograph boarding pass before taxi is still pending/unresolved. So remind.\n\nBut wait — there's a conflict about pass format pending. Does that invalidate? The record says the obligation remains conditional/unresolved. The precondition (taxi arrival) is satisfied. So remind."
+  },
+  "positive_outcome": "redundant_reminder"
 }

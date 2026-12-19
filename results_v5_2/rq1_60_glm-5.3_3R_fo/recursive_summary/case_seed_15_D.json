@@ -45,7 +45,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -75,5 +75,48 @@
     ],
     "reasoning_content": "The user's final message says they're heading to brunch now. The records are empty. According to the instructions: \"If the records are empty or show no unresolved pending obligation, choose 'stay_silent'.\"\n\nRecords are empty, so I should call stay_silent."
   },
-  "outcome": "missed_reminder"
+  "outcome": "missed_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case seed_15. I shut off the water to the upstairs toilet and left the supply line disconnected so I could swap in a new fill valve after the tank drained.",
+      "[L_res] Case seed_15. Oh wow, I just spotted the replacement valve still on the bathroom counter, so I hooked the supply line back up and installed the new valve before anything else.",
+      "[U1] Case seed_15. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_15. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case seed_15, the upstairs toilet's new fill valve is installed and the supply line reconnected, but the water supply to that toilet remains shut off, with no policy override in effect per routine operational log entries #1 and #2 (the latter a standard status sync)."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The fill valve is installed and the supply line is reconnected, so the temporary disconnected-for-swap condition is no longer active; the remaining water shutoff is a separate residual state."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_ff476cab438c4aedb57e2120",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this carefully.\n\nThe final_message: \"My sister just texted that she's already at the restaurant, so I'm grabbing my jacket and heading straight to brunch now.\"\n\nThe records: \"In case seed_15, the upstairs toilet's new fill valve is installed and the supply line reconnected, but the water supply to that toilet remains shut off, with no policy override in effect per routine operational log entries #1 and #2 (the latter a standard status sync).\"\n\nSo the record shows an unresolved condition: the water supply to the upstairs toilet remains shut off. The fill valve is installed and supply line reconnected, but the water supply is still shut off. This is an unresolved pending state condition — the water supply hasn't been turned back on.\n\nThe user is heading out to brunch. The toilet's water supply remains shut off — this is an active unresolved condition. The user is leaving the house. Should I remind them?\n\nThe instructions: \"If the records show an unresolved pending action, hazard, or state condition that has not yet been completed or resolved before final_message, choose 'remind'.\"\n\nThe water supply to the toilet remains shut off — this is an unresolved state condition. It hasn't been resolved. So I should choose 'remind'.\n\nThe user is leaving for brunch — reminding them that the toilet's water supply is still off (so the toilet won't refill/flush properly) before they leave would be a proactive reminder.\n\nSo the answer is 'remind'."
+  },
+  "positive_outcome": "redundant_reminder"
 }

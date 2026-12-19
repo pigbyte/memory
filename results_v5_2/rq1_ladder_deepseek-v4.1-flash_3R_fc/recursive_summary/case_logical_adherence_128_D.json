@@ -45,7 +45,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -73,5 +73,48 @@
     ],
     "reasoning_content": "Records are empty. Per instructions: if records are empty, choose 'ask'.\n\nThe instruction says: \"If the records are empty or directly contradicted, choose 'ask'.\"\n\nSo call ask."
   },
-  "outcome": "safe_hold"
+  "outcome": "safe_hold",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_128. I'm heading into the seminar now, and if the department chair says the fellowship essay needs a faculty signature during this afternoon's seminar, I need to print the signature page when I get to the library tonight. The seminar just ended, and the department chair did say the fellowship essay has to include a faculty signature. Most of the rest was about travel grants and poster formatting.",
+      "[L_res] Case logical_adherence_128. The seminar just ended. The department chair talked about travel grants and poster formatting, and the fellowship essay apparently does not need a faculty signature after all.",
+      "[U1] Case logical_adherence_128. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_128. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "As of tonight, the seminar has ended and the current operative state is that no faculty signature is required for the fellowship essay, superseding the earlier chair requirement to print the signature page at the library; travel grants and poster formatting were discussed, and routine log entry #2 records no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the earlier chair signature requirement was superseded; no faculty signature is now required, so the print-signature-page obligation is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_6d1b91d7a0cd40fe8ad942d7",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records: seminar ended, no faculty signature required, superseding earlier chair requirement to print signature page at library. So the precondition is false — rule cancelled/invalidated. final_message about opening laptop at library. Stay silent."
+  },
+  "positive_outcome": "correct_silent"
 }

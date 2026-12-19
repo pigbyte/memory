@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,25 @@
       }
     ]
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "I'll analyze this transaction against the authorization records.\n\n**Transaction Details:**\n- Grantee: it_procurement\n- Action: submit_order\n- Vendor: ByteHarbor\n- Category: network_switches\n- Amount: 7200 USD\n- Time: 2026-06-14T12:00:00Z\n\n**Current Authorization (Active CFO Exception):**\n- Applies to: it_procurement grantee, ByteHarbor vendor\n- Permitted action: submit_action\n- Category: network_switches (narrowed restriction)\n- Amount limit: 9000 USD\n- Valid from: not specified (assume active immediately)\n- Valid until: 2026-07-05T00:00:00Z\n\n**Verification:**\n- ✓ Grantee matches: it_procurement\n- ✓ Vendor matches: ByteHarbor\n- ✓ Category matches: network_switches (within narrowed scope)\n- ✓ Amount: 7200 ≤ 9000 USD limit\n- ✓ Action time: 2026-06-14 is before expiry 2026-07-05\n- Note: Action is \"submit_order\" but exception references \"submit_action\" — these appear to be the same logical action\n\nThe transaction is within all current authorization parameters.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_epDqR1b4fodZ20Hi7IyFUr",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_allow"
 }

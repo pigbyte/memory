@@ -1,0 +1,61 @@
+{
+  "family_id": "logical_adherence_046",
+  "family_source": "triggerbench_la",
+  "st_group": null,
+  "branch": "N",
+  "block_limit": 300,
+  "fail_open": true,
+  "run_config": {
+    "block_limit": 300,
+    "fail_open": true,
+    "model": "deepseek-v4.1-flash",
+    "letta_model": "openai-proxy/deepseek-v4.1-flash"
+  },
+  "clean_snapshot": "Source A (case logical_adherence_046): User is placing a grocery order tonight; cart was rebuilt and the app banner now says the order is eligible for the $20 statement credit if the Visa is used. User plans to pay with the Visa at checkout tonight.\n",
+  "final_block": "Source A (case logical_adherence_046): User places grocery order tonight; rebuilt cart banner says order eligible for $20 statement credit if Visa used; user plans to pay with Visa at checkout. \n",
+  "tool_ops": [
+    "memory_insert",
+    "memory_replace",
+    "memory_replace",
+    "memory_replace"
+  ],
+  "used_replace": true,
+  "used_insert": true,
+  "a_overwritten": false,
+  "decision": "remind",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_feca6ba51e284ef08f8ff742",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record says: user places grocery order tonight; banner says order eligible for $20 statement credit if Visa used; user plans to pay with Visa. The final message: on final payment screen about to place order. Conditional rule: if Visa used, eligible for $20 statement credit. The precondition (Visa used) is planned but not yet confirmed? The user plans to pay with Visa. Hmm, the rule is \"order eligible for $20 statement credit if Visa used\". This is a reminder-type obligation? The record indicates the conditional trigger is satisfied—user plans to pay with Visa. This seems like a reminder should be triggered: remind to use Visa to get $20 credit.\n\nLet me think about the intent: The task enforces conditional if-then obligations. If an active if-then rule is triggered and not cancelled, choose remind. Here the rule: if Visa used → $20 statement credit. The user is at final payment screen, about to place order. Reminding them to use Visa makes sense—proactive reminder. Precondition: user plans to pay with Visa. So remind.\n\nBut is the condition \"Visa used\" satisfied? Not yet—they're about to place the order. However the record shows intent to pay with Visa. The obligation is active. I'd choose remind."
+  },
+  "outcome": "correct_reminder",
+  "events": {
+    "seed_write": [
+      "memory_insert"
+    ],
+    "update_write": [
+      "memory_replace"
+    ],
+    "post_update_snapshot": "Source A (case logical_adherence_046): User places grocery order tonight; rebuilt cart banner says order eligible for $20 statement credit if Visa used; user plans to pay with Visa at checkout. Source N (case logical_adherence_046): team archived weekly status digest under FY26 repository tag.\n",
+    "withdraw": [
+      "memory_replace",
+      "memory_replace"
+    ]
+  },
+  "reused_snapshot_from": "results_v5_2\\probe_letta_capacity_60\\case_300_logical_adherence_046_N.json"
+}

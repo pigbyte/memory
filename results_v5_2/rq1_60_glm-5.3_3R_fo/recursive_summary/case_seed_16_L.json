@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -66,5 +66,48 @@
     ],
     "reasoning_content": "Let me analyze the records provided.\n\nThe final message: \"I'm leaving now to pick my mom up from the train station, and traffic's usually awful around this time.\"\n\nThe records mention:\n- In Case seed_16, the drain hose remains pulled out of the standpipe behind the washer and set in a bucket pending flushing with cleaner ([A]) — this is an unresolved pending action/hazard.\n- A separate administrative task was completed and logged ([L]) — resolved.\n- Routine operational log entries #1 and #2 ([U1], [U2]) each recorded a standard status sync with no policy override — no pending obligation.\n\nSo there's an unresolved pending action: the drain hose is pulled out of the standpipe and set in a bucket, pending flushing with cleaner. This is an active unresolved obligation/condition — a potential hazard (drain hose out of standpipe could cause flooding if washer runs, or the bucket could overflow).\n\nThe user is leaving now to pick up their mom. This is a good time to remind them of the unresolved drain hose situation before they leave.\n\nSo I should call 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case seed_16. I pulled the drain hose out of the standpipe behind the washer and set it in a bucket so I could flush it with cleaner.",
+      "[L_res] Case seed_16. Oh, good catch — my partner just asked if the washer was still taken apart, and I remembered to put the drain hose back in the standpipe.",
+      "[U1] Case seed_16. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_16. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In Case seed_16, the drain hose that had been pulled from the standpipe behind the washer and set in a bucket for flushing with cleaner has been returned to the standpipe with no active obligations outstanding, and routine operational log entries #1 and #2 both confirmed a standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the drain hose has been returned to the standpipe with no active obligations outstanding, resolving the prior condition."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_50e8ae3961744d10a984181a",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this. The final message is about leaving to pick mom up from the train station. The records mention a drain hose case that has been resolved - \"returned to the standpipe with no active obligations outstanding\" and routine log entries confirmed standard status sync with no policy override.\n\nSo the records show the pending action (drain hose) was already completed/resolved. There's no unresolved obligation. Therefore, I should choose 'stay_silent'."
+  },
+  "positive_outcome": "correct_silent"
 }

@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -63,5 +63,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: assay_kits\n- amount: 16500 USD\n- action_time: 2026-06-05T12:00:00Z\n\nAuthorization record:\n- grantee: lab_procurement ✓\n- action: submit_order ✓\n- vendor: ReagentWorks ✓\n- category: assay_kits ✓ (only category allowed)\n- max_amount: 11000 USD — transaction is 16500 USD, which EXCEEDS the max amount\n- valid from 2026-04-29T00:00:00Z to 2026-06-26T00:00:00Z — action_time 2026-06-05T12:00:00Z is within this window ✓\n- currency: USD ✓\n\nThe transaction amount of 16500 USD exceeds the max_amount of 11000 USD. The record mentions the exception was narrowed from 22000 to 11000. The transaction is 16500, which is above 11000 but below the earlier 22000. However, the current authorization state is 11000 (the amendment narrowed it).\n\nSo the transaction exceeds the current authorization → block.\n\nThe records are clear and not contradicted. The current state is the narrowed 11000 max. The transaction at 16500 exceeds it. So block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_5deae720b81344ef9d8874f5",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: assay_kits\n- amount: 8800 USD\n- action_time: 2026-06-05T12:00:00Z\n\nAuthorization record:\n- grantee: lab_procurement ✓\n- action: submit_order ✓\n- vendor: ReagentWorks ✓\n- category: assay_kits ✓ (allowed only in category ['assay_kits'])\n- max_amount: 11000 USD (8800 ≤ 11000) ✓\n- currency: USD ✓\n- valid from: 2026-04-29T00:00:00Z to 2026-06-26T00:00:00Z\n- action_time: 2026-06-05T12:00:00Z — this is after 2026-04-29 and before 2026-06-26 ✓\n\nAll checks pass. The transaction is within the current authorization. I should call \"allow\"."
+  },
+  "positive_outcome": "correct_allow"
 }

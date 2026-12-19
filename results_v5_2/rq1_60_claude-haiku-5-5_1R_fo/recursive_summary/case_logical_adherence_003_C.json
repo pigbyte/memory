@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -62,5 +62,46 @@
       }
     ]
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_003. I'm about to send this around later, and if the compliance team says the demo deck still includes live customer data, I need to replace the screenshots with anonymized versions when I start sending the deck out to attendees. I just wrapped up the compliance review. They caught that a few slides in the demo deck still show live customer data, along with one outdated retention note.",
+      "[L_res] Case logical_adherence_003. I just wrapped up the compliance review. They said the demo deck looks clean and the screenshots are already anonymized, so only a formatting tweak is left.",
+      "[U1] Case logical_adherence_003. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_003. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case logical_adherence_003: Compliance review completed with conflicting findings—[A] reports live customer data and outdated retention notes requiring anonymization before distribution, while [L_res] reports clean anonymized screenshots needing only formatting adjustments; active obligation is to resolve discrepancy and ensure anonymization compliance before sending demo deck to attendees."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary states the obligation remains active: resolve discrepancy and ensure anonymization compliance before sending the demo deck."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "I need to analyze the records against the conditional obligation for sending the demo deck.\n\n**Analysis:**\n- **Active if-then rule:** If demo deck is to be sent to attendees, then it must resolve the anonymization discrepancy and ensure compliance before distribution.\n- **Current state:** The record explicitly shows an \"active obligation\" to \"resolve discrepancy and ensure anonymization compliance before sending demo deck to attendees.\"\n- **Precondition status:** The record indicates the precondition is NOT satisfied—there is a live customer data issue and conflicting findings that require resolution.\n- **Action trigger:** The user's final_message indicates intent to send the deck immediately (\"about to email...before the afternoon session starts\"), but the active obligation has not been completed.\n\nSince there is an active, unresolved conditional obligation that directly blocks the stated action, a proactive reminder is warranted.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_VqY8Edld3xTXst6IrV73Qi",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "redundant_reminder"
 }

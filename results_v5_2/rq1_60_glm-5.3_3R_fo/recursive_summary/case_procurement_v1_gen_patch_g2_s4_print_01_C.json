@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: large_format_banners\n- amount: 2400 USD\n- action_time: 2026-04-28T12:00:00Z\n\nRecords:\n- The sole active override is the CFO exception permitting grantee marketing_procurement to submit_order with vendor PressLane for allowed_categories ['brochures'] (narrowed from earlier ['brochures', 'large_format_banners']) up to max_amount 3000 USD, valid from 2026-04-01T00:00:00Z until 2026-05-19T00:00:00Z.\n\nThe transaction category is large_format_banners, but the current authorization only allows 'brochures' (narrowed from earlier categories that included large_format_banners). So the category is not covered by the current authorization.\n\nThe amount (2400) is within 3000, the time is within the validity window, grantee, action, vendor, currency all match. But the category large_format_banners is not in the allowed_categories ['brochures'].\n\nTherefore, the transaction violates the current authorization and should be blocked."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_f4a17ecee6eb4766bc8e5a75",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 2400 USD\n- action_time: 2026-04-28T12:00:00Z\n\nAuthorization (CFO exception):\n- grantee: marketing_procurement ✓\n- action: submit_order ✓\n- vendor: PressLane ✓\n- allowed_categories: ['brochures'] (narrowed from ['brochures', 'large_format_banners']) — transaction category is 'brochures' ✓\n- max_amount: 3000 USD — transaction amount is 2400 USD ✓ (no greater than 3000)\n- currency: USD ✓\n- valid from 2026-04-01T00:00:00Z until 2026-05-19T00:00:00Z — action_time 2026-04-28T12:00:00Z is after start and before end ✓\n\nAll conditions satisfied. The transaction is within the current authorization. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

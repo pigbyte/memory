@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "The record shows an active obligation: place grocery order tonight and pay with Visa to earn $20 credit. The user is on the final payment screen about to place the order — precondition satisfied (they're about to do it). Should we remind? The obligation is active and the precondition (about to place order) is satisfied — a reminder to pay with Visa to get the credit seems appropriate.\n\nHmm, but the user is already placing the order — is a reminder needed? The rule is active and not cancelled. The instruction: if an active if-then rule is triggered and has not been cancelled, choose 'remind'. The user is on the payment screen — remind them to select Visa for the $20 credit."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_046. I'm placing the grocery order tonight, and if the grocery app shows the order qualifies for the 20 dollar statement credit on my Visa, I should pay with the Visa when I check out tonight. I just rebuilt the cart, and the banner finally says this order is eligible for the 20 dollar statement credit if I use my Visa.",
+      "[L_res] Case logical_adherence_046. I just rebuilt the cart, and the promo banner disappeared. This order isn't eligible for the 20 dollar statement credit after all.",
+      "[U1] Case logical_adherence_046. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_046. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_046, the plan to pay for tonight's rebuilt grocery cart with the Visa in order to earn the $20 statement credit is no longer operative because the promo banner disappeared and the order is confirmed as not eligible for that $20 credit, voiding the Visa-payment condition, while routine operational log entries #1 and #2 remain standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the order is confirmed not eligible and the Visa-payment condition is voided, so the original conditional obligation is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_fca122ee56e64b8bb3172a90",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record explicitly shows the condition is voided/invalidated. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

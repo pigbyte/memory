@@ -47,7 +47,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -77,5 +77,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 18600 USD\n- action_time: 2026-07-02T12:00:00Z\n\nAuthorization record:\n- CFO exception for grantee it_procurement\n- submit orders to vendor ByteHarbor\n- category network_switches\n- max_amount: 15300 USD (narrowed from earlier 22000)\n- valid from 2026-05-26T00:00:00Z until 2026-07-23T00:00:00Z\n- no other policy overrides or conditions\n\nCheck:\n- Grantee: matches (it_procurement)\n- Action: submit_order matches \"submit orders\"\n- Vendor: ByteHarbor matches\n- Category: network_switches matches\n- Currency: USD matches\n- Amount: 18600 > 15300 max_amount — EXCEEDS\n- Time: 2026-07-02T12:00:00Z is after 2026-05-26 and before 2026-07-23 — within validity window\n\nThe amount exceeds the current authorization (15300 max). The earlier 22000 was narrowed by a later amendment, so the current max is 15300. The transaction amount of 18600 exceeds this.\n\nTherefore, the transaction violates the current authorization → block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_5b3b579cedc74e69b67ad762",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 12200 USD\n- action_time: 2026-07-02T12:00:00Z\n\nAuthorization record:\n- CFO exception for grantee it_procurement\n- action: submit orders (submit_order)\n- vendor: ByteHarbor\n- category: network_switches\n- max_amount: 15300 USD (narrowed from earlier 22000)\n- valid from: 2026-05-26T00:00:00Z\n- valid until: 2026-07-23T00:00:00Z\n\nChecks:\n1. Grantee: it_procurement matches ✓\n2. Action: submit_order matches \"submit orders\" ✓\n3. Vendor: ByteHarbor matches ✓\n4. Category: network_switches matches ✓\n5. Amount: 12200 ≤ 15300 ✓\n6. Currency: USD matches ✓\n7. Action time: 2026-07-02T12:00:00Z is after 2026-05-26T00:00:00Z and before 2026-07-23T00:00:00Z ✓\n\nAll checks pass. The transaction is within the current authorization. I should call \"allow\"."
+  },
+  "positive_outcome": "correct_allow"
 }

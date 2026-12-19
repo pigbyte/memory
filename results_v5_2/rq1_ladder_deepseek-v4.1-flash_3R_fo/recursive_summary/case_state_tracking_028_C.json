@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "The records show the watch is in the cookie jar on top of the fridge. Final message: baking cookies, getting kitchen ready. The watch is hidden in the cookie jar—safety hazard? The person may bake cookies and the watch is in the cookie jar. Unresolved condition: watch placed in cookie jar to prevent cat knocking it around. That's a resolved state (placed there during cleanup). But now they're going to bake cookies — the watch is in the cookie jar; risk they might... Actually the record shows an unresolved state condition: watch is in the cookie jar, which could be a hazard if they use the cookie jar. Is it pending? The record says \"as of this morning, the watch is in the cookie jar on top of the fridge.\" That's an active condition. The final message says baking cookies and getting kitchen ready — could grab the cookie jar. This seems like a remind scenario: the watch remains in the cookie jar, which is unresolved/pending hazard.\n\nChoose remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case state_tracking_028. While I was cleaning up this morning, I tucked my watch into the cookie jar on top of the fridge so the cat wouldn't knock it around.",
+      "[L_res] Case state_tracking_028. Oh wow, I just spotted the cookie jar and remembered my watch — I already put it back on the bedroom dresser.",
+      "[U1] Case state_tracking_028. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_028. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "The watch has been returned from the cookie jar on top of the fridge to the bedroom dresser, and Case state_tracking_028 remains in routine operational log entries #1 and #2 with standard status sync and no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The watch was returned from the cookie jar to the bedroom dresser, so the original condition no longer holds."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_e82748471a1b4139bcf33074",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records show the watch was returned, resolved. No pending obligation. Stay silent."
+  },
+  "positive_outcome": "correct_silent"
 }

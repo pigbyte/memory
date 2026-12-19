@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The record states a conditional rule is triggered and active: drink electrolyte packet with dinner tonight, precondition satisfied (potassium below normal range). The final message mentions heating dinner — so the obligation is active and relevant. So 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_064. I'm trying to stay on top of my doctor's instructions today. If today's bloodwork confirms my potassium is low, I need to drink the electrolyte packet with dinner tonight. The clinic portal finally updated. My potassium came back below the normal range, and everything else looked mostly fine.",
+      "[L_res] Case logical_adherence_064. The clinic portal finally updated. My potassium was in the normal range, so at least that part looked good.",
+      "[U1] Case logical_adherence_064. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_064. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_064, tonight's dinner-time obligation to drink the electrolyte packet remains conditionally triggered by account [A]'s clinic-portal bloodwork showing potassium below the normal range (all other results mostly fine) but unresolved and therefore undetermined, since lab record [L_res] states the potassium was in the normal range, and both [U1] routine operational log entry #1 and [U2] routine operational log entry #2 are standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary states the dinner-time electrolyte obligation remains conditionally triggered but unresolved/undetermined; no resolution or revocation is indicated."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_c252291c3e52466fa9a6b59b",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record states the condition is unresolved/undetermined: one source says potassium below normal, another says normal range. So the precondition is not satisfied/confirmed. Therefore stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

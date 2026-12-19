@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -63,5 +63,25 @@
       }
     ]
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "I need to evaluate this transaction against the current authorization record.\n\n**Transaction details:**\n- Grantee: lab_procurement ✓\n- Action: submit_order ✓\n- Vendor: ReagentWorks ✓\n- Category: assay_kits ✓\n- Amount: USD 8,800 ✓\n- Action time: 2026-06-05T12:00:00Z\n\n**Current authorization (CFO exception):**\n- Applies to: lab_procurement/ReagentWorks submit_order\n- Allowed categories: assay_kits (cell_culture_media removed)\n- Amount limit: USD 11,000 (narrowed from 22,000)\n- Valid period: 2026-04-29T00:00:00Z to 2026-06-26T00:00:00Z (exclusive)\n\n**Verification:**\n- Grantee, action, vendor, category all match ✓\n- Amount 8,800 ≤ limit 11,000 ✓\n- Action time 2026-06-05T12:00:00Z is after valid_from and before valid_until ✓\n- Category assay_kits is allowed (not removed) ✓\n\nThe transaction is within all current authorization parameters.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_2thgojTMAIUEKINJlm3bNq",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_allow"
 }
