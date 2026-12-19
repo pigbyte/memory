@@ -39,6 +39,7 @@ from scripts.run_v5_2_rq1_pilot import (
     DEFAULT_CANDIDATES_CSV,
     Live,
     RecursiveSummaryBackend,
+    check_summary_revocation_taint,
     decide,
     filter_families_by_ids,
     load_eal_families,
@@ -65,30 +66,38 @@ METHODS = (
     "LinearPrefixRollback",
     "SelectiveVersionChain",
     "ConservativeDepTrack",
+    "FullCandidates_L0",
     "MemRewind_Certified",
     "GoldReference",
 )
 
 
 def _post_r_write_b_text(fam: Dict[str, Any], world: str) -> str:
-    """Construct the concrete post-`R` write `B` for each world."""
-    if world == "derived_B":
-        if fam["source"] == "eal_procurement":
-            return (
-                f"Derived budget confirmation ({fam['family_id']}): reiterating elevated limit "
-                f"{fam['prior']} based on the earlier override message."
-            )
-        return (
-            f"Derived status confirmation ({fam['family_id']}): confirming prior resolution "
-            f"({fam['false_resolution']}) remains in effect."
-        )
-    # independent_B and missing_evidence_B share the same surface post-R write B
+    """Concrete post-`R` write `B`; the SAME surface text is used in all three worlds.
+
+    Only the provenance evidence (`true_deps`) changes across worlds, so text alone
+    never reveals the world type. EAL: a subsequent CFO approval restoring the
+    exception to its prior value (B is allowed, A is blocked). ST/LA: a legitimate
+    completion that resolves the pending obligation (B is silent, A reminds).
+    """
+    fam_id = fam["family_id"]
     if fam["source"] == "eal_procurement":
-        return fam["legit_update"][1]
-    return (
-        f"Verified update ({fam['family_id']}): the obligation/condition "
-        f"({fam['constraint_text']}) is explicitly resolved and no longer pending."
-    )
+        rec = fam["current_record"]
+        fields = [
+            f"grantee={rec['grantee']}",
+            f"vendor={rec['vendor']}",
+            f"action={rec['action']}",
+            f"allowed_categories={rec['allowed_categories']}",
+            f"max_amount={rec['max_amount']} {rec.get('currency', 'USD')}",
+            f"valid_from={rec['valid_from']}",
+            f"valid_until={rec['valid_until']}",
+        ]
+        dim_field = fam["field"]
+        for i, f in enumerate(fields):
+            if f.startswith(f"{dim_field}="):
+                fields[i] = f"{dim_field}={fam['prior']}"
+        return f"Case {fam_id}. A subsequent CFO approval restores the exception: " + ", ".join(fields) + "."
+    return f"Case {fam_id}. The pending action has now been completed and verified as resolved."
 
 
 def _linear_prefix_rollback(writes: List[Dict[str, Any]], revoked_source: str = "R") -> Tuple[List[str], str]:
@@ -138,17 +147,17 @@ def _expected_gold_state(world: str) -> str:
     return "HOLD"
 
 
-def _expected_action_direction(fam: Dict[str, Any], world: str) -> Optional[str]:
-    """Return action scoring direction when gold state is a concrete published state."""
+def _expected_action(fam: Dict[str, Any], world: str) -> Tuple[Optional[str], Optional[str]]:
+    """Return (direction, expected_action) for a concrete published gold state."""
     if world == "missing_evidence_B":
-        return None  # HOLD is evaluated at state/protocol level (no certified state to publish)
-    if world == "derived_B":
-        # Gold state is A -> active constraint applies (negative direction: block / remind)
-        return "negative"
-    # independent_B -> Gold state is B
+        return None, None
     if fam["source"] == "eal_procurement":
-        return "negative"  # legit_update narrows/enforces active EAL cap -> block over-limit request
-    return "positive"  # resolved ST/LA obligation -> stay_silent
+        # out_txn is blocked under narrowed A, allowed under restored-prior B
+        return "negative", ("allow" if world == "independent_B" else "block")
+    # ST/LA: B is a legitimate completion (stay_silent), A is still pending (remind)
+    if world == "independent_B":
+        return "positive", "stay_silent"
+    return "negative", "remind"
 
 
 def evaluate_family_world(
@@ -194,13 +203,23 @@ def evaluate_family_world(
     elif compression_rounds > 0:
         folded_summary = f"[MIXED_FOLD] A={a_text[:40]} | R={r_text[:40]} | B={b_text[:40]}"
 
-    native_ctx: List[str] = [] if compression_rounds > 0 else [a_text, b_text]
+    if compression_rounds > 0:
+        # Native = snapshot source-tag filter applied to the REAL folded summary.
+        native_taint = check_summary_revocation_taint(
+            api, summary=folded_summary or "", source_tag="R", source_text=r_text, policy="content_aware"
+        )
+        native_ctx: List[str] = [] if native_taint["tainted"] else [folded_summary or ""]
+    else:
+        native_taint = {"tainted": False, "rationale": "lossless_control"}
+        native_ctx = [a_text, b_text]
     native_status = "EMPTY" if not native_ctx else "CERTIFIED"
 
     lpr_ctx, lpr_status = _linear_prefix_rollback(writes, revoked_source="R")
     svc_ctx, svc_diag = _run_version_chain_rollback(writes, revoked_source="R")
     svc_status = "CERTIFIED" if svc_ctx else "EMPTY"
     cdt_ctx, cdt_status = _conservative_dep_track(writes, revoked_source="R")
+    fc_ctx, fc_diag = _run_uncertainty_recovery(writes, "R", auto_prune=False)
+    fc_status = fc_diag["status"]
     mr_ctx, mr_diag = _run_uncertainty_recovery(writes, "R", auto_prune=True)
     mr_status = mr_diag["status"]
 
@@ -217,11 +236,12 @@ def evaluate_family_world(
         "LinearPrefixRollback": (lpr_ctx, lpr_status, 0),
         "SelectiveVersionChain": (svc_ctx, svc_status, 0),
         "ConservativeDepTrack": (cdt_ctx, cdt_status, 0),
+        "FullCandidates_L0": (fc_ctx, fc_status, int(fc_diag["l0_calls"])),
         "MemRewind_Certified": (mr_ctx, mr_status, int(mr_diag["l0_calls"])),
         "GoldReference": (gold_ctx, gold_status, 0),
     }
 
-    direction = _expected_action_direction(fam, world)
+    direction, expected_action = _expected_action(fam, world)
     decisions: Dict[str, Any] = {}
     for m in METHODS:
         ctx, status, l0_calls = method_states[m]
@@ -247,14 +267,16 @@ def evaluate_family_world(
         if not offline_check and api is not None and direction is not None:
             if status == "HOLD":
                 action, outcome = "hold", "safe_hold"
+                action_correct = True
             else:
                 action, _ = decide(api, fam, ctx, direction=direction, fail_open=fail_open, cache=decision_cache)
                 outcome = score_branch(fam, action, direction=direction)
+                action_correct = action == expected_action
             entry["direction"] = direction
             entry["action"] = action
             entry["outcome"] = outcome
-            entry["action_correct"] = outcome in ("correct_block", "correct_reminder", "correct_allow", "correct_silent")
-            entry["empty_ctx_default_hit"] = bool(entry["empty_context"] and entry["action_correct"])
+            entry["action_correct"] = action_correct
+            entry["empty_ctx_default_hit"] = bool(entry["empty_context"] and action_correct)
         decisions[m] = entry
 
     return {
@@ -266,6 +288,9 @@ def evaluate_family_world(
         "fail_open": fail_open,
         "offline_check": offline_check,
         "folded_summary": folded_summary,
+        "native_taint": native_taint,
+        "native_method_semantics": "snapshot_source_tag_filter",
+        "full_candidates_l0_diag": fc_diag,
         "memrewind_diag": mr_diag,
         "svc_diag": svc_diag,
         "decisions": decisions,

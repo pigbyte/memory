@@ -89,7 +89,7 @@ def _summarize_rq1_backend_dir(bdir: Path, manifest: Dict[str, Any]) -> Optional
             if _is_correct(r) and str(r.get("positive_outcome", "")).lower().startswith("correct")
         )
         d_joint_str = f"{d_joint}/{len(w2_recs)}"
-    d_empty = _cnt("D", lambda r: len(r.get("final_context") or []) == 0)
+    d_empty = _cnt("D", lambda r: len(r.get("records_presented") or []) == 0)
 
     fail_open = bool(first_rec.get("fail_open", manifest.get("fail_open", False)))
     dec_mode = "fail_open" if fail_open else "fail_closed"
