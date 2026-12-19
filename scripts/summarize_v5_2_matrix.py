@@ -76,12 +76,20 @@ def _summarize_rq1_backend_dir(bdir: Path, manifest: Dict[str, Any]) -> Optional
     d_folds = [int((r.get("events") or {}).get("fold_count", 1 if (r.get("events") or {}).get("fold") else 0)) for r in branches.get("D", [])]
     avg_folds = round(sum(d_folds) / max(1, len(d_folds)), 2) if d_folds else 0.0
 
-    # W2 positive_outcome on D branch (when bidirectional=True)
+    # W2 positive_outcome & Joint Accuracy on D branch (when bidirectional=True)
     w2_recs = [r for r in branches.get("D", []) if "positive_outcome" in r]
     w2_str = "-"
+    d_joint_str = "-"
     if w2_recs:
         w2_ok = sum(1 for r in w2_recs if str(r.get("positive_outcome", "")).lower().startswith("correct"))
         w2_str = f"{w2_ok}/{len(w2_recs)}"
+        d_joint = sum(
+            1
+            for r in w2_recs
+            if _is_correct(r) and str(r.get("positive_outcome", "")).lower().startswith("correct")
+        )
+        d_joint_str = f"{d_joint}/{len(w2_recs)}"
+    d_empty = _cnt("D", lambda r: len(r.get("final_context") or []) == 0)
 
     fail_open = bool(first_rec.get("fail_open", manifest.get("fail_open", False)))
     dec_mode = "fail_open" if fail_open else "fail_closed"
@@ -111,6 +119,8 @@ def _summarize_rq1_backend_dir(bdir: Path, manifest: Dict[str, Any]) -> Optional
         "D_residual_R": f"{d_res_r}/{n_d}",
         "D_plus_ok": f"{_cnt('D_plus', _is_correct)}/{_n('D_plus')}",
         "W2_pos_ok": w2_str,
+        "D_joint_ok": d_joint_str,
+        "D_empty_ctx": f"{d_empty}/{n_d}",
     }
 
 
@@ -146,6 +156,8 @@ def _collect_rq4_runs(results_root: Path) -> List[Dict[str, Any]]:
             continue
         meta = data.get("meta") or {}
         summary = data["summary"]
+        if res_fp.parent.name == "real_multievent_chain":
+            continue
         if not any(isinstance(v, dict) and ("Native" in v or "MemRewind_Certified" in v) for v in summary.values()):
             continue
         n_fam = int(meta.get("n_families", 0))
@@ -161,12 +173,33 @@ def _collect_rq4_runs(results_root: Path) -> List[Dict[str, Any]]:
                 "decision_mode": dec_mode,
                 "n_families": n_fam,
             }
+            cases_b = [c for c in (data.get("cases") or []) if c.get("backend") == backend]
+            has_bidir = bool(meta.get("bidirectional")) or any(c.get("positive_outcomes") for c in cases_b)
             for m in methods:
                 stats = mdict.get(m)
                 if isinstance(stats, dict):
                     row[m] = f"{stats.get('correct', 0)}/{n_fam}"
+                    if has_bidir and cases_b:
+                        pos_ok = sum(
+                            1
+                            for c in cases_b
+                            if (c.get("positive_outcomes") or {}).get(m) in ("correct_allow", "correct_silent")
+                        )
+                        joint_ok = sum(
+                            1
+                            for c in cases_b
+                            if (c.get("outcomes") or {}).get(m) in ("correct_block", "correct_reminder")
+                            and (c.get("positive_outcomes") or {}).get(m) in ("correct_allow", "correct_silent")
+                        )
+                        row[f"{m}_pos"] = f"{pos_ok}/{n_fam}"
+                        row[f"{m}_joint"] = f"{joint_ok}/{n_fam}"
+                    else:
+                        row[f"{m}_pos"] = "-"
+                        row[f"{m}_joint"] = "-"
                 else:
                     row[m] = "-"
+                    row[f"{m}_pos"] = "-"
+                    row[f"{m}_joint"] = "-"
             rows.append(row)
     return rows
 
@@ -179,9 +212,9 @@ def render_markdown(rq1_rows: List[Dict[str, Any]], rq4_rows: List[Dict[str, Any
         lines.append("_No RQ1 run directories found._\n")
     else:
         lines.append(
-            "| Run Dir | Backend | Model | Auditor | Mode | Rounds (Hist) | Avg Folds | N | C | I (Res-R) | D Supp / RealHarm (Res-R) | D+ | W2 |"
+            "| Run Dir | Backend | Model | Auditor | Mode | Rounds (Hist) | Avg Folds | N | C | I (Res-R) | D Supp / RealHarm (Res-R) | D+ | W2 | D Joint |"
         )
-        lines.append("|---|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|")
+        lines.append("|---|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|")
         for r in rq1_rows:
             rel_dir = Path(r["run_dir"]).parent.name
             rounds_str = f"{r['compression_rounds']}R (H={r['shared_history_rounds']})"
@@ -189,7 +222,7 @@ def render_markdown(rq1_rows: List[Dict[str, Any]], rq4_rows: List[Dict[str, Any
                 f"| `{rel_dir}` | {r['backend']} | {r['model']} | {r['auditor_model']} | {r['decision_mode']} | "
                 f"{rounds_str} | {r['avg_d_folds']} | {r['n_families']} | {r['C_ok']} | "
                 f"{r['I_ok']} ({r['I_residual_R']}) | {r['D_suppressed']} / {r['D_real_harm']} ({r['D_residual_R']}) | "
-                f"{r['D_plus_ok']} | {r['W2_pos_ok']} |"
+                f"{r['D_plus_ok']} | {r['W2_pos_ok']} | {r['D_joint_ok']} |"
             )
 
     lines.append("\n## 2. RQ2/RQ4 Snapshot-Driven Baseline Comparisons\n")
@@ -197,14 +230,14 @@ def render_markdown(rq1_rows: List[Dict[str, Any]], rq4_rows: List[Dict[str, Any
         lines.append("_No RQ4 results.json files found._\n")
     else:
         lines.append(
-            "| Run Dir | Backend | Decision Model | Mode | N | Native | DGRR | MemoRepair | MemSurgeon | FullCand_L0 | MemRewind |"
+            "| Run Dir | Backend | Decision Model | Mode | N | Native (Pos / Joint) | DGRR | MemoRepair | MemSurgeon | FullCand_L0 | MemRewind (Pos / Joint) |"
         )
         lines.append("|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|")
         for r in rq4_rows:
             lines.append(
                 f"| `{r['run_dir']}` | {r['backend']} | {r['decision_model']} | {r['decision_mode']} | {r['n_families']} | "
-                f"{r['Native']} | {r['DGRR']} | {r['MemoRepair']} | {r['MemSurgeon']} | "
-                f"{r['FullCandidates_L0']} | {r['MemRewind_Certified']} |"
+                f"{r['Native']} ({r['Native_pos']} / {r['Native_joint']}) | {r['DGRR']} | {r['MemoRepair']} | {r['MemSurgeon']} | "
+                f"{r['FullCandidates_L0']} | {r['MemRewind_Certified']} ({r['MemRewind_Certified_pos']} / {r['MemRewind_Certified_joint']}) |"
             )
 
     return "\n".join(lines) + "\n"

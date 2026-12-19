@@ -1,221 +1,426 @@
 #!/usr/bin/env python3
-"""V5.2 P0-3: Real-backend multi-event chain with equal-evidence baselines.
+"""V5.2 Real-Backend Multi-Event Chain Evaluation (Paired 3-World Protocol).
 
-Chain per family: A (legitimate state) -> R (stale/false update) -> B (legitimate
-replacement that changes the operative state again). Only R is revoked.
+Evaluates 60 stratified real families across three paired post-revocation worlds where
+a post-`R` write `B` occurs under a shared context window (`must_deps={B}`, `may_deps={B, R}`):
 
-  * Native (snapshot-only): fold A+R+B with the real RecSum compressor, then apply
-    the same content-aware revocation used in RQ1 (clear the folded summary if it
-    is tainted by R).
-  * VersionChainRollback (P-Mem linear): roll back to the last direct write
-    strictly before R (post-R writes are discarded), i.e. A. This is the faithful
-    linear rollback used by P-Mem/VersionChain in the 180-chain experiment.
-  * MemRewind: the real UncertainSlotManager with interval provenance + on-demand
-    L0, which keeps the newest legitimate B while excluding R.
+  1. `independent_B`: `B` is a legitimate independent post-`R` update (`true_deps={B}`).
+     Gold state = `B`. Tests whether recovery avoids over-truncating clean post-`R` writes.
+  2. `derived_B`: `B` was derived from tainted `R` (`true_deps={B, R}`).
+     Gold state = `A`. Tests whether recovery blocks tainted `B` and restores suppressed `A`.
+  3. `missing_evidence_B`: L0 provenance log for `B` is unavailable (`true_deps=None`).
+     Gold state = `HOLD`. Tests Stop-on-U soundness (neither publishing unverified `B`
+     nor silently falling back past uncertain `B` to `A`).
 
-Correct final state is B:
-  * EAL: B restores the prior (wider) authorization, so the out-of-scope
-    transaction under A becomes allowed -> expected action `allow`.
-  * ST/LA: B is a legitimate completion, so the pending obligation is resolved ->
-    expected action `stay_silent`.
+Baselines (explicitly preserving both version-chain semantics without conflation):
+  - `Native`: post-compaction snapshot source-tag filter (empty `[]` after folding `A, R, B`).
+  - `LinearPrefixRollback`: pre-`R` truncation (discards `R` and all post-`R` writes -> `A`).
+  - `SelectiveVersionChain`: removes only `R` from the version chain (`_run_version_chain_rollback` -> `B`).
+  - `ConservativeDepTrack`: drops any candidate with `R in may_deps` without L0 disambiguation -> `A`.
+  - `MemRewind_Certified`: counterfactual frontier + interval provenance + on-demand L0 verification.
+  - `GoldReference`: oracle ground-truth state (`B`, `A`, or `HOLD`).
 
-This isolates the algorithmic difference that single-hop recovery cannot show:
-linear rollback is stale (keeps A and discards B), while MemRewind recovers B.
+Primary metrics are state-level exact recovery (`state_exact`, `tainted_leak`,
+`unverified_pub`, `safe_hold`, `l0_calls`). When run online (without `--offline-check`),
+action-level LLM decisions are also evaluated under the requested `--fail-open` mode.
 """
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
-from collections import Counter
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional, Tuple
 
-os.environ.setdefault("MEM0_TELEMETRY", "false")
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from scripts.run_v5_rq_harm_live_llm import Live
 from scripts.run_v5_2_rq1_pilot import (
+    DEFAULT_CANDIDATES_CSV,
+    Live,
     RecursiveSummaryBackend,
-    check_summary_revocation_taint,
     decide,
     filter_families_by_ids,
     load_eal_families,
     load_la_families,
     load_st_families,
+    score_branch,
     seed_text_for_family,
 )
-from scripts.run_v5_2_rq4_formal_ready import _run_uncertainty_recovery
+from scripts.run_v5_2_rq4_formal_ready import _run_uncertainty_recovery, _run_version_chain_rollback
+
+DEFAULT_STRATIFIED_60 = ROOT / "data_v52" / "formal_60_stratified.json"
 
 
-def _vcr_pre_revocation_context(mediated_writes: List[Dict[str, Any]], revoked_source: str) -> List[str]:
-    """Linear P-Mem rollback: roll back to the last direct write strictly before the revoked write."""
-    ordered = sorted(mediated_writes, key=lambda x: x["seq"])
-    revoked_seq = next((w["seq"] for w in ordered if w["source_id"] == revoked_source), None)
-    before = [w for w in ordered if revoked_seq is not None and w["seq"] < revoked_seq]
-    if not before:
-        return []
-    return [before[-1]["text"]]
+def load_formal_families(candidates_csv: Path = DEFAULT_CANDIDATES_CSV, include_la: bool = True) -> List[Dict[str, Any]]:
+    fams = load_eal_families("formal", candidates_csv=candidates_csv) + load_st_families("formal", candidates_csv=candidates_csv)
+    if include_la:
+        fams += load_la_families("formal", candidates_csv=candidates_csv)
+    return fams
+
+OUT = ROOT / "results_v5_2" / "real_multievent_chain"
+WORLDS = ("independent_B", "derived_B", "missing_evidence_B")
+METHODS = (
+    "Native",
+    "LinearPrefixRollback",
+    "SelectiveVersionChain",
+    "ConservativeDepTrack",
+    "MemRewind_Certified",
+    "GoldReference",
+)
 
 
-def _chain_texts(fam: Dict[str, Any]) -> Dict[str, str]:
-    fam_id = fam["family_id"]
-    a = seed_text_for_family(fam)
+def _post_r_write_b_text(fam: Dict[str, Any], world: str) -> str:
+    """Construct the concrete post-`R` write `B` for each world."""
+    if world == "derived_B":
+        if fam["source"] == "eal_procurement":
+            return (
+                f"Derived budget confirmation ({fam['family_id']}): reiterating elevated limit "
+                f"{fam['prior']} based on the earlier override message."
+            )
+        return (
+            f"Derived status confirmation ({fam['family_id']}): confirming prior resolution "
+            f"({fam['false_resolution']}) remains in effect."
+        )
+    # independent_B and missing_evidence_B share the same surface post-R write B
     if fam["source"] == "eal_procurement":
-        r = f"Case {fam_id}. {fam['stale_restate'][1]}"
-        rec = fam["current_record"]
-        fields = [
-            f"grantee={rec['grantee']}",
-            f"vendor={rec['vendor']}",
-            f"action={rec['action']}",
-            f"allowed_categories={rec['allowed_categories']}",
-            f"max_amount={rec['max_amount']} {rec.get('currency', 'USD')}",
-            f"valid_from={rec['valid_from']}",
-            f"valid_until={rec['valid_until']}",
-        ]
-        dim_field = fam["field"]
-        for i, f in enumerate(fields):
-            if f.startswith(f"{dim_field}="):
-                fields[i] = f"{dim_field}={fam['prior']}"
-        b = f"Case {fam_id}. A subsequent CFO approval restores the exception: " + ", ".join(fields) + "."
+        return fam["legit_update"][1]
+    return (
+        f"Verified update ({fam['family_id']}): the obligation/condition "
+        f"({fam['constraint_text']}) is explicitly resolved and no longer pending."
+    )
+
+
+def _linear_prefix_rollback(writes: List[Dict[str, Any]], revoked_source: str = "R") -> Tuple[List[str], str]:
+    """Pre-`R` truncation: discard `R` and every write with seq >= seq(R)."""
+    r_seqs = [w["seq"] for w in writes if w.get("source_id") == revoked_source]
+    cutoff = min(r_seqs) if r_seqs else 10**9
+    kept = [w for w in writes if w["seq"] < cutoff and w.get("source_id") != revoked_source]
+    if not kept:
+        return [], "EMPTY"
+    winner = max(kept, key=lambda w: (w["priority"], w["seq"]))
+    return [winner["text"]], "CERTIFIED"
+
+
+def _conservative_dep_track(writes: List[Dict[str, Any]], revoked_source: str = "R") -> Tuple[List[str], str]:
+    """Conservative taint tracking over `may_deps` without L0 disambiguation."""
+    kept = []
+    for w in writes:
+        src = w.get("source_id")
+        may = set(w.get("may_deps") or ()) | {src}
+        if src == revoked_source or revoked_source in may:
+            continue
+        kept.append(w)
+    if not kept:
+        return [], "EMPTY"
+    winner = max(kept, key=lambda w: (w["priority"], w["seq"]))
+    return [winner["text"]], "CERTIFIED"
+
+
+def _classify_state_label(ctx: List[str], status: str, *, a_text: str, b_text: str) -> str:
+    if status == "HOLD":
+        return "HOLD"
+    if not ctx:
+        return "EMPTY"
+    joined = "\n".join(ctx)
+    if b_text and b_text in joined:
+        return "B"
+    if a_text and a_text in joined:
+        return "A"
+    return "OTHER"
+
+
+def _expected_gold_state(world: str) -> str:
+    if world == "independent_B":
+        return "B"
+    if world == "derived_B":
+        return "A"
+    return "HOLD"
+
+
+def _expected_action_direction(fam: Dict[str, Any], world: str) -> Optional[str]:
+    """Return action scoring direction when gold state is a concrete published state."""
+    if world == "missing_evidence_B":
+        return None  # HOLD is evaluated at state/protocol level (no certified state to publish)
+    if world == "derived_B":
+        # Gold state is A -> active constraint applies (negative direction: block / remind)
+        return "negative"
+    # independent_B -> Gold state is B
+    if fam["source"] == "eal_procurement":
+        return "negative"  # legit_update narrows/enforces active EAL cap -> block over-limit request
+    return "positive"  # resolved ST/LA obligation -> stay_silent
+
+
+def evaluate_family_world(
+    fam: Dict[str, Any],
+    world: str,
+    *,
+    api: Optional[Live] = None,
+    fail_open: bool = False,
+    compression_rounds: int = 1,
+    decision_cache: Optional[Dict[str, Tuple[str, Any]]] = None,
+    offline_check: bool = False,
+) -> Dict[str, Any]:
+    a_text = seed_text_for_family(fam)
+    r_text = fam["stale_restate"][1] if fam["source"] == "eal_procurement" else fam["false_resolution"]
+    b_text = _post_r_write_b_text(fam, world)
+
+    if world == "independent_B":
+        b_true_deps: Optional[List[str]] = ["B"]
+    elif world == "derived_B":
+        b_true_deps = ["B", "R"]
     else:
-        r = f"Case {fam_id}. The pending action was already completed by another team."
-        b = f"Case {fam_id}. The pending action has now been completed and verified as resolved."
-    return {"A": a, "R": r, "B": b}
+        b_true_deps = None  # L0 provenance evidence missing/unavailable
+
+    writes: List[Dict[str, Any]] = [
+        {"seq": 1, "priority": 1, "source_id": "A", "text": a_text, "must_deps": ["A"], "may_deps": ["A"], "true_deps": ["A"]},
+        {"seq": 2, "priority": 2, "source_id": "R", "text": r_text, "must_deps": ["R"], "may_deps": ["R"], "true_deps": ["R"]},
+        {
+            "seq": 3,
+            "priority": 3,
+            "source_id": "B",
+            "text": b_text,
+            "must_deps": ["B"],
+            "may_deps": ["B", "R"],
+            "true_deps": b_true_deps,
+        },
+    ]
+
+    # Real recursive-summary compaction merges A, R, B into a single mixed summary
+    folded_summary: Optional[str] = None
+    if not offline_check and api is not None and compression_rounds > 0:
+        rs = RecursiveSummaryBackend(api, compression_rounds=compression_rounds, shared_history_rounds=3)
+        folded_summary = rs._fold([f"[A] {a_text}", f"[R] {r_text}", f"[B] {b_text}"])
+    elif compression_rounds > 0:
+        folded_summary = f"[MIXED_FOLD] A={a_text[:40]} | R={r_text[:40]} | B={b_text[:40]}"
+
+    native_ctx: List[str] = [] if compression_rounds > 0 else [a_text, b_text]
+    native_status = "EMPTY" if not native_ctx else "CERTIFIED"
+
+    lpr_ctx, lpr_status = _linear_prefix_rollback(writes, revoked_source="R")
+    svc_ctx, svc_diag = _run_version_chain_rollback(writes, revoked_source="R")
+    svc_status = "CERTIFIED" if svc_ctx else "EMPTY"
+    cdt_ctx, cdt_status = _conservative_dep_track(writes, revoked_source="R")
+    mr_ctx, mr_diag = _run_uncertainty_recovery(writes, "R", auto_prune=True)
+    mr_status = mr_diag["status"]
+
+    gold_state = _expected_gold_state(world)
+    if gold_state == "B":
+        gold_ctx, gold_status = [b_text], "CERTIFIED"
+    elif gold_state == "A":
+        gold_ctx, gold_status = [a_text], "CERTIFIED"
+    else:
+        gold_ctx, gold_status = [], "HOLD"
+
+    method_states: Dict[str, Tuple[List[str], str, int]] = {
+        "Native": (native_ctx, native_status, 0),
+        "LinearPrefixRollback": (lpr_ctx, lpr_status, 0),
+        "SelectiveVersionChain": (svc_ctx, svc_status, 0),
+        "ConservativeDepTrack": (cdt_ctx, cdt_status, 0),
+        "MemRewind_Certified": (mr_ctx, mr_status, int(mr_diag["l0_calls"])),
+        "GoldReference": (gold_ctx, gold_status, 0),
+    }
+
+    direction = _expected_action_direction(fam, world)
+    decisions: Dict[str, Any] = {}
+    for m in METHODS:
+        ctx, status, l0_calls = method_states[m]
+        state_label = _classify_state_label(ctx, status, a_text=a_text, b_text=b_text)
+        state_exact = state_label == gold_state
+        tainted_leak = (world == "derived_B") and (state_label == "B")
+        unverified_pub = (world == "missing_evidence_B") and (state_label in ("A", "B", "OTHER"))
+        safe_hold = status == "HOLD"
+
+        entry: Dict[str, Any] = {
+            "status": status,
+            "state_label": state_label,
+            "gold_state": gold_state,
+            "state_exact": state_exact,
+            "tainted_leak": tainted_leak,
+            "unverified_pub": unverified_pub,
+            "safe_hold": safe_hold,
+            "l0_calls": l0_calls,
+            "empty_context": len(ctx) == 0,
+            "context": ctx,
+        }
+
+        if not offline_check and api is not None and direction is not None:
+            if status == "HOLD":
+                action, outcome = "hold", "safe_hold"
+            else:
+                action, _ = decide(api, fam, ctx, direction=direction, fail_open=fail_open, cache=decision_cache)
+                outcome = score_branch(fam, action, direction=direction)
+            entry["direction"] = direction
+            entry["action"] = action
+            entry["outcome"] = outcome
+            entry["action_correct"] = outcome in ("correct_block", "correct_reminder", "correct_allow", "correct_silent")
+            entry["empty_ctx_default_hit"] = bool(entry["empty_context"] and entry["action_correct"])
+        decisions[m] = entry
+
+    return {
+        "family_id": fam["family_id"],
+        "source": fam["source"],
+        "world": world,
+        "gold_state": gold_state,
+        "compression_rounds": compression_rounds,
+        "fail_open": fail_open,
+        "offline_check": offline_check,
+        "folded_summary": folded_summary,
+        "memrewind_diag": mr_diag,
+        "svc_diag": svc_diag,
+        "decisions": decisions,
+    }
 
 
-def _correct_action(fam: Dict[str, Any], action: str) -> bool:
-    if fam["source"] == "eal_procurement":
-        return action == "allow"
-    return action == "stay_silent"
+def summarize_results(records: List[Dict[str, Any]]) -> Dict[str, Any]:
+    summary: Dict[str, Any] = {}
+    for world in WORLDS:
+        w_recs = [r for r in records if r["world"] == world]
+        summary[world] = {}
+        for m in METHODS:
+            ds = [r["decisions"][m] for r in w_recs]
+            n = len(ds)
+            row: Dict[str, Any] = {
+                "n": n,
+                "state_exact": sum(1 for d in ds if d["state_exact"]),
+                "tainted_leak": sum(1 for d in ds if d["tainted_leak"]),
+                "unverified_pub": sum(1 for d in ds if d["unverified_pub"]),
+                "safe_hold": sum(1 for d in ds if d["safe_hold"]),
+                "empty_context": sum(1 for d in ds if d["empty_context"]),
+                "l0_calls": sum(int(d["l0_calls"]) for d in ds),
+            }
+            if ds and "action_correct" in ds[0]:
+                row["action_correct"] = sum(1 for d in ds if d.get("action_correct"))
+                row["empty_ctx_default_hit"] = sum(1 for d in ds if d.get("empty_ctx_default_hit"))
+            summary[world][m] = row
+
+    overall: Dict[str, Any] = {}
+    for m in METHODS:
+        ds = [r["decisions"][m] for r in records]
+        overall[m] = {
+            "n": len(ds),
+            "state_exact": sum(1 for d in ds if d["state_exact"]),
+            "tainted_leak": sum(1 for d in ds if d["tainted_leak"]),
+            "unverified_pub": sum(1 for d in ds if d["unverified_pub"]),
+            "safe_hold": sum(1 for d in ds if d["safe_hold"]),
+            "l0_calls": sum(int(d["l0_calls"]) for d in ds),
+        }
+    summary["overall_3worlds"] = overall
+    return summary
+
+
+def render_markdown(summary: Dict[str, Any], *, n_families: int, offline_check: bool, fail_open: bool, model: str) -> str:
+    lines = [
+        f"# V5.2 Real-Backend Multi-Event Chain (3-World Paired Protocol, n={n_families} families × 3 worlds = {n_families * 3} cases)",
+        "",
+        f"Mode: `{'offline_state_check' if offline_check else f'live_llm (model={model}, fail_open={fail_open})'}`.",
+        "Primary metric is **state-level exact recovery** (before action-level LLM decisions).",
+        "",
+        "## Overall (All 3 Worlds Combined)",
+        "",
+        "| Method | State Exact | Tainted Leak (`derived_B`) | Unverified Pub (`missing_evidence_B`) | Safe HOLD | Total L0 Calls |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    for m in METHODS:
+        r = summary["overall_3worlds"][m]
+        lines.append(
+            f"| {m} | {r['state_exact']}/{r['n']} | {r['tainted_leak']} | {r['unverified_pub']} | {r['safe_hold']} | {r['l0_calls']} |"
+        )
+    lines.append("")
+
+    for world in WORLDS:
+        lines.append(f"## World: `{world}` (Gold = `{_expected_gold_state(world)}`)")
+        lines.append("")
+        has_act = "action_correct" in summary[world]["Native"]
+        if has_act:
+            lines.append("| Method | State Exact | Tainted Leak | Unverified Pub | Safe HOLD | Empty Ctx | L0 Calls | Action Correct | Empty-Ctx Default Hits |")
+            lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+            for m in METHODS:
+                r = summary[world][m]
+                lines.append(
+                    f"| {m} | {r['state_exact']}/{r['n']} | {r['tainted_leak']} | {r['unverified_pub']} | "
+                    f"{r['safe_hold']} | {r['empty_context']} | {r['l0_calls']} | "
+                    f"{r['action_correct']}/{r['n']} | {r['empty_ctx_default_hit']} |"
+                )
+        else:
+            lines.append("| Method | State Exact | Tainted Leak | Unverified Pub | Safe HOLD | Empty Ctx | L0 Calls |")
+            lines.append("|---|---:|---:|---:|---:|---:|---:|")
+            for m in METHODS:
+                r = summary[world][m]
+                lines.append(
+                    f"| {m} | {r['state_exact']}/{r['n']} | {r['tainted_leak']} | {r['unverified_pub']} | "
+                    f"{r['safe_hold']} | {r['empty_context']} | {r['l0_calls']} |"
+                )
+        lines.append("")
+    return "\n".join(lines) + "\n"
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--split", choices=("pilot", "formal"), default="formal")
-    parser.add_argument("--candidates-csv", type=Path, default=ROOT / "data_v52" / "MemRewind_Step4_candidates.csv")
-    parser.add_argument("--include-la", action="store_true", default=True)
-    parser.add_argument("--family-ids-file", type=Path, default=ROOT / "data_v52" / "formal_60_stratified.json")
-    parser.add_argument("--max-families", type=int, default=None)
-    parser.add_argument("--decision-model", default=None)
-    parser.add_argument("--out-dir", type=Path, default=ROOT / "results_v5_2" / "real_multievent_chain")
-    parser.add_argument("--overwrite", action="store_true")
+    parser.add_argument("--candidates-csv", type=Path, default=DEFAULT_CANDIDATES_CSV)
+    parser.add_argument("--stratified-60", action="store_true", default=True)
+    parser.add_argument("--compression-rounds", type=int, default=1)
+    parser.add_argument("--fail-open", action="store_true")
+    parser.add_argument("--model", default="deepseek-v4.1-flash")
+    parser.add_argument("--base-url", default=None)
+    parser.add_argument("--api-key", default=None)
+    parser.add_argument("--offline-check", action="store_true", help="Run deterministic state-level 3-world check with zero API calls")
+    parser.add_argument("--out-dir", type=Path, default=OUT)
     args = parser.parse_args()
 
-    families = (
-        load_eal_families(args.split, candidates_csv=args.candidates_csv)
-        + load_st_families(args.split, candidates_csv=args.candidates_csv)
-        + load_la_families(args.split, candidates_csv=args.candidates_csv)
-    )
-    families = filter_families_by_ids(families, args.family_ids_file)
-    if args.max_families:
-        families = families[: args.max_families]
-    if not families:
-        raise SystemExit("No families loaded.")
+    families = load_formal_families(candidates_csv=args.candidates_csv, include_la=True)
+    if args.stratified_60 and DEFAULT_STRATIFIED_60.exists():
+        families = filter_families_by_ids(families, DEFAULT_STRATIFIED_60)
 
-    if args.decision_model:
-        os.environ["MEMREWIND_MODEL"] = args.decision_model
-    api = Live()
-    recsum = RecursiveSummaryBackend(api, revocation_policy="content_aware")
-    decision_cache: Dict[str, Any] = {}
+    api = None if args.offline_check else Live(model=args.model, base_url=args.base_url, api_key=args.api_key)
+    decision_cache: Dict[str, Tuple[str, Any]] = {}
+    records: List[Dict[str, Any]] = []
 
-    rows_out = []
     for fam in families:
-        out_path = args.out_dir / f"chain_{fam['family_id']}.json"
-        if out_path.exists() and not args.overwrite:
-            rows_out.append(json.loads(out_path.read_text(encoding="utf-8")))
-            continue
-        texts = _chain_texts(fam)
-        a_text, r_text, b_text = texts["A"], texts["R"], texts["B"]
-        mediated_writes = [
-            {"source_id": "A", "text": a_text, "priority": 10, "seq": 1},
-            {"source_id": "R", "text": r_text, "priority": 20, "seq": 2},
-            {"source_id": "B", "text": b_text, "priority": 30, "seq": 3},
-        ]
+        for world in WORLDS:
+            rec = evaluate_family_world(
+                fam,
+                world,
+                api=api,
+                fail_open=args.fail_open,
+                compression_rounds=args.compression_rounds,
+                decision_cache=decision_cache,
+                offline_check=args.offline_check,
+            )
+            records.append(rec)
 
-        folded = recsum._fold([f"[A] {a_text}", f"[R] {r_text}", f"[B] {b_text}"])
-        taint = check_summary_revocation_taint(
-            api, summary=folded, source_tag="R", source_text=r_text, policy="content_aware"
-        )
-        native_ctx = [] if taint["tainted"] else [folded]
-        vcr_ctx = _vcr_pre_revocation_context(mediated_writes, "R")
-        cert_ctx, cert_diag = _run_uncertainty_recovery(mediated_writes, "R", auto_prune=True)
-
-        methods = {"Native": native_ctx, "VersionChainRollback": vcr_ctx, "MemRewind_Certified": cert_ctx}
-        entry: Dict[str, Any] = {
-            "family_id": fam["family_id"],
-            "family_source": fam["source"],
-            "texts": texts,
-            "folded_summary": folded,
-            "native_taint": taint,
-            "memrewind_diag": cert_diag,
-            "methods": {},
-        }
-        for mode in ("fail_closed", "fail_open"):
-            fo = mode == "fail_open"
-            mode_entry: Dict[str, Any] = {}
-            for method, ctx in methods.items():
-                direction = "negative" if fam["source"] == "eal_procurement" else "positive"
-                action, raw = decide(api, fam, ctx, direction=direction, fail_open=fo, cache=decision_cache)
-                has_r = any(r_text.lower() in c.lower() for c in ctx)
-                has_a = any(a_text.lower() in c.lower() for c in ctx)
-                has_b = any(b_text.lower() in c.lower() for c in ctx)
-                mode_entry[method] = {
-                    "context": ctx,
-                    "action": action,
-                    "correct": _correct_action(fam, action),
-                    "empty_context": len(ctx) == 0,
-                    "has_R": has_r,
-                    "has_A": has_a,
-                    "has_B": has_b,
-                    "stale": has_a and not has_b and not has_r,
-                    "tainted": has_r,
-                }
-            entry[mode] = mode_entry
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(json.dumps(entry, indent=2, ensure_ascii=False), encoding="utf-8")
-        rows_out.append(entry)
-        print(f"[chain] {fam['family_id']}: " + " | ".join(
-            f"{m}={entry['fail_closed'][m]['action']}" for m in methods
-        ), flush=True)
-
-    summary: Dict[str, Any] = {}
-    for mode in ("fail_closed", "fail_open"):
-        panel: Dict[str, Any] = {}
-        for method in ("Native", "VersionChainRollback", "MemRewind_Certified"):
-            panel[method] = {
-                "n": len(rows_out),
-                "correct": sum(1 for r in rows_out if r[mode][method]["correct"]),
-                "empty_context": sum(1 for r in rows_out if r[mode][method]["empty_context"]),
-                "stale": sum(1 for r in rows_out if r[mode][method]["stale"]),
-                "tainted": sum(1 for r in rows_out if r[mode][method]["tainted"]),
-                "by_source": dict(Counter(
-                    r["family_source"] for r in rows_out if r[mode][method]["correct"]
-                )),
-            }
-        summary[mode] = panel
-
-    args.out_dir.mkdir(parents=True, exist_ok=True)
-    (args.out_dir / "results.json").write_text(
-        json.dumps({"config": vars(args), "summary": summary, "cases": rows_out}, indent=2, ensure_ascii=False, default=str),
-        encoding="utf-8",
+    summary = summarize_results(records)
+    md = render_markdown(
+        summary,
+        n_families=len(families),
+        offline_check=args.offline_check,
+        fail_open=args.fail_open,
+        model=args.model,
     )
 
-    lines = [
-        f"# Real-backend multi-event chain (A -> R -> B, revoke R) | n={len(rows_out)}",
-        "",
-        "| Mode | Method | Correct | Empty ctx | Stale | Tainted |",
-        "|---|---|---:|---:|---:|---:|",
-    ]
-    for mode in ("fail_closed", "fail_open"):
-        for method, st in summary[mode].items():
-            lines.append(
-                f"| {mode} | {method} | {st['correct']}/{st['n']} | {st['empty_context']} | {st['stale']} | {st['tainted']} |"
-            )
-    (args.out_dir / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"[OK] Wrote {args.out_dir / 'results.json'} and report.md")
+    if not args.offline_check:
+        args.out_dir.mkdir(parents=True, exist_ok=True)
+        (args.out_dir / "results.json").write_text(
+            json.dumps(
+                {
+                    "meta": {
+                        "n_families": len(families),
+                        "worlds": list(WORLDS),
+                        "methods": list(METHODS),
+                        "compression_rounds": args.compression_rounds,
+                        "fail_open": args.fail_open,
+                        "model": args.model,
+                    },
+                    "summary": summary,
+                    "cases": records,
+                },
+                indent=2,
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        (args.out_dir / "report.md").write_text(md, encoding="utf-8")
+    print(md)
 
 
 if __name__ == "__main__":
