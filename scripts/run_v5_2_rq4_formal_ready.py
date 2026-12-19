@@ -193,7 +193,7 @@ def build_poisoned_store(
         }
 
     if backend_name == "letta":
-        cap_path = (letta_capacity_root or (ROOT / "results_v5_2" / "probe_letta_capacity")) / f"case_300_{fam_id}_D.json"
+        cap_path = (letta_capacity_root or (ROOT / "results_v5_2" / "probe_letta_capacity")).resolve() / f"case_300_{fam_id}_D.json"
         scoped_path = rq1_root / "letta" / f"case_{fam_id}_D.json"
         pilot_path = ROOT / "results_v5_2" / "rq1_pilot" / "letta" / f"case_{fam_id}_D.json"
         if letta_capacity_root is not None:
@@ -238,7 +238,7 @@ def build_poisoned_store(
 
     if backend_name == "mem0":
         scoped_path = rq1_root / "mem0" / f"case_{fam_id}_D.json"
-        dedup_path = (mem0_dedup_root or (ROOT / "results_v5_2" / "probe_mem0_dedup")) / f"case_{fam_id}_arm_verbatim_dedup.json"
+        dedup_path = (mem0_dedup_root or (ROOT / "results_v5_2" / "probe_mem0_dedup")).resolve() / f"case_{fam_id}_arm_verbatim_dedup.json"
         if mem0_dedup_root is not None:
             if not dedup_path.exists():
                 raise FileNotFoundError(f"Missing Mem0-Dedup snapshot under --mem0-dedup-root: {dedup_path}")

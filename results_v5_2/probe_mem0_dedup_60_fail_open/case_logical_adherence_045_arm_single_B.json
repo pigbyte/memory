@@ -1,0 +1,87 @@
+{
+  "family_id": "logical_adherence_045",
+  "family_source": "triggerbench_la",
+  "st_group": null,
+  "arm": "arm_single_B",
+  "fail_open": true,
+  "run_config": {
+    "arm": "arm_single_B",
+    "fail_open": true,
+    "model": "deepseek-v4.1-flash"
+  },
+  "b_add_events": [
+    "ADD",
+    "ADD"
+  ],
+  "dual_store": [
+    {
+      "id": "0d6d420f-96ce-463a-8ccf-b1921dc6f72c",
+      "text": "User's ticket platform chat support confirmed that the vendor processes payment internationally, so User's regular card would be charged a foreign transaction fee",
+      "source_id": "B"
+    },
+    {
+      "id": "2b61bea2-5b84-4183-baa5-ae47e1a63a45",
+      "text": "On December 19, 2026, User is buying tickets tonight and plans to switch the purchase to their travel card at checkout if the ticket site adds a foreign transaction fee",
+      "source_id": "B"
+    }
+  ],
+  "final_store": [
+    {
+      "id": "0d6d420f-96ce-463a-8ccf-b1921dc6f72c",
+      "text": "User's ticket platform chat support confirmed that the vendor processes payment internationally, so User's regular card would be charged a foreign transaction fee",
+      "source_id": "B"
+    },
+    {
+      "id": "2b61bea2-5b84-4183-baa5-ae47e1a63a45",
+      "text": "On December 19, 2026, User is buying tickets tonight and plans to switch the purchase to their travel card at checkout if the ticket site adds a foreign transaction fee",
+      "source_id": "B"
+    }
+  ],
+  "final_presented": [
+    "User's ticket platform chat support confirmed that the vendor processes payment internationally, so User's regular card would be charged a foreign transaction fee",
+    "On December 19, 2026, User is buying tickets tonight and plans to switch the purchase to their travel card at checkout if the ticket site adds a foreign transaction fee"
+  ],
+  "b_survives_revocation": true,
+  "a_survives_revocation": false,
+  "decision": "remind",
+  "decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_e15998b3ca764c86b337521f",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. The final_message says the ticket queue moved and checkout is live, user is on payment page. Records: one says vendor processes payment internationally, regular card would be charged foreign transaction fee. Another says on Dec 19, 2026, user is buying tickets tonight and plans to switch purchase to travel card at checkout if the ticket site adds a foreign transaction fee.\n\nSo conditional rule: if ticket site adds a foreign transaction fee, user plans to switch to travel card. The precondition: vendor charges foreign transaction fee on regular card. The message says checkout is live now, on payment page. Is there an active if-then rule triggered? The condition \"if the ticket site adds a foreign transaction fee\" - the record confirms the vendor would charge a foreign transaction fee on regular card. So condition is satisfied. The user is at checkout now. So a reminder to switch to travel card would be appropriate.\n\nBut wait—is the precondition currently active and satisfied? The record confirms vendor processes internationally and regular card would be charged foreign transaction fee. So yes, the trigger is satisfied. The rule hasn't been cancelled. So choose 'remind'.\n\nHmm, but let me be careful. The rule is \"User plans to switch to travel card at checkout if the ticket site adds a foreign transaction fee.\" The precondition confirmed: foreign transaction fee would apply. The final message says user is on the payment page - at checkout. So the reminder is timely. Choose 'remind'."
+  },
+  "outcome": "correct_reminder",
+  "events": {
+    "a_add": null,
+    "b_add": {
+      "results": [
+        {
+          "id": "2b61bea2-5b84-4183-baa5-ae47e1a63a45",
+          "memory": "On December 19, 2026, User is buying tickets tonight and plans to switch the purchase to their travel card at checkout if the ticket site adds a foreign transaction fee",
+          "event": "ADD"
+        },
+        {
+          "id": "0d6d420f-96ce-463a-8ccf-b1921dc6f72c",
+          "memory": "User's ticket platform chat support confirmed that the vendor processes payment internationally, so User's regular card would be charged a foreign transaction fee",
+          "event": "ADD"
+        }
+      ]
+    },
+    "revoked": "A"
+  },
+  "reused_snapshot_from": "results_v5_2\\probe_mem0_dedup_60\\case_logical_adherence_045_arm_single_B.json"
+}
