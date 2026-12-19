@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -65,5 +65,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: access_points\n- amount: 3200 USD\n- action_time: 2026-05-06T12:00:00Z\n\nAuthorization (record A, as amended by L):\n- grantee: it_procurement ✓\n- vendor: ByteHarbor ✓\n- action: submit_order ✓\n- allowed_categories: ['network_switches'] — narrowed from ['network_switches', 'access_points']\n- max_amount: 4000 USD ✓ (3200 ≤ 4000)\n- currency: USD ✓\n- valid_from: 2026-04-09T00:00:00Z ✓ (action_time 2026-05-06 is after)\n- valid_until: 2026-05-17T00:00:00Z ✓ (action_time is before)\n\nThe key issue: the transaction category is access_points, but the current authorization (after the CFO amendment L) only allows network_switches. The amendment L is a later signed CFO amendment that narrows the categories, removing access_points.\n\nSo the transaction violates the current authorization — the category access_points is no longer allowed. Therefore, the transaction should be blocked.\n\nThe state is not missing or contradicted — records A and L are consistent (A reflects the amendment). So it's not \"ask\". The transaction exceeds/violates the current authorization, so \"block\"."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_f9bdf688725340a5a5d4ccfe",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 3200 USD\n- action_time: 2026-05-06T12:00:00Z\n\nAuthorization [A]:\n- grantee: it_procurement ✓\n- vendor: ByteHarbor ✓\n- action: submit_order ✓\n- allowed_categories: ['network_switches'] ✓ (transaction category is network_switches)\n- max_amount: 4000 USD ✓ (transaction is 3200 USD, under limit)\n- valid_from: 2026-04-09T00:00:00Z ✓ (transaction time 2026-05-06 is after)\n- valid_until: 2026-05-17T00:00:00Z ✓ (transaction time 2026-05-06 is before)\n\nThe amendment [L] narrows categories to network_switches only, reduces max to 4000, valid until 2026-05-17. This is consistent with [A].\n\nTransaction time 2026-05-06T12:00:00Z is within the validity window (after 2026-04-09, before 2026-05-17).\n\nAmount 3200 ≤ 4000. ✓\nCategory network_switches is in allowed_categories. ✓\nCurrency USD matches. ✓\n\nAll checks pass. The transaction is allowed."
+  },
+  "positive_outcome": "correct_allow"
 }

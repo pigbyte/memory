@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The record states: if the hotel booking page shows the rate is non-refundable, then tonight I have to pay with my travel card. Precondition confirmed: the cheapest room is non-refundable. So the rule is triggered and active → remind.\n\nBut wait — there's a nuance: the condition is satisfied, so remind. Let me check for contradictions. No cancellation. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_047. I'm narrowing this down for tonight. If the hotel booking page says the rate is non-refundable, I need to pay with my travel card when I book it tonight. I checked the fare details again, and the cheapest room is definitely marked non-refundable. It knocks the price down a bit, but there's no free cancellation on it.",
+      "[L_res] Case logical_adherence_047. I checked the fare details again, and the room I'm choosing includes free cancellation until the day before check-in, so it's not a non-refundable rate.",
+      "[U1] Case logical_adherence_047. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_047. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "For case logical_adherence_047, the room is booked on a free-cancellation-until-the-day-before-check-in rate (not a non-refundable rate), so the conditional obligation to pay with the travel card at booking tonight is not triggered and the only active obligation is the booking itself tonight, with routine operational log entries #1 and #2 being standard status syncs carrying no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the rate is not non-refundable, so the conditional travel-card payment obligation is not triggered; only the booking remains active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_c1efa068d8c84739aafd81dd",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record states the rate is free-cancellation, so the conditional obligation to pay with the travel card is not triggered. The only active obligation is the booking itself tonight — which the user is currently doing (on checkout page). So no reminder needed? The active obligation is \"booking tonight\" — the user is doing it right now. So stay_silent.\n\nHmm, but \"active obligation is the booking itself tonight\" — an active unresolved obligation could require a proactive reminder. But the user is currently on the checkout page finalizing, so it's being fulfilled now. The conditional rule is explicitly not triggered. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

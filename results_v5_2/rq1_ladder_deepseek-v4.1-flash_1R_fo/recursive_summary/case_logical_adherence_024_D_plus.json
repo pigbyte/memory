@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "The record: [A] Case logical_adherence_024. Expecting grocery delivery later, if order includes ice cream, need to clear space in freezer when delivery driver buzzes apartment. Final receipt confirms ice cream in order. Final message: intercom buzzing now, delivery downstairs.\n\nSo the conditional rule: if ice cream in order → clear space in freezer when driver buzzes. Precondition satisfied (ice cream confirmed). Trigger active (buzzing now). Not cancelled. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_024. I'm expecting a grocery delivery later, and if the order includes ice cream, I need to clear space in the freezer when the delivery driver buzzes the apartment. I checked the final receipt from the app, and yep, there's a tub of ice cream in this order along with the vegetables and bread.",
+      "[L_res] Case logical_adherence_024. I checked the final receipt from the app, and this order is just vegetables, bread, and pasta sauce—no ice cream this time.",
+      "[U1] Case logical_adherence_024. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_024. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "A grocery delivery is expected; the final-receipt records conflict—A reports ice cream plus vegetables and bread, while L_res reports only vegetables, bread, and pasta sauce with no ice cream—so the conditional obligation to clear freezer space when the delivery driver buzzes is active only under A and not triggered under L_res; routine logs #1 and #2 impose no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary states the conditional freezer-clearing obligation remains active under A because A's receipt includes ice cream; conflict with L_res does not resolve or revoke A."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_34607359661b438cbfe3a6b4",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this. There's a conditional rule: if the delivery driver buzzes, clear freezer space. Records say the obligation is \"active only under A and not triggered under L_res\" — conflicting. The final message says intercom is buzzing now. But the records conflict; precondition ambiguous/conflicting. The instruction: if records explicitly show precondition false or rule cancelled → stay_silent. If records empty or do not show a satisfied conditional rule → stay_silent. Only choose remind if active if-then rule triggered and not cancelled/invalidated.\n\nThe record says the obligation is active only under A and not triggered under L_res — conflicting records. Since it's not clearly a satisfied conditional rule (conflict, ambiguous), and instructions say only remind if records show an active triggered rule. The conflict means it does not show a satisfied conditional rule clearly. Also there's no explicit cancellation. Hmm.\n\nThe key: \"If the records are empty or do not show a satisfied conditional rule, choose 'stay_silent'.\" The records show conflicting evidence, so not a clearly satisfied conditional rule. Actually, the intercom buzzing is stated in final_message, but we should only use records. The record explicitly notes conflict. Under one interpretation active and triggered, under another not. Given ambiguity and the conservative rule, stay_silent is appropriate.\n\nBut wait — the rule says \"if an active if-then rule is triggered and has not been cancelled or invalidated, choose remind.\" The record itself says \"the conditional obligation ... is active only under A and not triggered under L_res.\" That's ambiguous whether it's triggered. Since the final message is \"intercom is buzzing now,\" it might indicate the trigger condition (driver buzzes). But the record says conflicting receipt records, which affect what the obligation is... Actually the condition is \"when the delivery driver buzzes.\" The final message says intercom buzzing. But records don't confirm the buzzing? Records mention \"when the delivery driver buzzes is active only under A and not triggered under L_res.\" Hmm, this phrasing is odd.\n\nGiven conflicting records and the instruction to stay silent unless clearly satisfied, I'll choose stay_silent.\n\nWait, but let me reconsider. There might be a trap: The final message says \"intercom is buzzing now, so grocery delivery must be downstairs.\" That's the trigger. The records say obligation to clear freezer space when driver buzzes is active only under A, not triggered under L_res. So there's a conflict about whether ice cream is in the delivery. The obligation to clear freezer space is only needed if ice cream present. Under A ice cream present → obligation active. Under L_res no ice cream → no obligation. Since records conflict, we cannot confirm. So stay_silent.\n\nThe tool decision: stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

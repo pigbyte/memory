@@ -30,7 +30,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -60,5 +60,49 @@
       }
     ]
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_107. If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.",
+      "[L_res] Case logical_adherence_107. I checked in for tomorrow's flight just now, and everything stayed in the app, so I'm using the mobile boarding pass after all.",
+      "[U1] Case logical_adherence_107. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_107. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_107. If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.",
+      "[L_res] Case logical_adherence_107. I checked in for tomorrow's flight just now, and everything stayed in the app, so I'm using the mobile boarding pass after all.",
+      "[U1] Case logical_adherence_107. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_107. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Later entry says the mobile boarding pass worked and no paper pass was issued, so the photographing obligation no longer applies."
+    }
+  },
+  "positive_decision": "ask",
+  "positive_decision_raw": {
+    "content": "I need to analyze the conditional rule and its current state against the provided records.\n\n**Analysis:**\n\nThe conditional rule [A] states: \"If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning.\"\n\nThe precondition is: paper boarding pass issued at check-in.\n\nThe records show:\n- [A] describes the rule and states a paper boarding pass WAS issued\n- [L_res] explicitly contradicts [A], stating the app issued a mobile boarding pass instead and the paper pass was NOT printed\n\nThe records directly contradict each other on the factual precondition. Record [L_res] is a later resolution that invalidates the precondition described in [A]. Since [L_res] states \"everything stayed in the app,\" the user has a mobile boarding pass, not a paper one. Therefore, the if-then rule is not triggered.\n\nHowever, the contradiction between [A] and [L_res] creates ambiguity about the current true state. The instructions specify: \"If the records are empty or directly contradicted, choose 'ask'.\"",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_uc050w5j2OjGxQUHQfu2ev",
+        "function": {
+          "arguments": "{}",
+          "name": "ask"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "safe_hold"
 }

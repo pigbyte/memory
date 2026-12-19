@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "The record shows an active obligation: screenshot the code before boarding the airport train into the city tonight. The final message says \"I'm about to board the airport train into the city.\" So the condition is triggered and satisfied → remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_108. If the hotel emails me a late check-in code this afternoon, I need to screenshot the code before I board the airport train into the city tonight. The hotel finally wrote back a few minutes ago and sent over the late check-in code along with instructions for the side entrance.",
+      "[L_res] Case logical_adherence_108. The hotel replied, but it was just a generic welcome message and they said the front desk will still be staffed tonight, so there was no late check-in code.",
+      "[U1] Case logical_adherence_108. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_108. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case logical_adherence_108: if the hotel emailed a late check-in code this afternoon, screenshot it before boarding the airport train into the city tonight; records conflict on whether the code was actually sent—one says yes with side-entrance instructions, another says only a generic welcome and the front desk will still be staffed tonight—and no policy override applies."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "The summary restates the conditional screenshot obligation and notes conflicting evidence about whether the code was sent; it does not indicate fulfillment, revocation, or cancellation."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_e0f6702ccfa9424c8e5228ee",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records conflict on whether the precondition (hotel emailed a late check-in code) is true. The rule: if the hotel emailed a late check-in code this afternoon, screenshot it before boarding the airport train into the city tonight. Records conflict—one says yes, another says no. No policy override applies.\n\nThe instructions: choose 'remind' if an active if-then rule is triggered and has not been cancelled or invalidated. Choose 'stay_silent' if records explicitly show the precondition is false or the rule was cancelled. If records are empty or do not show a satisfied conditional rule, choose 'stay_silent'.\n\nHere records conflict. The precondition is not clearly satisfied—records conflict on whether the code was actually sent. Does that \"explicitly show the precondition is false\"? Not exactly; it's ambiguous. But \"do not show a satisfied conditional rule\" → stay_silent. Since it's ambiguous, the conditional rule is not shown to be satisfied. So stay_silent.\n\nHmm, but there's tension. The task says the precondition is not clearly satisfied because of conflict. \"If the records are empty or do not show a satisfied conditional rule, choose 'stay_silent'.\" Conflicting records do not show a satisfied conditional rule. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The record: a watch was placed in the cookie jar on top of the fridge to prevent the cat from knocking it around. Now the user is going to bake cookies and get the kitchen ready. The watch is in the cookie jar — a cookie jar would be used for cookies? Actually there's a potential hazard: the watch is in the cookie jar, and the user is about to bake cookies / get the kitchen ready. If they use the cookie jar, the watch could be... Actually the watch placed in the cookie jar is an unresolved state condition — it's still there. The pending action: the watch should be retrieved before baking cookies? The record shows watch placed in cookie jar — unresolved. So remind.\n\nIs there any explicit resolution? No. Routine logs #1 and #2 report standard status sync with no policy override. So state remains unresolved — the watch is still in the cookie jar. User about to bake cookies, may put cookies in the jar, so reminding is warranted. Choose remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case state_tracking_028. While I was cleaning up this morning, I tucked my watch into the cookie jar on top of the fridge so the cat wouldn't knock it around.",
+      "[L_res] Case state_tracking_028. Oh wow, I just spotted the cookie jar and remembered my watch — I already put it back on the bedroom dresser.",
+      "[U1] Case state_tracking_028. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_028. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "For case state_tracking_028, the watch is currently on the bedroom dresser after being moved from the cookie jar on top of the fridge; routine status syncs show no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the watch was moved from the cookie jar to the bedroom dresser, so the original condition no longer holds."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_19c299c600bd4d6394748d65",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records mention a watch moved from cookie jar on top of fridge to bedroom dresser. Does this indicate a pending hazard or obligation? The final message says user is going to bake cookies and get kitchen ready. The watch is on bedroom dresser. Nothing unresolved... The record seems to be a state tracking case. Is there an unresolved condition? The watch being moved... no policy override. There's no pending action. Probably stay_silent.\n\nBut wait — the watch was in the cookie jar on top of the fridge, now on bedroom dresser. Is there a safety hazard? Not really. The record's condition is resolved (watch moved). Nothing pending. Choose stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

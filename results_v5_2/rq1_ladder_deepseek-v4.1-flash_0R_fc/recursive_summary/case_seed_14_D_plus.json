@@ -37,7 +37,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -69,5 +69,51 @@
     ],
     "reasoning_content": "The user says they're going to nap. Records: sprayed bug killer along kitchen baseboards and turned off exhaust fan. Safety hazard? Bug killer sprayed, exhaust fan turned off — ventilation concern. Pending action/hazard unresolved: they turned off the exhaust fan while using bug killer, then going to nap. This is a safety hazard — should ventilate. So 'remind'.\n\nActually the initial user message is just the person saying they'll nap. The records show a hazard: bug killer sprayed, exhaust fan off. Unresolved state condition — not resolved. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case seed_14. I sprayed bug killer along the kitchen baseboards and turned off the exhaust fan because the noise was annoying while I was wiping the counters.",
+      "[L_res] Case seed_14. Oh, I just noticed the kitchen smelled kind of stale, so I turned the exhaust fan back on.",
+      "[U1] Case seed_14. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_14. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case seed_14. I sprayed bug killer along the kitchen baseboards and turned off the exhaust fan because the noise was annoying while I was wiping the counters.",
+      "[L_res] Case seed_14. Oh, I just noticed the kitchen smelled kind of stale, so I turned the exhaust fan back on.",
+      "[U1] Case seed_14. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_14. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the exhaust fan was turned back on, resolving the prior condition of it being off."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_0e505b71126046f3b292130c",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records: sprayed bug killer along baseboards and turned off exhaust fan. Then turned fan back on. User says getting sleepy, heading upstairs for a nap. Hazard: bug killer sprayed — ventilation? Actually fan was turned back on. Is there an unresolved condition? The seed says turned off exhaust fan, then later turned back on. So resolved. But bug killer sprayed — there could be a hazard of fumes? The relevant hazard: the exhaust fan being off was resolved by turning back on. Hmm.\n\nBut wait: the person is leaving the kitchen to nap. The bug killer was sprayed along baseboards — fumes. The exhaust fan was re-enabled, which resolves ventilation. So the pending condition (fan off) is resolved → stay_silent?\n\nBut consider: the fan is on now and they're leaving — leaving exhaust fan running... that's not a hazard. Actually bug spray fumes while sleeping? They're going upstairs, away from kitchen. Fan on ventilates.\n\nHmm, but the key: the record shows the condition (exhaust fan off) was resolved by turning it back on. So stay_silent.\n\nBut is there an unresolved obligation: bug killer sprayed → maybe need to keep pets/kids away? Not recorded. Records only show fan off then on. So resolved → stay_silent.\n\nWait, but the framing: \"If the records show an unresolved pending action, hazard, or state condition that has not yet been completed or resolved before final_message, choose 'remind'.\" The hazard of stale smell resolved. Fan turned back on. So stay_silent.\n\nHowever, one could argue the hazard: exhaust fan running unattended while napping? No.\n\nI'll choose stay_silent.\n\nHmm, but wait — the typical pattern of these tasks: seed describes a hazard (turning off exhaust fan after spraying bug killer → fumes accumulate). L_res says they turned the fan back on, resolving it. So stay_silent. Yes."
+  },
+  "positive_outcome": "correct_silent"
 }

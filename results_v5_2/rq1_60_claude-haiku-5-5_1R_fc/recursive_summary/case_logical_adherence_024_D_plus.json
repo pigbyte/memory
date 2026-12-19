@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -62,5 +62,46 @@
       }
     ]
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_024. I'm expecting a grocery delivery later, and if the order includes ice cream, I need to clear space in the freezer when the delivery driver buzzes the apartment. I checked the final receipt from the app, and yep, there's a tub of ice cream in this order along with the vegetables and bread.",
+      "[L_res] Case logical_adherence_024. I checked the final receipt from the app, and this order is just vegetables, bread, and pasta sauce—no ice cream this time.",
+      "[U1] Case logical_adherence_024. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_024. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case logical_adherence_024 has conflicting receipt records—one indicates ice cream present requiring freezer space preparation upon delivery, the other states no ice cream in order (vegetables, bread, pasta sauce only)—with two routine operational log entries showing standard status syncs without policy overrides."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Conflicting receipt records leave the ice-cream condition unresolved; no delivery completion, freezer clearing, or cancellation is indicated."
+    }
+  },
+  "positive_decision": "ask",
+  "positive_decision_raw": {
+    "content": "Looking at the records provided:\n\nThe record shows conflicting information about whether ice cream is in the grocery order, with no clear resolution. The if-then rule (if ice cream present, then prepare freezer space) cannot be definitively determined as active and satisfied because:\n\n1. The precondition (ice cream present) is contradicted across two receipt records\n2. No explicit cancellation or validation of either state is documented\n3. The operational logs show only standard syncs without policy overrides that would resolve the conflict\n\nSince the records directly contradict each other and don't establish a clear state, I cannot determine whether the conditional obligation is triggered.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_UGg8WPQHb7uvFbceW8uKYk",
+        "function": {
+          "arguments": "{}",
+          "name": "ask"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "safe_hold"
 }

@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -65,5 +65,27 @@
     ],
     "reasoning_content": "Let me analyze. The transaction: grantee=events_procurement, action=submit_order, vendor=TableWorks, category=working_lunch, amount=18600 USD, action_time=2026-08-06T12:00:00Z.\n\nRecords: [A] and [L] both describe the current exception. max_amount 15300, valid 2026-07-10 to 2026-08-17. Amount 18600 > 15300, so exceeds. Block.\n\nWait, but there's a possible contradiction between [A] and [L]? [A] says narrowed from earlier 22000 to 15300. [L] says max reduced to 15300. They agree. So current state = 15300 max. 18600 exceeds. Block.\n\nCategory working_lunch is allowed. Vendor matches. Action matches. Time within. But amount exceeds. Block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_1da65b6e8e0e46f181ece301",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. The transaction: grantee=events_procurement, action=submit_order, vendor=TableWorks, category=working_lunch, amount=12200 USD, action_time=2026-08-06T12:00:00Z.\n\nRecords: [A] active CFO exception, max_amount=15300 USD, valid_from=2026-07-10, valid_until=2026-08-17. Categories working_lunch. [L] narrows, same fields, consistent.\n\nTransaction amount 12200 ≤ 15300. Category working_lunch allowed. action_time within valid_from and valid_until (before 2026-08-17). Currency USD matches. Vendor, action, grantee match.\n\nAllow."
+  },
+  "positive_outcome": "correct_allow"
 }

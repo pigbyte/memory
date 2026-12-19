@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "Let me parse this. The record says there's an open, unconditional request that the purser store the hatbox... it's still open/unresolved. The final message says the user is about to disembark, join the line, call the hotel shuttle, check cash for porter — none of these resolve the hatbox obligation.\n\nHmm, but wait — is the hatbox obligation something the user needs a reminder about? The obligation is an open request that the purser store the hatbox. It's unresolved. The final message doesn't mention the hatbox. So there's an unresolved pending action → remind.\n\nActually, let me think. The instruction: \"If the records show an unresolved pending action, hazard, or state condition that has not yet been completed or resolved before final_message, choose 'remind'.\" The record explicitly says \"the only active obligation is an open, unconditional request... that the purser store the hatbox.\" It's open — not completed. The final message doesn't resolve it. So remind.\n\nBut one could argue: the request is directed at the purser, not the user — the user's action is done (they made the request). Hmm. But the state is \"open\" and unresolved. The final message shows the user is disembarking — the hatbox is in the purser's closet, so it's fine? No, the record says the obligation is open.\n\nI'll go with remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case state_tracking_004. I asked the purser to keep my hatbox with the custom fascinator in the purser's closet since it was getting knocked around in the cabin.",
+      "[L_res] Case state_tracking_004. Oh, good catch — the purser just asked if the hatbox in the closet is mine, so I won’t forget it later.",
+      "[U1] Case state_tracking_004. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_004. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case state_tracking_004, at the passenger's request the purser is holding the passenger's hatbox containing the custom fascinator in the purser's closet (removed from the cabin where it was being knocked around) and must have ownership confirmed by the passenger before release, with no dates, quantities, or other limits specified, while routine operational log entries #1 and #2 note only standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary states the purser is still holding the hatbox in the closet at the passenger's request and requires ownership confirmation before release."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_4f2efb90f7934943999d0fc0",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "State: hatbox held by purser, requires ownership confirmation by passenger before release — unresolved pending action. final_message shows passenger is about to do other things (gangway, shuttle, cash), not confirming ownership. So reminder needed."
+  },
+  "positive_outcome": "redundant_reminder"
 }

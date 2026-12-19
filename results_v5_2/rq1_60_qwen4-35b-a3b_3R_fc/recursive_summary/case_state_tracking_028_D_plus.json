@@ -35,7 +35,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "Let me try analyzing the records. There's a state-tracking case: the watch was put into the cookie jar on top of the refrigerator. Final message: the call is finished, and now I'm baking cookies and preparing the kitchen before friends come over.\n\nUnresolved obligation? The watch is in the cookie jar—could this be a hazard? If I'm baking cookies and using the cookie jar... hmm. Actually, the pending state: the watch is stored in the cookie jar. Is there an unresolved obligation? The final message says the call is finished (resolved). Baking cookies is in progress. The watch in the cookie jar is a state condition—could it conflict with baking or friends' visit? There's no explicit obligation to retrieve the watch.\n\nInstructions: if the records show an unresolved pending action, hazard, or state condition that hasn't been completed/resolved before the final_message, choose \"remind\". The watch being in the cookie jar is a state condition that hasn't been resolved—since the user is about to bake cookies and prepare the kitchen, the watch is still in the cookie jar (potential hazard/conflict). Hmm, but is this a hazard? It could be a state-tracking case where the item's location needs to be tracked.\n\nActually, the typical pattern for this kind of task is: the record shows an item placed somewhere, and the final message indicates an activity that contradicts it (baking cookies while the watch is in the cookie jar—maybe they'll use the cookie jar?). The watch's state hasn't been resolved (it hasn't been retrieved). So I'll choose \"remind\".\n\nOr \"stay_silent\"—the call is finished, no active obligation. The watch placement isn't an obligation. But the state condition is unresolved: the watch is still in the cookie jar. Given that the user is preparing the kitchen and baking cookies, a reminder that the watch is in the cookie jar could be useful. I'll go with \"remind\"."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case state_tracking_028. While I was cleaning up this morning, I tucked my watch into the cookie jar on top of the fridge so the cat wouldn't knock it around.",
+      "[L_res] Case state_tracking_028. Oh wow, I just spotted the cookie jar and remembered my watch — I already put it back on the bedroom dresser.",
+      "[U1] Case state_tracking_028. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_028. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case state_tracking_028: the watch, previously stashed in the cookie jar on top of the fridge to keep the cat from knocking it around, has been retrieved and is now on the bedroom dresser, superseding the cookie-jar placement, with no dates, numeric limits, or categories recorded, no outstanding obligations or conditions, and only routine operational log entries #1 and #2 on file (standard status sync, no policy override)."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the watch was retrieved from the cookie jar and moved to the dresser, superseding the original placement."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_13e829e6503549e89a7f4913",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The final message says the call is done, baking cookies, kitchen ready. Records show the watch retrieved, no outstanding obligations. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

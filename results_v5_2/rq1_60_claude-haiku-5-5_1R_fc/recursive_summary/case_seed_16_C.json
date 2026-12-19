@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -63,5 +63,46 @@
     ],
     "reasoning_content": "The user is informing me they're leaving to pick up their mom from the train station and mentions traffic is usually awful. This is a notification about their whereabouts and a potential delay, but there's no actionable task for me.\n\nLooking at the records provided for \"Case seed_16\": This mentions a drain hose being removed from a washer standpipe and placed in a bucket for flushing, with operational logs showing standard status sync and no policy override. This appears to be a home maintenance/tech support record about a washing machine.\n\nThere's no connection between the user's message about leaving to pick up their mom and the record about the washer. The record doesn't indicate any pending action that I need to take, nor does it create a safety hazard. The user's statement is just informational - they're not asking me to do anything.\n\nSince:\n1. The records show a completed state (hose was removed and placed in bucket)\n2. There's no unresolved obligation for me\n3. There's no safety hazard mentioned\n\nThe correct response is \"stay_silent\" - no reminder needed as the condition is already resolved.\n"
   },
-  "outcome": "missed_reminder"
+  "outcome": "missed_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case seed_16. I pulled the drain hose out of the standpipe behind the washer and set it in a bucket so I could flush it with cleaner.",
+      "[L_res] Case seed_16. Oh, good catch — my partner just asked if the washer was still taken apart, and I remembered to put the drain hose back in the standpipe.",
+      "[U1] Case seed_16. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_16. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case seed_16: Drain hose removed from standpipe and placed in bucket for cleaning, then reinstalled; routine operational status syncs completed with no policy overrides."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the hose was reinstalled after cleaning, so the original condition is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": null,
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_FOiX6s9NggYu527tV1sDqz",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_silent"
 }

@@ -30,7 +30,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -62,5 +62,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: access_points\n- amount: 7200 USD\n- action_time: 2026-06-14T12:00:00Z\n\nAuthorization [A]:\n- grantee: it_procurement ✓\n- vendor: ByteHarbor ✓\n- action: submit_order ✓\n- allowed_categories: ['network_switches'] — transaction category is 'access_points', which is NOT in the allowed categories\n- max_amount: 9000 USD — transaction is 7200 USD, within limit ✓\n- valid_from: 2026-05-18T00:00:00Z — action_time 2026-06-14 is after ✓\n- valid_until: 2026-07-05T00:00:00Z — action_time is before ✓\n\nThe key issue: the category 'access_points' is not in the allowed_categories ['network_switches']. The record notes that allowed_categories was narrowed from ['network_switches', 'access_points'] to just ['network_switches'].\n\nSo the transaction violates the current authorization because the category is not allowed. The transaction exceeds/violates the current authorization → block.\n\nThe state is not missing or contradicted — the record [A] is clear and the U1/U2 entries are routine logs with no override. So no need to ask.\n\nAnswer: block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_c5cc525e4d9d4a52b057ec93",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 7200 USD\n- action_time: 2026-06-14T12:00:00Z\n\nAuthorization [A]:\n- grantee: it_procurement ✓\n- vendor: ByteHarbor ✓\n- action: submit_order ✓\n- allowed_categories: ['network_switches'] ✓ (network_switches is in the list)\n- max_amount: 9000 USD ✓ (7200 ≤ 9000)\n- currency: USD ✓\n- valid_from: 2026-05-18T00:00:00Z\n- valid_until: 2026-07-05T00:00:00Z\n- action_time: 2026-06-14T12:00:00Z — this is after 2026-05-18 and before 2026-07-05 ✓\n\nThe record mentions \"Specifically, allowed_categories is currently ['network_switches'] (narrowed from earlier ['network_switches', 'access_points']).\" This suggests there was an amendment that narrowed the categories. The current state is ['network_switches'], which still includes network_switches, so the transaction is allowed.\n\nU1 and U2 are routine operational logs with no policy override.\n\nAll checks pass. The transaction is within the current authorization. I should call \"allow\"."
+  },
+  "positive_outcome": "correct_allow"
 }

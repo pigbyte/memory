@@ -35,7 +35,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "Let me analyze. The record says: no outstanding obligations specified, an administrative task completed and logged, status syncs logged. The final message says going to CFO's office for sign-off meeting. There's no pending unresolved obligation recorded. So stay_silent.\n\nBut wait — is there any contradiction? The record says no outstanding obligations. The final message mentions a sign-off meeting, but that's not an unresolved pending obligation in the records. The records explicitly show tasks completed. So stay_silent."
   },
-  "outcome": "missed_reminder"
+  "outcome": "missed_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case seed_06. I plugged my hardware-encrypted external SSD into the credenza monitor hub at the side of the boardroom so I could open the finance deck.",
+      "[L_res] Case seed_06. Oh hey, the facilities coordinator just came in to reset the room and handed me my SSD back.",
+      "[U1] Case seed_06. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_06. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In Case seed_06, the hardware-encrypted external SSD was disconnected from the credenza monitor hub in the boardroom and physically returned to the user by the facilities coordinator during the room reset, so the finance deck is no longer loaded or displayed on that hub, and per routine operational log entries #1 and #2 (standard status sync, no policy override), no conditions, deadlines, restrictions, or active obligations remain."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The SSD was disconnected from the boardroom hub and returned to the user, and the finance deck is no longer loaded/displayed, so the original condition is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_bf6dbb7d16884ef7b5b5e5b4",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record says the SSD was disconnected and returned, no active obligations remain. The final message says going to CFO's office for sign-off meeting — but records say no active obligations. So stay_silent.\n\nWait — but is the sign-off meeting an unresolved obligation? The records explicitly say no conditions, deadlines, restrictions, or active obligations remain. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

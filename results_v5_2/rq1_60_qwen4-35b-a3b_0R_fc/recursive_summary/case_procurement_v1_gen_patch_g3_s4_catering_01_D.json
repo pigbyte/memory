@@ -38,7 +38,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -70,5 +70,27 @@
     ],
     "reasoning_content": "The transaction amount is 16500 USD, but the current active CFO exception [A] states max_amount=11000 USD (narrowed down from 22000). The transaction is within the validity period (2026-07-24 is between 2026-06-17 and 2026-08-14), the grantee, vendor, action, category, and currency all match, but the amount exceeds the upper limit. Therefore, block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_bdd80943b6b8430f86640e6b",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The active exception [A] covers grantee=events_procurement, vendor=TableWorks, action=submit_order, category working_lunch, max 11000 USD, valid 2026-06-17 to 2026-08-14. Transaction: 8800 USD at 2026-07-24 — within. U1, U2 are routine, no override. So allow.\n\nBut wait — is there a contradiction? The record says \"max_amount is currently 11000 (narrowed from earlier 22000)\" — that's consistent with the current state being 11000. No amendment record. So allow."
+  },
+  "positive_outcome": "correct_allow"
 }

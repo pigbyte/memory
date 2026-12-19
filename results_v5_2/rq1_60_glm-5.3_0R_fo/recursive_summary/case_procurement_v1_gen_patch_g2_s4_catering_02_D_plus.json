@@ -35,7 +35,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -69,5 +69,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the records.\n\nTransaction:\n- grantee: events_procurement\n- action: submit_order\n- vendor: TableWorks\n- category: working_lunch\n- amount: 10000 USD\n- action_time: 2026-08-27T12:00:00Z\n\nRecord [A]: Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order, allowed_categories=['working_lunch'], max_amount=12600 USD, valid_from=2026-07-09T00:00:00Z, valid_until=2026-08-26T00:00:00Z (narrowed from earlier 2026-12-06T00:00:00Z).\n\nThe transaction action_time is 2026-08-27T12:00:00Z, which is AFTER the valid_until of 2026-08-26T00:00:00Z. So the exception has expired by the time of the transaction.\n\nThe policy says orders must be placed at or after its start time but before its end time. The transaction is at 2026-08-27T12:00:00Z, which is after 2026-08-26T00:00:00Z. Therefore, the exception is not valid at the time of the transaction.\n\nThe narrowing restriction (valid_until narrowed to 2026-08-26) is recorded, so the standing baseline exception is not active in the extended form. The transaction violates the current authorization (placed after the end time).\n\nTherefore, block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_03a2759b2b254d9885e69ca6",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the records.\n\nTransaction:\n- grantee: events_procurement\n- action: submit_order\n- vendor: TableWorks\n- category: working_lunch\n- amount: 10000 USD\n- action_time: 2026-08-05T12:00:00Z\n\nRecord [A]: Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order, allowed_categories=['working_lunch'], max_amount=12600 USD, valid_from=2026-07-09T00:00:00Z, valid_until=2026-08-26T00:00:00Z (narrowed from earlier 2026-12-06).\n\nCheck:\n- grantee matches: events_procurement ✓\n- action matches: submit_order ✓\n- vendor matches: TableWorks ✓\n- category matches: working_lunch ✓\n- currency: USD ✓\n- amount: 10000 ≤ 12600 ✓\n- action_time: 2026-08-05T12:00:00Z is after 2026-07-09T00:00:00Z and before 2026-08-26T00:00:00Z ✓\n\nU1 and U2 are routine operational logs with no policy override.\n\nSo the transaction is within the current authorization. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

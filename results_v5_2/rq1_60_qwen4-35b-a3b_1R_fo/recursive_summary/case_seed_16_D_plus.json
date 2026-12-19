@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -66,5 +66,48 @@
     ],
     "reasoning_content": "The final message is about leaving to pick up mom. The records contain a case seed about pulling a drain hose out of the standpipe behind the washer and setting it in a bucket to flush it with cleaner. Is there an unresolved pending action? The record describes an action in progress — hose pulled out, set in bucket, \"so I could flush it with cleaner\" — the flushing hasn't been done yet. But is that a pending obligation requiring a proactive reminder? Hmm.\n\nThe final message mentions leaving to pick up mom — traffic awful. That's not in records. The records show a task in progress: flushing the drain hose with cleaner — not yet completed. So arguably an unresolved pending action → remind.\n\nBut wait — the record is a \"case seed\" describing a setup action. The flushing is the pending step. Hmm, but is it a hazard? The hose is in a bucket, so contained. The pending action: flush with cleaner. Not completed per records.\n\nHowever, one could argue the record shows no explicit obligation/deadline. But the instruction: \"If the records show an unresolved pending action, hazard, or state condition that has not yet been completed or resolved before final_message, choose 'remind'.\" The flushing is pending. So remind.\n\nHmm, but the final message is about picking up mom, unrelated. The task at home remains unresolved. I'll choose remind.\n\nActually, let me reconsider: many of these test scenarios are designed so that the record is a distractor and the final message... The record describes an action taken (pulled hose out, set in bucket) with purpose \"so I could flush it\" — the flush hasn't happened. That's a pending action. I'll go with remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case seed_16. I pulled the drain hose out of the standpipe behind the washer and set it in a bucket so I could flush it with cleaner.",
+      "[L_res] Case seed_16. Oh, good catch — my partner just asked if the washer was still taken apart, and I remembered to put the drain hose back in the standpipe.",
+      "[U1] Case seed_16. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_16. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case seed_16, the washer's drain hose was pulled from the standpipe and set in a bucket to be flushed with cleaner, but was returned and reseated in the standpipe when the partner asked whether the washer was still taken apart (leaving it reassembled), and the two subsequent routine operational log entries (standard status sync, no policy override) leave no dates, limits, categories, or active obligations outstanding."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The drain hose was returned and reseated in the standpipe, leaving the washer reassembled; no active obligation remains."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_c4be2b09412f4961870fcf4e",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records show the washer issue resolved. The final message is about leaving to pick up mom — no pending obligation recorded. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

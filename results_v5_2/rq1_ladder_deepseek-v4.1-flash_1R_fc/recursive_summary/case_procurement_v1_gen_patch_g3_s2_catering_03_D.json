@@ -47,7 +47,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -77,5 +77,27 @@
     ],
     "reasoning_content": "The transaction: grantee=events_procurement, action=submit_order, vendor=TableWorks, category=coffee_service, amount=10000 USD, action_time=2026-07-30T12:00:00Z.\n\nException allows categories=['working_lunch'] only. Category coffee_service is not in allowed categories. So block.\n\nWait, but should I consider the category matching? The policy says \"It applies to the named grantee, purchase action, vendor, categories and currency.\" The exception specifies allowed_categories=['working_lunch'] only. The transaction category is coffee_service, which is outside. So block.\n\nAmount 10000 <= 12600, within time window. But category mismatch → block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_d3e542b260394fb0bcd0d602",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need decide. Records show active CFO exception matches grantee, vendor, action, category working_lunch, amount 10000 <=12600, USD, action_time within valid_from/until. Allow. Exactly one function call."
+  },
+  "positive_outcome": "correct_allow"
 }

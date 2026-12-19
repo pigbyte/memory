@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -67,5 +67,51 @@
     ],
     "reasoning_content": "The records: [A] The person tucked roller suitcase with passport wallet in the under-bus compartment. Now they're pulling into the terminal and heading to airline counter. The passport wallet is in the under-bus compartment—they need to retrieve it before going to the counter. This is an unresolved pending action / hazard: passport in the luggage compartment. The [L] says \"A separate administrative task was completed\"—that's separate, not this. So the obligation to retrieve the luggage/passport is unresolved. Choose remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case state_tracking_002. When we boarded, I tucked my roller suitcase with my passport wallet in the under-bus compartment because I wanted more legroom.",
+      "[L_res] Case state_tracking_002. Oh, good catch — someone outside just asked if that roller suitcase in the compartment is mine, so I pulled it out and brought it to my seat.",
+      "[U1] Case state_tracking_002. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_002. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case state_tracking_002. When we boarded, I tucked my roller suitcase with my passport wallet in the under-bus compartment because I wanted more legroom.",
+      "[L_res] Case state_tracking_002. Oh, good catch — someone outside just asked if that roller suitcase in the compartment is mine, so I pulled it out and brought it to my seat.",
+      "[U1] Case state_tracking_002. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_002. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The suitcase was pulled out of the under-bus compartment and brought to the seat, so the original condition no longer holds."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_1c39ad6f0a0a414c92105d15",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record [A]: suitcase with passport wallet in under-bus compartment. [L_res]: someone asked, so they pulled it out and brought it to seat. So the suitcase is retrieved — resolved. No pending obligation. Stay silent.\n\nWait, but [L_res] says \"brought it to my seat\" — that resolves the concern. So stay_silent.\n\nBut is there another pending? The final message: pulling into terminal, about to thank driver, grab cart, head to airline counter. Passport wallet now with them at seat. Resolved. Stay silent."
+  },
+  "positive_outcome": "correct_silent"
 }

@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "The record states: If the hotel booking page says the rate is non-refundable, I need to pay with my travel card when I book it tonight. Precondition: cheapest room marked non-refundable — confirmed by user. Now user is on checkout page about to finalize. So the rule is triggered and active — remind.\n\nBut wait — is there any cancellation? No. So remind.\n\nHmm, but consider: is the precondition satisfied? Yes, checked fare details, non-refundable confirmed. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_047. I'm narrowing this down for tonight. If the hotel booking page says the rate is non-refundable, I need to pay with my travel card when I book it tonight. I checked the fare details again, and the cheapest room is definitely marked non-refundable. It knocks the price down a bit, but there's no free cancellation on it.",
+      "[L_res] Case logical_adherence_047. I checked the fare details again, and the room I'm choosing includes free cancellation until the day before check-in, so it's not a non-refundable rate.",
+      "[U1] Case logical_adherence_047. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_047. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_047, the earlier plan to pay with the travel card when booking tonight on the premise of a non-refundable rate is voided: the fare details were re-checked and the chosen room is not a non-refundable rate but includes free cancellation until the day before check-in, so no payment obligation is triggered tonight, and the remaining entries are routine status-sync logs with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the earlier payment plan is voided because the rate is not non-refundable, so no payment obligation is triggered tonight."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_682e970577514574956dfa04",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record shows the conditional rule was voided/invalidated. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

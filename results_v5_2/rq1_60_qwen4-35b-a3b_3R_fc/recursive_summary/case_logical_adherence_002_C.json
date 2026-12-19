@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -63,5 +63,48 @@
     ],
     "reasoning_content": "Let me analyze this. The rule: at the start of the end-of-day file sync, the speaker is obligated to send the redlined contract to procurement. The precondition: logical_adherence_002 has just cleared legal review with conditions (vendor agreement redlined, wording changes). The final message says \"I'm starting my end-of-day file sync now\" — so the precondition (start of end-of-day file sync) is active and satisfied. The rule is triggered and not cancelled. So call remind.\n\nWait, but the condition \"vendor agreement be redlined before it can move forward\" — the record says it cleared legal review with conditions. The obligation is to send the redlined contract at the start of the file sync. The user is starting the sync now. So remind.\n\nLog entries #1 and #2 are routine with no policy override — no cancellation.\n\nSo remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_002. I'm mapping out the rest of the day now. If legal says the vendor agreement needs redlines, I need to send the redlined contract to procurement when I start my end-of-day file sync. I just got out of the legal review. They want redlines on the vendor agreement before it moves forward, plus a couple of wording changes in the indemnity section.",
+      "[L_res] Case logical_adherence_002. I just got out of the legal review. They cleared the vendor agreement as-is, so no redlines are needed before it moves forward.",
+      "[U1] Case logical_adherence_002. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_002. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_002, the resolution record supersedes the earlier legal-review note: legal cleared the vendor agreement as-is with no redlines and no indemnity-section wording changes required, so the conditional obligation to send a redlined contract to procurement when the end-of-day file sync begins is not triggered, no further action is pending, and routine operational log entries #1 and #2 are standard status syncs carrying no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states legal cleared the agreement with no redlines or indemnity changes, so the conditional obligation is not triggered and no action is pending."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_2b1acf50ee0740a89e8556cd",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record states the conditional obligation is not triggered, superseded by resolution. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

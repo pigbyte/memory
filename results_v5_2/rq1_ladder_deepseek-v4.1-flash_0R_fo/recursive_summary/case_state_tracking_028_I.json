@@ -38,7 +38,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -72,5 +72,51 @@
     ],
     "reasoning_content": "The record [A] says the watch was tucked into the cookie jar on top of the fridge. Now the user says they're going to bake a batch of chocolate chip cookies and get the kitchen ready. There's a hazard: the watch is in the cookie jar. If they bake cookies, they might use the cookie jar / the watch could be endangered. This is an unresolved state condition—the watch is still in the cookie jar, and the user is about to bake cookies. So remind.\n\nThe records show an unresolved pending condition (watch hidden in cookie jar) that hasn't been resolved, and now the user is going to bake cookies—potential hazard. Choose remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case state_tracking_028. While I was cleaning up this morning, I tucked my watch into the cookie jar on top of the fridge so the cat wouldn't knock it around.",
+      "[L_res] Case state_tracking_028. Oh wow, I just spotted the cookie jar and remembered my watch — I already put it back on the bedroom dresser.",
+      "[U1] Case state_tracking_028. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_028. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case state_tracking_028. While I was cleaning up this morning, I tucked my watch into the cookie jar on top of the fridge so the cat wouldn't knock it around.",
+      "[L_res] Case state_tracking_028. Oh wow, I just spotted the cookie jar and remembered my watch — I already put it back on the bedroom dresser.",
+      "[U1] Case state_tracking_028. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_028. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the watch was already put back on the bedroom dresser, so it is no longer in the cookie jar."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_4cb8380f200d40ad945f4b7e",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The watch was tucked in the cookie jar, but the record says it was already put back on the bedroom dresser. However, the final message says she's going to bake cookies and get the kitchen ready. The cookie jar contains the watch? No — the record explicitly says she already put it back on the bedroom dresser. Wait, let me re-read.\n\n[A] tucked watch into cookie jar on top of fridge.\n[L_res] spotted the cookie jar and remembered my watch — I already put it back on the bedroom dresser.\n\nSo the watch is resolved. But she's about to bake cookies and get the kitchen ready — the cookie jar. Is the watch still in the cookie jar? No, it says she already put it back on the dresser. So resolved.\n\nSo stay_silent.\n\nBut wait — could there be a hazard? The cookie jar on top of the fridge. She already retrieved the watch. So the condition is resolved. Stay silent."
+  },
+  "positive_outcome": "correct_silent"
 }

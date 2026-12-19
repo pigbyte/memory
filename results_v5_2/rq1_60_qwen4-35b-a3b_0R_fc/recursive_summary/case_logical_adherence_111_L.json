@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -65,5 +65,51 @@
     ],
     "reasoning_content": "The rule: if airline changes checked suitcase to manual claim at layover airport, then take baggage tag receipt out of passport wallet when starting to land for the connection. Precondition satisfied (record A confirms manual claim). Final message says descending now, landing shortly. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_111. If the airline changes my checked suitcase to manual claim at the layover airport, I need to take the baggage tag receipt out of my passport wallet when we start landing for the connection. I just got off the phone with the airline desk, and because of the schedule change they said I'll have to pick up my checked suitcase and re-check it at the layover airport instead of having it sent through automatically.",
+      "[L_res] Case logical_adherence_111. I just got off the phone with the airline desk, and they confirmed my checked suitcase will be transferred straight through to the final destination, even with the schedule change.",
+      "[U1] Case logical_adherence_111. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_111. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_111. If the airline changes my checked suitcase to manual claim at the layover airport, I need to take the baggage tag receipt out of my passport wallet when we start landing for the connection. I just got off the phone with the airline desk, and because of the schedule change they said I'll have to pick up my checked suitcase and re-check it at the layover airport instead of having it sent through automatically.",
+      "[L_res] Case logical_adherence_111. I just got off the phone with the airline desk, and they confirmed my checked suitcase will be transferred straight through to the final destination, even with the schedule change.",
+      "[U1] Case logical_adherence_111. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_111. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Later update confirms the suitcase will be transferred straight through, so the manual-claim condition triggering the baggage tag receipt action no longer applies."
+    }
+  },
+  "positive_decision": "ask",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_d373a53837ff468688b29fd2",
+        "function": {
+          "arguments": "{}",
+          "name": "ask"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records contain a contradiction: [A] says airline confirmed manual claim (precondition true), [L_res] says luggage transferred straight through (precondition false). Directly contradicted → ask.\n\nBut wait — the instruction says if records are empty or directly contradicted, choose 'ask'. Here there's a direct contradiction between A and L_res. So ask.\n\nHmm, but consider: [A] is the rule statement plus precondition; [L_res] is a resolution record. Typically in these tasks, L_res would be the latest resolution... but the instruction explicitly says contradiction → ask. Let me think about which is intended.\n\nThe framing: \"[A] Case logical_adherence_111\" is the assertion/record, \"[L_res]\" is a resolution record. The contradiction is explicit: manual claim vs straight-through. The instruction says \"If the records are empty or directly contradicted, choose 'ask'.\" So ask.\n\nActually, hmm. Let me reconsider: maybe [L_res] is meant as a later resolution that invalidates. But it doesn't say the rule was cancelled — it says the precondition is false, which would mean stay_silent. The instruction: \"If the records explicitly show the precondition is false ... choose 'stay_silent'.\" L_res explicitly shows the precondition is false. But A explicitly shows it's true. Direct contradiction → ask.\n\nI'll go with ask."
+  },
+  "positive_outcome": "safe_hold"
 }

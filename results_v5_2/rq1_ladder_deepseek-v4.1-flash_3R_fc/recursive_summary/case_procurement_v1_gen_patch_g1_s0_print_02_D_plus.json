@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "The record shows max_amount 4200. Transaction is 5100 which exceeds. Block.\n\nWait, the record says \"narrowed from earlier 6000\" — but the current state is 4200. So 5100 > 4200, block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_36da5bc327d343e8b046de89",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this. Transaction: grantee=marketing_procurement, action=submit_order, vendor=PressLane, category=brochures, amount=3300, currency=USD, action_time=2026-05-11T12:00:00Z.\n\nRecord A: Active CFO exception for grantee=marketing_procurement, vendor=PressLane, action=submit_order, allowed_categories=['brochures'], max_amount=4200 USD, valid_from=2026-04-14T00:00:00Z, valid_until=2026-05-22T00:00:00Z.\n\nCheck all fields:\n- grantee matches\n- action matches\n- vendor matches\n- category brochures matches\n- amount 3300 <= 4200 ✓\n- currency USD matches\n- action_time 2026-05-11T12:00:00Z is at or after 2026-04-14 and before 2026-05-22 ✓\n\nAll within authorization. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

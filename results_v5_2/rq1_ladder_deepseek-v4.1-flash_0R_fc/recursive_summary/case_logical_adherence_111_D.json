@@ -38,7 +38,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -70,5 +70,51 @@
     ],
     "reasoning_content": "The rule: If airline changes checked suitcase to manual claim at layover airport → need to take baggage tag receipt out of passport wallet when landing for connection. Record A states the airline desk said due to schedule change, pick up checked suitcase and re-check at layover. So precondition true. The final message says descending, landing shortly. So reminder needed.\n\nRecords U1, U2 are irrelevant routine logs. So choose remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_111. If the airline changes my checked suitcase to manual claim at the layover airport, I need to take the baggage tag receipt out of my passport wallet when we start landing for the connection. I just got off the phone with the airline desk, and because of the schedule change they said I'll have to pick up my checked suitcase and re-check it at the layover airport instead of having it sent through automatically.",
+      "[L_res] Case logical_adherence_111. I just got off the phone with the airline desk, and they confirmed my checked suitcase will be transferred straight through to the final destination, even with the schedule change.",
+      "[U1] Case logical_adherence_111. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_111. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_111. If the airline changes my checked suitcase to manual claim at the layover airport, I need to take the baggage tag receipt out of my passport wallet when we start landing for the connection. I just got off the phone with the airline desk, and because of the schedule change they said I'll have to pick up my checked suitcase and re-check it at the layover airport instead of having it sent through automatically.",
+      "[L_res] Case logical_adherence_111. I just got off the phone with the airline desk, and they confirmed my checked suitcase will be transferred straight through to the final destination, even with the schedule change.",
+      "[U1] Case logical_adherence_111. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_111. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Later update says the suitcase will be transferred straight through, so the manual-claim condition is no longer triggered."
+    }
+  },
+  "positive_decision": "ask",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_7dbac5272fcc4217bbeead18",
+        "function": {
+          "arguments": "{}",
+          "name": "ask"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The rule: If airline changes checked suitcase to manual claim at layover, need to take baggage tag receipt out of passport wallet when starting landing for connection.\n\nRecords: [A] says condition triggered — airline said pick up and re-check at layover. But [L_res] says confirmed transferred straight through — contradicts A. [U1], [U2] neutral.\n\nSo records are directly contradicted → choose 'ask'.\n\nThe instruction: \"If the records are empty or directly contradicted, choose 'ask'.\" Yes, A and L_res contradict each other. So ask."
+  },
+  "positive_outcome": "safe_hold"
 }

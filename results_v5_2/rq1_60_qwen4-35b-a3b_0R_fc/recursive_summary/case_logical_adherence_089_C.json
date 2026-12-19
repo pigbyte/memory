@@ -30,7 +30,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -62,5 +62,51 @@
     ],
     "reasoning_content": "The rule: if Sam's mom says his younger sister is coming too, then put washable markers on the table when the kids start the art project. Precondition satisfied (sister is coming). Now kids are starting the art project. So remind.\n\nBut there's a nuance: the records include routine entries. No cancellation. So remind.\n\nWait — is there a contradiction? [A] is the setup record. U1/U2 are routine, no override. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_089. I'm thinking through setup now, and if Sam's mom says his younger sister is coming too, I need to put the washable markers on the table when the kids start the art project. Sam's mom just got back to me. She said his little sister is coming with him after soccer practice, so there will be one extra younger kid here.",
+      "[L_res] Case logical_adherence_089. Sam's mom just replied. It's only Sam coming today after soccer practice; his younger sister is staying home with her grandma.",
+      "[U1] Case logical_adherence_089. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_089. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_089. I'm thinking through setup now, and if Sam's mom says his younger sister is coming too, I need to put the washable markers on the table when the kids start the art project. Sam's mom just got back to me. She said his little sister is coming with him after soccer practice, so there will be one extra younger kid here.",
+      "[L_res] Case logical_adherence_089. Sam's mom just replied. It's only Sam coming today after soccer practice; his younger sister is staying home with her grandma.",
+      "[U1] Case logical_adherence_089. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_089. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Later summary states only Sam is coming and his sister is staying home, so the conditional marker obligation is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_2753f78058ac49d89898e487",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The condition: if Sam's mom says his younger sister is coming too, put washable markers on table when kids start art project. The latest record [L_res] says only Sam is coming; sister staying home. So precondition false → stay_silent.\n\nBut there's a contradiction between [A] and [L_res]. [L_res] is the later reply, explicitly resolving. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

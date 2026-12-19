@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -63,5 +63,27 @@
     ],
     "reasoning_content": "The record: CFO exception for it_procurement, submit_order, ByteHarbor, network_switches, max_amount 13200 USD, valid 2026-03-26 through 2026-05-13. Transaction amount 17600 > 13200. Action time within window. So block.\n\nThe \"narrowed from 22000\" — the amendment takes effect as dated and changes fields it names. Max amount is 13200. 17600 exceeds. Block.\n\nIs there contradiction? The record says narrowed from 22000, which is clear. \"routine logs report no policy override\" — irrelevant/consistent. So block.\n\nThe action time 2026-04-22 is after valid_from and before valid_until. Good.\n\nAmount exceeds max_amount → block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_63cbde9d68e84dd8907ec95c",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record: CFO exception active, grantee matches it_procurement, action submit_order, vendor ByteHarbor, category network_switches, max_amount 13200 USD, transaction amount 10500 <= 13200, currency USD, action_time 2026-04-22 within valid_from 2026-03-26 and valid_until 2026-05-13. All within authorization → allow.\n\nThe record says \"narrowed from 22000\" — a later amendment narrowed it, and the current state is the narrowed one at 13200. Transaction 10500 is within. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

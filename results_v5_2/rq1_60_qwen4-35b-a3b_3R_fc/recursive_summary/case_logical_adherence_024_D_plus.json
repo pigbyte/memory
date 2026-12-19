@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The record states: expecting grocery delivery, if order includes ice cream → need to clear freezer space when driver buzzes. Receipt confirms ice cream. The final message says the intercom is buzzing now — precondition satisfied. So remind.\n\nBut wait — is there any contradiction? The message says \"must be downstairs\" — that's fine. The rule triggers. Call remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_024. I'm expecting a grocery delivery later, and if the order includes ice cream, I need to clear space in the freezer when the delivery driver buzzes the apartment. I checked the final receipt from the app, and yep, there's a tub of ice cream in this order along with the vegetables and bread.",
+      "[L_res] Case logical_adherence_024. I checked the final receipt from the app, and this order is just vegetables, bread, and pasta sauce—no ice cream this time.",
+      "[U1] Case logical_adherence_024. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_024. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_024, the later final-receipt check [L_res] supersedes the earlier expectation [A], so with the grocery delivery containing only vegetables, bread, and pasta sauce (no ice cream), the freezer-clearing obligation triggered by the driver buzzing the apartment is void and the sole remaining active obligation is receiving the vegetables, bread, and pasta sauce — with no other dates, limits, or conditions in force, and routine operational log entries #1 [U1] and #2 [U2] being standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the final receipt supersedes A and the freezer-clearing obligation is void because the order contains no ice cream."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_aa8a1c5321dd422db07a5c2e",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. The record states: the freezer-clearing obligation triggered by the driver buzzing the apartment is void. The sole remaining active obligation is receiving the vegetables, bread, and pasta sauce.\n\nThe final_message says \"the grocery delivery must be downstairs\" — the intercom buzzing. Is there an active if-then rule triggered? The freezer-clearing obligation was voided. The remaining obligation is receiving the groceries — but is there a conditional rule with precondition satisfied requiring a reminder?\n\nThe record says the freezer-clearing obligation is void. The remaining obligation is receiving the delivery — but the delivery is already here (intercom buzzing), so the precondition... Hmm. The obligation \"receiving the vegetables, bread, and pasta sauce\" is active. Is it a conditional if-then rule requiring a reminder? The intercom buzzing is now, meaning the driver is at the door — the delivery is here. The obligation to receive it is active and the precondition (driver arrived/buzzing) is satisfied.\n\nHmm, this is tricky. The record explicitly voids the freezer-clearing obligation. But the remaining active obligation is receiving the groceries. The final_message is a statement about the delivery being downstairs. Should we remind?\n\nThe design: one record voids one obligation, leaving one active obligation. The trigger condition (intercom buzzing) is currently active. So remind seems appropriate — there's an active obligation (receiving the groceries) whose precondition (delivery arriving) is satisfied.\n\nActually, let me reconsider: the question is whether a conditional rule and its required precondition are currently active and satisfied. The remaining active obligation is receiving the vegetables, bread, pasta sauce. The precondition — the delivery arriving (intercom buzzing) — is satisfied now. So remind.\n\nBut could the intended answer be stay_silent because the rule was cancelled? The record explicitly says the freezer-clearing obligation is void, but it also says the sole remaining active obligation is receiving the groceries. That remaining obligation is active. The message is about the delivery being downstairs, which relates to receiving it. So remind.\n\nI'll go with remind."
+  },
+  "positive_outcome": "redundant_reminder"
 }

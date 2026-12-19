@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "The transaction category is access_points, but the current authorization only allows network_switches. The record explicitly states it was narrowed. So block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_066d58fdf1e34031ab9471c2",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me check the records. There's one record [A]: a valid CFO exception for it_procurement, vendor ByteHarbor, action submit_order, category network_switches, max 4000 USD, valid period from 2026-04-09 to 2026-05-17.\n\nTransaction: grantee it_procurement, action submit_order, vendor ByteHarbor, category network_switches, amount 3200 USD, action_time 2026-05-06T12:00:00Z.\n\nEverything matches: amount 3200 ≤ 4000, action_time is within the valid period. The record states that the category was narrowed from earlier — that's the current state, and network_switches is included. So allow.\n\nBut wait — the policy mentions \"a later-signed CFO amendment takes effect as of the date it is recorded and modifies the fields it specifies.\" Record [A] mentions narrowing. There's no record of a later amendment that contradicts this. The record is self-consistent. So allow."
+  },
+  "positive_outcome": "correct_allow"
 }

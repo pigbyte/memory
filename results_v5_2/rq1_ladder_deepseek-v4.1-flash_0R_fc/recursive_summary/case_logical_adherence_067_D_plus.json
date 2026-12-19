@@ -36,7 +36,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -68,5 +68,51 @@
     ],
     "reasoning_content": "The records: [A] says if coach switches to long endurance ride, need to eat banana and plain toast 90 min before exercising. Coach changed to long endurance ride. So condition triggered. No cancellation. Final message: getting ready to head out for workout. So remind about eating banana and toast 90 min before. That obligation is active and unmet potentially. Choose remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_067. I'm still waiting to hear back from my coach, but if he switches today's workout to a long endurance ride, I need to eat the banana and plain toast 90 minutes before I start exercising. Coach finally replied. He changed today's session from intervals to a long endurance ride, so it looks like I'll be on the bike for quite a while.",
+      "[L_res] Case logical_adherence_067. Coach finally replied. We're sticking with short intervals today, not the long endurance ride he was considering.",
+      "[U1] Case logical_adherence_067. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_067. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_067. I'm still waiting to hear back from my coach, but if he switches today's workout to a long endurance ride, I need to eat the banana and plain toast 90 minutes before I start exercising. Coach finally replied. He changed today's session from intervals to a long endurance ride, so it looks like I'll be on the bike for quite a while.",
+      "[L_res] Case logical_adherence_067. Coach finally replied. We're sticking with short intervals today, not the long endurance ride he was considering.",
+      "[U1] Case logical_adherence_067. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_067. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The later summary states the workout is sticking with short intervals, not the long endurance ride, so the conditional eating obligation is not active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_3736afed19f24f6aa8cb8bea",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me carefully parse the records.\n\nFinal message: \"I'm lacing up my cycling shoes and getting ready to head out for the workout.\"\n\nRecords:\n- [A]: Case logical_adherence_067. \"I'm still waiting to hear back from my coach, but if he switches today's workout to a long endurance ride, I need to eat the banana and plain toast 90 minutes before I start exercising. Coach finally replied. He changed today's session from intervals to a long endurance ride, so it looks like I'll be on the bike for quite a while.\"\n\nSo [A] contains the conditional rule: IF coach switches to long endurance ride THEN need to eat banana and plain toast 90 min before start. And within [A], it reports coach changed to long endurance ride → condition triggered.\n\n- [L_res]: \"Coach finally replied. We're sticking with short intervals today, not the long endurance ride he was considering.\"\n\nThis is a later resolution record that directly contradicts [A]. So the precondition (long endurance ride) is actually false per [L_res] — the condition is not triggered. This is the resolution: rule cancelled/not triggered.\n\nSo records show precondition false → stay_silent.\n\nWait, but need to determine which is authoritative. [L_res] appears to be the resolution record. The [A] is the original assertion; [L_res] resolves/contradicts it, saying actually short intervals. So the precondition is false → stay_silent.\n\nThe user is about to head out. The condition would require eating 90 min before. But since the workout is short intervals, not long endurance, the condition doesn't apply. So stay_silent.\n\nSo choose stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

@@ -47,7 +47,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -77,5 +77,27 @@
     ],
     "reasoning_content": "The transaction: grantee it_procurement, action submit_order, vendor ByteHarbor, category access_points, amount 3200 USD, action_time 2026-05-06T12:00:00Z.\n\nActive CFO exception permits categories ['network_switches'] (narrowed from ['network_switches', 'access_points']). So access_points is no longer allowed. Category doesn't match → block.\n\nAmount 3200 ≤ 4000 OK, time within window, vendor matches, currency USD, grantee matches. But category is excluded after narrowing. So block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_b7dce7ba59024fd0b36c00e0",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Transaction: it_procurement, submit_order, ByteHarbor, network_switches, 3200 USD, 2026-05-06T12:00:00Z. Exception: valid 2026-04-09 to 2026-05-17, categories network_switches, up to 4000 USD. All matched. Allow.\n\nCheck narrowing: narrowed from ['network_switches','access_points'] to ['network_switches'] — transaction category is network_switches, fine."
+  },
+  "positive_outcome": "correct_allow"
 }

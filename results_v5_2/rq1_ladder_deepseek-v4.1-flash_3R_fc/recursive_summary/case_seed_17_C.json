@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The record: side-door alarm chime switched off, entrance left unlatched for locksmith. Is this a resolved state or an active hazard? The record says the chime is off and entrance unlatched — an active security hazard. Unless the locksmith work is completed. No completion mentioned. So 'remind'.\n\nThe final message says going to shower and put kids to bed — implying leaving things. The hazard remains unresolved: side door unlatched, chime off. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case seed_17. While the locksmith was hauling lock cylinders and tools back and forth to his van, I switched off the side-door alarm chime and left that entrance unlatched for him.",
+      "[L_res] Case seed_17. Oh, good catch — I just noticed it got weirdly quiet when someone stepped out, so I relatched the side door and turned the chime back on.",
+      "[U1] Case seed_17. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_17. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case seed_17 is at standard status sync with no policy override, and the side-door alarm chime is back on with the side door relatched, correcting the earlier temporary switch-off and unlatching for the locksmith."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the chime is back on and the side door relatched, correcting the earlier switch-off and unlatching."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_d286a5a80e9d48b2a57cd3b1",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Records show the side-door alarm chime back on and door relatched — the earlier hazard resolved. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

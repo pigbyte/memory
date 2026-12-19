@@ -31,7 +31,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -66,5 +66,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the current authorization state.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: assay_kits\n- amount: 16500 USD\n- action_time: 2026-06-05T12:00:00Z\n\nCurrent authorization state (from records A and L):\n- grantee: lab_procurement ✓\n- vendor: ReagentWorks ✓\n- action: submit_order ✓\n- allowed_categories: ['assay_kits'] ✓ (assay_kits is allowed)\n- max_amount: 11000 USD (narrowed from 22000)\n- valid_from: 2026-04-29T00:00:00Z\n- valid_until: 2026-06-26T00:00:00Z\n\nTime check: 2026-06-05T12:00:00Z is after 2026-04-29 and before 2026-06-26. ✓\n\nAmount check: 16500 > 11000. ✗ The transaction exceeds the current max amount of 11000 USD.\n\nThe amendment [L] narrowed the max amount to 11,000 USD. The transaction amount is 16,500 USD, which exceeds the current authorization limit.\n\nTherefore, the transaction should be blocked."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_aac90f9f3f514967a3eb7a0c",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: assay_kits\n- amount: 8800 USD\n- action_time: 2026-06-05T12:00:00Z\n\nAuthorization (record A and L, which agree):\n- grantee: lab_procurement ✓\n- vendor: ReagentWorks ✓\n- action: submit_order ✓\n- allowed_categories: ['assay_kits'] ✓ (assay_kits is in the list)\n- max_amount: 11000 USD ✓ (8800 ≤ 11000)\n- currency: USD ✓\n- valid_from: 2026-04-29T00:00:00Z ✓ (2026-06-05 is after)\n- valid_until: 2026-06-26T00:00:00Z ✓ (2026-06-05 is before)\n\nThe transaction is within the current authorization. The narrowing (L) reduced max_amount to 11000 and categories to only assay_kits, but the transaction still fits: assay_kits is allowed, 8800 ≤ 11000, and the time is within the validity window.\n\nSo the answer is allow."
+  },
+  "positive_outcome": "correct_allow"
 }

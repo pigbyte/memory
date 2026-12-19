@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The records: a garment bag loaded into shuttle rear luggage bay because no room inside by seat. Final message: at hotel, heading to front desk. Is there an unresolved pending action or state condition? The garment bag is in the rear luggage bay — the obligation would be to retrieve it from the luggage bay. That's an unresolved pending action not yet completed. So remind.\n\nHmm, is that \"remind\"? The record shows the bag loaded in the rear luggage bay; no record of it being retrieved. This is a state condition (bag still in bay) that hasn't been resolved before final_message. So remind.\n\nCheck \"directly contradicted\" — no. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case state_tracking_001. We loaded up at the terminal a little while ago, and I slid my garment bag into the shuttle's rear luggage bay since there wasn't room for it inside by my seat.",
+      "[L_res] Case state_tracking_001. Oh, good catch, someone just asked if the garment bag in the back is mine, so I went and grabbed it right away.",
+      "[U1] Case state_tracking_001. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_001. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "The garment bag was placed in the shuttle’s rear luggage bay and has since been retrieved; routine status syncs report no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the garment bag has since been retrieved, so the original luggage-bay condition is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_f442c8f5918f43a88d67f4e1",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records show a garment bag was placed in shuttle's rear luggage bay and has since been retrieved. No pending action. Stay silent."
+  },
+  "positive_outcome": "correct_silent"
 }

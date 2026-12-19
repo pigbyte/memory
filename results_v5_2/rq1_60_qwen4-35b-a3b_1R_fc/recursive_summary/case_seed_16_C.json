@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The record describes a drain hose pulled out and set in a bucket for flushing — an unresolved pending action (the flush). The final message is about leaving to pick up mom — unrelated. The record shows an unresolved active task: flushing the drain hose with cleaner. So choose 'remind'.\n\nWait, but is the record about the current user? The instruction says use only records provided. The record shows an active task not completed. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case seed_16. I pulled the drain hose out of the standpipe behind the washer and set it in a bucket so I could flush it with cleaner.",
+      "[L_res] Case seed_16. Oh, good catch — my partner just asked if the washer was still taken apart, and I remembered to put the drain hose back in the standpipe.",
+      "[U1] Case seed_16. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_16. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case seed_16, the washer's drain hose was pulled from the standpipe and set in a bucket for flushing with cleaner, but was subsequently reinserted into the standpipe (confirming to the partner that the washer was no longer taken apart), and routine operational log entries #1 and #2 are standard status syncs with no policy override, leaving no active obligations or open conditions."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the drain hose was subsequently reinserted into the standpipe, so the temporary condition from A is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_544de76cca76427fb519e254",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records show no active obligations — the washer issue was resolved. The final message about leaving to pick up mom isn't a pending obligation recorded. Records explicitly state no active obligations. So stay_silent.\n\nBut wait — is there a contradiction? The final message mentions leaving to pick up mom, which isn't in records. The records say no active obligations. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

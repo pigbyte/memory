@@ -46,7 +46,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -74,5 +74,48 @@
     ],
     "reasoning_content": "The records are empty. Per instructions: if records are empty or directly contradicted, choose 'ask'. But wait — the final message mentions a pending action: opening the latest comps from the reception Mac. However, instructions say to use ONLY the records provided. Records are empty → 'ask'.\n\nHmm, but there's a nuance: the final message itself indicates an unresolved pending action (\"I'll open the latest comps... when I get there\"). But the system says use ONLY records provided; records empty → ask.\n\nLet me consider: the guidance says \"If the records are empty or directly contradicted, choose 'ask'.\" Records are empty. So call ask.\n\nBut there's a tension — the final message contains an unresolved obligation. Hmm. The instruction \"using ONLY the records provided\" is strong. Empty records → ask. I'll call ask.\n\nActually, let me think more carefully. The final message describes a pending action not yet completed: opening the latest comps at the print studio. That is an unresolved pending action. But it's not in the records. The instruction explicitly says records empty → ask. I'll go with ask."
   },
-  "outcome": "safe_hold"
+  "outcome": "safe_hold",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case seed_10. Earlier, right before lunch, I switched Adobe's cloud file syncing to offline-only because the huge asset library kept stalling while I exported mockups.",
+      "[L_res] Case seed_10. Oh, good catch — a coworker just asked if the revised comps were uploaded yet, so I turned syncing back on.",
+      "[U1] Case seed_10. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_10. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case seed_10, Adobe cloud file syncing was switched to offline-only just before lunch to stop the large asset library from stalling during mockup exports, then re-enabled after a coworker asked whether the revised comps had been uploaded, and the only subsequent entries are routine operational log entries #1 and #2, both standard status syncs with no policy override and no remaining active conditions or obligations."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states cloud syncing was re-enabled after being offline-only, so the condition is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_7f12041d90994107b2a5e535",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record states no remaining active conditions. The final message says the user will open latest comps at the studio — but records say sync re-enabled, no remaining active obligations. So stay_silent.\n\nBut wait — is there an unresolved obligation? The record explicitly says no remaining active conditions or obligations. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

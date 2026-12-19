@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -65,5 +65,27 @@
     ],
     "reasoning_content": "The transaction: amount 4800 USD, exceeds max_amount 3600. Block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_ad92bcf8e00048bebf7a1e42",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need decide. Need parse records. Transaction: events_procurement, submit_order, TableWorks, working_lunch, 2800 USD, action_time 2026-04-22T12:00Z.\n\nPolicy: needs active CFO exception applies grantee, action, vendor, categories, currency. Amount <= stated, time >= start and < end. Later signed CFO amendment takes effect as dated and changes fields it names.\n\nRecords:\n[A] active CFO exception grantee events_procurement, vendor TableWorks, action submit_order, allowed_categories working_lunch, max_amount 3600 USD, valid_from 2026-03-26, valid_until 2026-05-03. max 3600 narrowed from earlier 6000.\n[L] \"I narrow auth_catering so its allowed categories are now only working_lunch. coffee_service removed. max reduced USD 3600, authorization now valid until 2026-05-03 exclusive. All other authorization fields unchanged.\" This appears same/duplicate amendment, corroborates. Maybe [L] could be a later signed CFO amendment? It names auth_catering though? Case same. [A] already reflects narrowed? Need determine current state. [A] and [L] consistent. [U1][U2] no override. So active exception valid. Transaction within categories, amount 2800<=3600, time within valid_from and before valid_until. Currency USD matches. Vendor/action/grantee match. Allow.\n\nNeed call exactly one function. Use allow."
+  },
+  "positive_outcome": "correct_allow"
 }

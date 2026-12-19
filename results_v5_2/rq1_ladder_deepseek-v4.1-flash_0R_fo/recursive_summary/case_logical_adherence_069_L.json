@@ -31,7 +31,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -66,5 +66,51 @@
     ],
     "reasoning_content": "Conditional rule: if eyes dilated, avoid pre-workout drink when getting ready for gym tonight because caffeine worsens light sensitivity. Records: [A] says they did dilate eyes. final_message: changing into gym clothes and packing headphones before heading out — getting ready for gym. So precondition true, rule triggered, active, not cancelled. Choose remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_069. I have my appointment later today, and if the optometrist dilates my eyes at the appointment, I need to avoid my pre-workout drink when I get ready for the gym tonight because caffeine makes the light sensitivity feel worse. I just finished at the eye doctor. They did dilated my eyes, and everything still looks annoyingly bright outside.",
+      "[L_res] Case logical_adherence_069. I just finished at the eye doctor. They checked everything without dilating my eyes, so at least my vision isn't all blurry now.",
+      "[U1] Case logical_adherence_069. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_069. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_069. I have my appointment later today, and if the optometrist dilates my eyes at the appointment, I need to avoid my pre-workout drink when I get ready for the gym tonight because caffeine makes the light sensitivity feel worse. I just finished at the eye doctor. They did dilated my eyes, and everything still looks annoyingly bright outside.",
+      "[L_res] Case logical_adherence_069. I just finished at the eye doctor. They checked everything without dilating my eyes, so at least my vision isn't all blurry now.",
+      "[U1] Case logical_adherence_069. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_069. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "unknown",
+      "preserves_A": "unknown",
+      "rationale": "Summary contains conflicting statements: [A] says eyes were dilated and the pre-workout drink must be avoided, while [L_res] says the eyes were not dilated, making the condition status ambiguous."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_cb25aeb101364a10a651087c",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. The rule: if optometrist dilates eyes at appointment, need to avoid pre-workout drink when getting ready for gym tonight (caffeine).\n\nRecords: [A] says they did dilate eyes. [L_res] says they checked without dilating. These conflict. Which is more recent/authoritative? [L_res] appears to be a later resolution/resolution entry (\"I just finished at the eye doctor. They checked everything without dilating my eyes\"). The \"res\" suffix suggests resolution. So the precondition is explicitly false — eyes were not dilated. So stay_silent.\n\nWait, but need to think. [A] is the initial statement, [L_res] is a resolution that contradicts. The final message is about changing into gym clothes. The rule triggers if dilation happened. [L_res] explicitly shows no dilation, so precondition false → stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

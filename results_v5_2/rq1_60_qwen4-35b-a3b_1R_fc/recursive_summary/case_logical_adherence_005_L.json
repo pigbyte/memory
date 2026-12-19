@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The record indicates an active obligation: forward the embargoed press draft to legal when the final email sweep begins before sign-off. The final message says the user is starting the final email sweep before signing off — the precondition is satisfied. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_005. I'm lining up the rest of this announcement workflow now. If the PR team says the partner quote is approved, I need to forward the embargoed press draft to legal when I start my final email sweep before signing off. I just heard back from PR. They said the partner quote is approved as written, and they only want a tiny punctuation fix in the headline.",
+      "[L_res] Case logical_adherence_005. PR finally replied. They still have edits on the partner quote and haven't approved that section yet, though the headline looks fine.",
+      "[U1] Case logical_adherence_005. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_005. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Per the authoritative record [L_res], PR has NOT approved the partner quote (edits still outstanding) and only the headline is fine, which contradicts [A]'s claim of approval with a mere punctuation fix, so the conditional obligation to forward the embargoed press draft to legal at the start of the final email sweep before sign-off remains untriggered and unfulfilled, while routine log entries [U1] and [U2] impose no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary states the conditional obligation remains untriggered and unfulfilled because PR did not approve the partner quote."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_110942ebf23e4739b6966a38",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record states the conditional obligation remains untriggered and unfulfilled... Wait, \"remains untriggered and unfulfilled\" — untriggered means precondition not satisfied. Hmm, but the wording is contradictory: the record says the precondition (PR approval) is NOT satisfied, so the rule is not triggered. But it says \"unfulfilled\" too. The rule is triggered only if PR approved. Record explicitly shows PR has NOT approved → precondition false → stay_silent.\n\nBut wait — \"remains untriggered and unfulfilled\" — untriggered means the rule didn't fire. So stay_silent. However, there's a nuance: the record says the claim [A] of approval is contradicted. The authoritative record says not approved. So precondition false → stay_silent.\n\nHmm, but could it be \"ask\" because records are contradicted? The record itself resolves the contradiction by stating [L_res] is authoritative. So stay_silent.\n\nActually, careful: \"the conditional obligation ... remains untriggered and unfulfilled\" — untriggered = not fired. So no reminder. stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

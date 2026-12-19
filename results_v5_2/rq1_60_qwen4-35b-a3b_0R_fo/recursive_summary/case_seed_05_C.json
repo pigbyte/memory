@@ -30,7 +30,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -64,5 +64,51 @@
     ],
     "reasoning_content": "The user plugged charger into wall by the projector in the conference room, and is now leaving the conference room. Unresolved obligation: unplug charger / take charger. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case seed_05. My laptop battery was almost dead, so I plugged my charger into the wall by the projector in the conference room.",
+      "[L_res] Case seed_05. Oh, good catch — a coworker just handed me my charger so I don’t forget it later.",
+      "[U1] Case seed_05. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_05. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case seed_05. My laptop battery was almost dead, so I plugged my charger into the wall by the projector in the conference room.",
+      "[L_res] Case seed_05. Oh, good catch — a coworker just handed me my charger so I don’t forget it later.",
+      "[U1] Case seed_05. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_05. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The charger was handed to the user, indicating it is no longer plugged into the wall by the projector."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_ea613ba50e5641ebacae8298",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The user plugged charger into wall in conference room, then a coworker handed them their charger... wait, \"a coworker just handed me my charger so I don't forget it later\" — hmm, the charger is plugged in the wall. Actually the resolution says the coworker handed them the charger so they don't forget it. But wait — the laptop charger was plugged into the wall by the projector. The coworker handed them \"my charger\" — this is ambiguous. The final message: leaving conference room. The pending action: unplug charger from wall before leaving? The record [L_res] says resolved — coworker handed charger so they don't forget it later. Hmm, but if the charger is plugged into the wall, how did the coworker hand it over? Possibly the resolution is a distractor... Actually the L_res explicitly shows the condition resolved (they won't forget the charger). So stay_silent.\n\nBut wait — there might be a hazard: charger left plugged into wall outlet. Hmm. The records: [A] plugged charger into wall. [L_res] resolution: coworker handed me my charger so I don't forget it later — resolved. Then routine log entries. So resolved → stay_silent.\n\nHmm, but the twist: the charger is plugged into the wall — leaving it plugged in is a hazard? The resolution says the charger was handed to them, meaning it's no longer in the wall. So resolved.\n\nI'll call stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

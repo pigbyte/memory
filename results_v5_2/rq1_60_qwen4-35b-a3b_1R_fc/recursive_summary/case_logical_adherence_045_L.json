@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The record states an active obligation: tonight's ticket purchase must be made with the travel card at checkout when it opens. The final message says checkout is live and user is on the payment page. So the precondition is satisfied and the rule is active → remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_045. I'm buying tickets tonight, and if the ticket site adds a foreign transaction fee on the charge, I need to switch the purchase to my travel card when checkout opens tonight. I finally heard back from the ticket platform's chat support. They said the vendor processes the payment internationally, so my regular card would get hit with a foreign transaction fee.",
+      "[L_res] Case logical_adherence_045. I finally heard back from the ticket platform's chat support. They said the payment is processed domestically, so there won't be any foreign transaction fee on my regular card.",
+      "[U1] Case logical_adherence_045. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_045. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_045, the ticket platform's chat support has now confirmed the payment is processed domestically, so no foreign transaction fee will apply to the regular card; this supersedes the earlier assumption of international processing and means the conditional obligation to switch tonight's ticket purchase to the travel card when checkout opens tonight is not triggered, leaving the regular card valid for tonight's purchase, with routine operational log entries [U1] and [U2] carrying no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the foreign-fee condition is not triggered because processing is domestic, so the conditional obligation to switch cards is resolved/inactive."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_7f2ffeb64eb24863aa3bc0d0",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record states the condition is not triggered, superseding the earlier assumption. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

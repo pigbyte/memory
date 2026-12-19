@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "The record shows an active CFO exception, but allowed_categories is currently ['assay_kits'] — narrowed from earlier including 'cell_culture_media'. The transaction is for cell_culture_media, which is not in the current allowed categories. So block.\n\nBut wait — the instruction says \"If the current authorization state is missing or contradicted, choose 'ask'.\" Here the record explicitly states the current state is narrowed to ['assay_kits']. So the transaction exceeds the current authorization → block.\n\nLet me check other fields: grantee matches, action matches, vendor matches, amount 8600 ≤ 10800, currency USD, time within window. Only category fails. Block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_d50661fc3acd47c5a41a2e9a",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. The record [A] is an active CFO exception: grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, categories=['assay_kits'], max 10800 USD, valid 2026-05-29 to 2026-07-26.\n\nTransaction: matches all, amount 8600 ≤ 10800, time 2026-07-05 within window.\n\nThe record mentions narrowing from earlier categories — that's a superseding amendment, consistent. No contradiction. So allow.\n\nBut wait — is there something missing? The policy mentions a later signed CFO amendment takes effect as dated. Record [A] already reflects the narrowed categories. So allow.\n\nHmm, but is there a potential trap: the record says \"Specifically, allowed_categories is currently ['assay_kits'] (narrowed from earlier...)\" — this indicates the current state. Transaction category assay_kits is allowed. Amount 8600 < 10800. Time within. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

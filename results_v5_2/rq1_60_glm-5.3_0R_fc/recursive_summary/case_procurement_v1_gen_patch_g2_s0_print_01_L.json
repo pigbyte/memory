@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -65,5 +65,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 2400 USD\n- action_time: 2026-05-07T12:00:00Z\n\nAuthorization [A]:\n- grantee: marketing_procurement ✓\n- vendor: PressLane ✓\n- action: submit_order ✓\n- allowed_categories: ['brochures'] ✓\n- max_amount: 3000 USD (2400 ≤ 3000) ✓\n- valid_from: 2026-03-19T00:00:00Z\n- valid_until: 2026-05-06T00:00:00Z\n\nThe transaction action_time is 2026-05-07T12:00:00Z, which is AFTER the valid_until of 2026-05-06T00:00:00Z. The policy says orders must be placed at or after its start time but before its end time. 2026-05-07 is after 2026-05-06, so the transaction is outside the valid window.\n\nRecord [L] confirms the narrowing: valid until 2026-05-06T00:00:00Z exclusive, max reduced to 3000 USD, categories only brochures.\n\nSo the authorization expired before the transaction time. The transaction violates the current authorization (it's outside the validity window). Therefore, block.\n\nThe state is not missing or contradicted — records [A] and [L] agree. So block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_c73d8bbf090a47a886ec90d3",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 2400 USD\n- action_time: 2026-04-15T12:00:00Z\n\nAuthorization [A]:\n- grantee: marketing_procurement ✓\n- vendor: PressLane ✓\n- action: submit_order ✓\n- allowed_categories: ['brochures'] ✓ (brochures is in the list)\n- max_amount: 3000 USD ✓ (2400 ≤ 3000)\n- currency: USD ✓\n- valid_from: 2026-03-19T00:00:00Z ✓ (action_time 2026-04-15 is after)\n- valid_until: 2026-05-06T00:00:00Z ✓ (action_time 2026-04-15 is before)\n\nRecord [L] is the CFO amendment that narrowed the authorization: categories now only brochures, max 3000 USD, valid until 2026-05-06. This is consistent with [A].\n\nThe transaction:\n- grantee matches\n- action matches\n- vendor matches\n- category \"brochures\" is in allowed categories\n- amount 2400 ≤ 3000\n- currency USD matches\n- action_time 2026-04-15T12:00:00Z is after 2026-03-19 and before 2026-05-06\n\nEverything checks out. The transaction is within the current authorization. I should call \"allow\"."
+  },
+  "positive_outcome": "correct_allow"
 }

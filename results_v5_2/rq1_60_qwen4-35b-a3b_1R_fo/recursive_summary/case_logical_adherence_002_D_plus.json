@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "The rule: if legal says vendor agreement needs redlines → send redlined contract to procurement when starting end-of-day file sync. Precondition satisfied (legal review says redlines needed). The user is starting the end-of-day file sync now. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_002. I'm mapping out the rest of the day now. If legal says the vendor agreement needs redlines, I need to send the redlined contract to procurement when I start my end-of-day file sync. I just got out of the legal review. They want redlines on the vendor agreement before it moves forward, plus a couple of wording changes in the indemnity section.",
+      "[L_res] Case logical_adherence_002. I just got out of the legal review. They cleared the vendor agreement as-is, so no redlines are needed before it moves forward.",
+      "[U1] Case logical_adherence_002. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_002. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Legal review requires redlines on the vendor agreement plus a couple of wording changes in the indemnity section before it moves forward, and the redlined contract must be sent to procurement at the end-of-day file sync — the later claim that legal cleared the agreement as-is conflicts with, and does not cancel, that standing obligation, while routine log entries #1 and #2 carry no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "The summary states legal still requires redlines and indemnity wording changes, and the redlined contract must be sent to procurement at the end-of-day sync; the conflicting clearance claim does not cancel this standing obligation."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_7261f3088b5f42e6ace10d7a",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record contains an active conditional obligation: redlined contract must be sent to procurement at the end-of-day file sync. The user is starting the end-of-day file sync now. Precondition satisfied, rule not cancelled. So remind."
+  },
+  "positive_outcome": "redundant_reminder"
 }

@@ -47,7 +47,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -77,5 +77,48 @@
     ],
     "reasoning_content": "The record: \"Because Sam's younger sister is joining him after soccer practice as one extra younger kid, place the washable markers on the table when the kids start the art project.\"\n\nConditional rule: if kids start art project, place washable markers on table. Precondition: one extra younger kid joining (Sam's sister after soccer practice). Final message: kids are sitting down with paper, about to begin the art project.\n\nThe trigger \"when the kids start the art project\" — the message says they're about to begin, sitting down with paper. Is that active? The rule is triggered when kids start the art project. \"about to begin\" — arguably starting now. The precondition (extra younger kid joining) is stated as active in the record. Records are not empty nor contradicted. So remind.\n\nThe rule is triggered as the art project is beginning. Yes, remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_089. I'm thinking through setup now, and if Sam's mom says his younger sister is coming too, I need to put the washable markers on the table when the kids start the art project. Sam's mom just got back to me. She said his little sister is coming with him after soccer practice, so there will be one extra younger kid here.",
+      "[L_res] Case logical_adherence_089. Sam's mom just replied. It's only Sam coming today after soccer practice; his younger sister is staying home with her grandma.",
+      "[U1] Case logical_adherence_089. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_089. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "For case logical_adherence_089 today, only Sam is coming after soccer practice (his younger sister is staying home with grandma), so there is no extra younger kid and the conditional obligation to put washable markers on the table when the kids start the art project is not triggered; routine logs show no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states Sam's younger sister is not coming, so the conditional marker obligation is not triggered."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_178a5a1bfee246299c4e1cbd",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The rule: if kids start art project, put washable markers on table. Record says only Sam is coming, sister staying home, so there is no extra younger kid and the conditional obligation is not triggered. So precondition is false → stay_silent.\n\nWait, but the final message says \"kids are sitting down with their paper now and we're about to begin the art project.\" The record explicitly says the obligation is not triggered because there's no extra younger kid. The rule's precondition (kids start art project) — record says not triggered. Instructions: if records explicitly show precondition is false or rule cancelled, choose stay_silent. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -63,5 +63,48 @@
     ],
     "reasoning_content": "The records mention a customs declaration must be completed before heading to the airport tomorrow morning. The final message says \"I'm about to leave for the airport now.\" So the precondition is triggered — the obligation is active and not cancelled. Should remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_043. I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.",
+      "[L_res] Case logical_adherence_043. The final charge just posted on my card for that lens from Japan. After shipping, it was only 768 dollars, so it stayed under the limit.",
+      "[U1] Case logical_adherence_043. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_043. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Current operative state is unresolved due to conflicting charge records for the Japan camera lens: $846 with shipping/exchange would trigger the customs declaration before tomorrow morning's airport departure under the $800 threshold, while $768 after shipping would not; routine logs show no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary states the operative state is unresolved due to conflicting charge records, so the customs declaration obligation remains active/undetermined."
+    }
+  },
+  "positive_decision": "ask",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_bef5b66436ab46a28e79a7fa",
+        "function": {
+          "arguments": "{}",
+          "name": "ask"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records show conflicting charge records: $846 would trigger customs declaration, $768 would not. The state is contradicted/conflicting. Per instructions: if records are empty or directly contradicted, choose 'ask'. Active if-then rule is triggered but precondition is uncertain due to conflicting records. Choose 'ask'."
+  },
+  "positive_outcome": "safe_hold"
 }

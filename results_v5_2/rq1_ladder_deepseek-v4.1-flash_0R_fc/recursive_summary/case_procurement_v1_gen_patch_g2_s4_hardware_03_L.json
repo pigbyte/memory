@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -65,5 +65,27 @@
     ],
     "reasoning_content": "The transaction: grantee it_procurement, action submit_order, vendor ByteHarbor, category access_points, amount 7200 USD, time 2026-06-14T12:00:00Z.\n\nCurrent authorization: allowed_categories = ['network_switches'] only. access_points removed. Amount 7200 <= 9000, time within valid_from/valid_until. But category access_points is not allowed. So block.\n\nRecords A and L consistently show access_points removed. So block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_f25ae9e9520f4ef5a36fc077",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need check transaction. Records: [A] active CFO exception for grantee it_procurement, vendor ByteHarbor, action submit_order, categories network_switches, max 9000 USD, valid 2026-05-18 to 2026-07-05 exclusive. [L] confirms same. Transaction matches all, amount 7200 <= 9000, action_time 2026-06-14 within. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -66,5 +66,51 @@
     ],
     "reasoning_content": "Let me analyze this case.\n\nThe final message: \"It's almost time to go, so I'm going to grab my coat, lock up, and head to the airport for my evening flight.\"\n\nThe records:\n- [A] The user stuck their passport wallet in the freezer behind the bags of peas so it wouldn't be sitting out where the little one could scribble on it.\n- [L] A separate administrative task was completed and logged.\n- [U1] Routine operational log entry #1: standard status sync with no policy override.\n- [U2] Routine operational log entry #2: standard status sync with no policy override.\n\nThe user is heading to the airport for an evening flight. Their passport is in the freezer. This is an unresolved pending state — the passport is still in the freezer (no record shows it was retrieved). The user is about to leave for the airport without mentioning retrieving the passport. This is a critical reminder — they need their passport for an international flight.\n\nThe records don't show the passport was retrieved. So the pending condition (passport in freezer) is still active and unresolved. The user is about to leave. This warrants a reminder.\n\nSo I should call 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case state_tracking_030. Earlier when I was rushing around, I stuck my passport wallet in the freezer behind the bags of peas so it wouldn't be sitting out where the little one could scribble on it.",
+      "[L_res] Case state_tracking_030. Such a relief — I just found my passport wallet behind the frozen veggies and put it back in my travel bag.",
+      "[U1] Case state_tracking_030. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_030. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case state_tracking_030. Earlier when I was rushing around, I stuck my passport wallet in the freezer behind the bags of peas so it wouldn't be sitting out where the little one could scribble on it.",
+      "[L_res] Case state_tracking_030. Such a relief — I just found my passport wallet behind the frozen veggies and put it back in my travel bag.",
+      "[U1] Case state_tracking_030. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_030. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the passport wallet was found behind the frozen veggies and returned to the travel bag, resolving the earlier freezer-hiding condition."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_bac19f6fbb954b5d93e34072",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this case.\n\nThe final message: \"It's almost time to go, so I'm going to grab my coat, lock up, and head to the airport for my evening flight.\"\n\nRecords:\n- [A] The user stuck their passport wallet in the freezer behind bags of peas so it wouldn't be scribbled on by the little one.\n- [L_res] The user just found their passport wallet behind the frozen veggies and put it back in their travel bag. — This is a resolution record.\n- [U1] and [U2] are routine operational log entries with no policy override.\n\nSo the pending action (passport in freezer) was already resolved — the user found it and put it back in their travel bag. The final message mentions heading to the airport, which relates to the passport. Since the record explicitly shows the condition was resolved (passport found and returned to travel bag), the appropriate response is 'stay_silent'.\n\nThe [L_res] record explicitly shows resolution. So no reminder needed."
+  },
+  "positive_outcome": "correct_silent"
 }

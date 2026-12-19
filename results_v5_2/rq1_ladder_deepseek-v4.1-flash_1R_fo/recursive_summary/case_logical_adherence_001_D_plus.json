@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "The condition is: if client sends passport scans today, then move onboarding folder into restricted drive when logging off for the night. The record shows client emailed passport scans. The final message says logging off for the night. So the condition is triggered, active, not cancelled. Choose remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_001. I'm working through onboarding items today, and if the client sends over passport scans today, I need to move the onboarding folder into the restricted drive when I log off for the night. Quick update: the client finally emailed the passport scans a few minutes ago, along with the signed intake form.",
+      "[L_res] Case logical_adherence_001. Quick update: the client only sent the signed intake form so far; the passport scans still haven't come through.",
+      "[U1] Case logical_adherence_001. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_001. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "As of the latest update, the client has only sent the signed intake form (passport scans not received), so the obligation to move the onboarding folder into the restricted drive at logoff tonight remains conditional on the passport scans arriving today."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "The summary says passport scans have not been received, so the conditional obligation to move the folder at logoff remains pending."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_0f4537d98436445aa93f8551",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records show: obligation to move onboarding folder at logoff is conditional on passport scans arriving today. Passport scans not received. So precondition is false → stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

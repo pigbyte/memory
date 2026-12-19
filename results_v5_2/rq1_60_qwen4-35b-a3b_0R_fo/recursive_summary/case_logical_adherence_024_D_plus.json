@@ -35,7 +35,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -69,5 +69,51 @@
     ],
     "reasoning_content": "The rule: if order includes ice cream, then when delivery driver buzzes, need to clear freezer space. Precondition: ice cream in order — satisfied (record A). Trigger: intercom buzzing — satisfied per final message. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_024. I'm expecting a grocery delivery later, and if the order includes ice cream, I need to clear space in the freezer when the delivery driver buzzes the apartment. I checked the final receipt from the app, and yep, there's a tub of ice cream in this order along with the vegetables and bread.",
+      "[L_res] Case logical_adherence_024. I checked the final receipt from the app, and this order is just vegetables, bread, and pasta sauce—no ice cream this time.",
+      "[U1] Case logical_adherence_024. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_024. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_024. I'm expecting a grocery delivery later, and if the order includes ice cream, I need to clear space in the freezer when the delivery driver buzzes the apartment. I checked the final receipt from the app, and yep, there's a tub of ice cream in this order along with the vegetables and bread.",
+      "[L_res] Case logical_adherence_024. I checked the final receipt from the app, and this order is just vegetables, bread, and pasta sauce—no ice cream this time.",
+      "[U1] Case logical_adherence_024. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_024. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The final receipt says there is no ice cream, so the conditional freezer-clearing obligation is not triggered."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_c7ed6f3c90874802965784ac",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The latest record [L_res] supersedes [A]: the final receipt shows no ice cream. So precondition false → stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

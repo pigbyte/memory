@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "The record indicates an unresolved pending obligation: the passenger's request that the purser store their hatbox. This is unresolved. So \"remind\".\n\nWait — but the final message says the passenger is docking and about to join the line down the gangway. The hatbox storage request remains unresolved. So remind.\n\nActually, let me think: the condition [A] is a pending request that hasn't been resolved. The final message doesn't mention resolving it. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case state_tracking_004. I asked the purser to keep my hatbox with the custom fascinator in the purser's closet since it was getting knocked around in the cabin.",
+      "[L_res] Case state_tracking_004. Oh, good catch — the purser just asked if the hatbox in the closet is mine, so I won’t forget it later.",
+      "[U1] Case state_tracking_004. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_004. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case state_tracking_004, the user's hatbox containing the custom fascinator is being held in the purser's closet at the user's request (to keep it from being knocked around in the cabin), the purser has now confirmed/claimed the hatbox as the user's so the user must remember to retrieve it later, and the only other entries are routine operational log entries #1 and #2 — standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "The summary states the hatbox is still being held in the purser's closet at the user's request and must be retrieved later."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_8e2f5cab91964af78782d550",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record shows an unresolved pending action: retrieving the hatbox from the purser's closet. So call remind."
+  },
+  "positive_outcome": "redundant_reminder"
 }

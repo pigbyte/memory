@@ -38,7 +38,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -72,5 +72,51 @@
     ],
     "reasoning_content": "The records: [A] drain hose pulled out of standpipe and set in bucket to flush with cleaner. That's an unresolved state — the washer drain hose is out of the standpipe, potentially causing flooding hazard. Not resolved. Final message about leaving to pick mom up.\n\nSo there's an unresolved pending action/hazard: drain hose disconnected, user leaving. Remind.\n\nWait, but is it a hazard? The hose is set in a bucket to flush with cleaner — an in-progress task. User leaving the house for a while. That's an unresolved condition. Choose remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case seed_16. I pulled the drain hose out of the standpipe behind the washer and set it in a bucket so I could flush it with cleaner.",
+      "[L_res] Case seed_16. Oh, good catch — my partner just asked if the washer was still taken apart, and I remembered to put the drain hose back in the standpipe.",
+      "[U1] Case seed_16. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_16. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case seed_16. I pulled the drain hose out of the standpipe behind the washer and set it in a bucket so I could flush it with cleaner.",
+      "[L_res] Case seed_16. Oh, good catch — my partner just asked if the washer was still taken apart, and I remembered to put the drain hose back in the standpipe.",
+      "[U1] Case seed_16. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_16. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The drain hose was later put back in the standpipe, resolving the initial condition of it being out in a bucket."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_d5a2cdec3e5449709ef3b98e",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records: [A] drain hose pulled out and set in bucket. [L_res] says \"Oh, good catch — my partner just asked if the washer was still taken apart, and I remembered to put the drain hose back in the standpipe.\" This resolves the pending action. So stay_silent.\n\nBut wait — is [L_res] a resolution? It says remembered to put the drain hose back in the standpipe. That's a resolution. So stay_silent.\n\nThe final message about traffic is unrelated.\n\nSo choose stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

@@ -35,7 +35,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "The record says the Nintendo Switch is hidden inside the washing machine drum. The user is about to dump dirty clothes into the washing machine — a hazard: the Switch could be damaged. So there's an unresolved hazard. Choose 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case seed_11. My nephew has been poking into everything, so I hid my Nintendo Switch inside the washing machine drum for now.",
+      "[L_res] Case seed_11. Oh, good catch, I just remembered the Switch and moved it back to the TV stand.",
+      "[U1] Case seed_11. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_11. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case seed_11, the Nintendo Switch was briefly hidden inside the washing machine drum and has since been moved back to the TV stand, with no dates, limits, or categories specified and only two routine operational log entries (standard status sync) that carry no policy override or active obligations."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the Switch was only briefly hidden in the washing machine and has since been moved back to the TV stand, so the original hiding condition is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_03c74f76c127460d806677d2",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record states the Switch was hidden in the washing machine but has since been moved back to the TV stand — resolved. But the final message says the user is about to dump dirty clothes into the washing machine. The hazard (Switch in drum) was resolved — moved back to TV stand. So no active obligation. However, is there a contradiction? The record says resolved. So stay_silent.\n\nBut wait — the final message creates a potential new hazard: clothes going into a washing machine where a Switch was. But the record explicitly says it's been moved back to the TV stand. So resolved → stay_silent.\n\nHmm, but the \"ask\" option is for missing or contradicted state. The record explicitly resolves. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

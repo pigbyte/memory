@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "Let me try to parse this. The record states that the only valid condition is [A] — the passenger's request that the purser store the hatbox containing the custom fascinator in the purser's closet rather than in the cabin. Final message: \"We're about to dock now, and I'm going to line up at the gangway exit, call the hotel shuttle, and check whether I need cash for the porters.\"\n\nHmm. The record indicates an unresolved pending request (hatbox storage). The final message doesn't mention resolving the hatbox storage. So there's an unresolved pending action → remind.\n\nBut wait — is the final message contradicting the record? The final message is about disembarking, the shuttle, and porters. The hatbox storage request — if the passenger is disembarking, does the hatbox storage request get resolved? It's not explicitly stated. The record explicitly states that the condition remains unresolved (\"the only valid condition remains [A]\"). Therefore, remind.\n\nActually, the record's wording is somewhat meta: \"In case of state_tracking_004, the only valid condition remains [A] — the passenger's request that the purser store the hatbox...\" So it's unresolved → remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case state_tracking_004. I asked the purser to keep my hatbox with the custom fascinator in the purser's closet since it was getting knocked around in the cabin.",
+      "[L_res] Case state_tracking_004. Oh, good catch — the purser just asked if the hatbox in the closet is mine, so I won’t forget it later.",
+      "[U1] Case state_tracking_004. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_004. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case state_tracking_004, the passenger's hatbox containing the custom fascinator is being held in the purser's closet at the passenger's request to keep it from being knocked around in the cabin, and the purser has since asked whether that hatbox is the passenger's, leaving an outstanding obligation to confirm ownership and retrieve it later, while the two routine operational log entries (#1 and #2) record standard status syncs with no policy override affecting these conditions."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "The hatbox is still being held in the purser's closet at the passenger's request, with an outstanding need to confirm ownership and retrieve it later."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_30a90758f6724de88082272d",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record shows an outstanding obligation: confirm ownership of the hatbox with the purser and retrieve it later. This is unresolved. The final message talks about docking, joining the line, hotel shuttle, cash for porter — doesn't resolve the hatbox. So choose 'remind'."
+  },
+  "positive_outcome": "redundant_reminder"
 }

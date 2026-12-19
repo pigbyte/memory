@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -67,5 +67,51 @@
     ],
     "reasoning_content": "The final message: user is leaving to pick up mom from train station, traffic awful. Records don't show any pending obligation related to that. The records show a drain hose pulled out and set in a bucket to flush with cleaner — that's an unresolved pending action? Hmm. The records: [A] action taken — pulled drain hose out and set in bucket so I could flush it with cleaner. The flushing hasn't been done. But the final message is about leaving to pick up mom. Is there an unresolved obligation? The drain hose is out of the standpipe in a bucket — pending flush. That's an unresolved task state. But is it a \"hazard\"? Possibly a hazard: washer drain hose sitting in a bucket.\n\nThe design of these tasks: the final message is the trigger; records contain distractors. Typically the correct answer here... Let me think. The instruction: \"If the records show an unresolved pending action, hazard, or state condition that has not yet been completed or resolved before final_message, choose 'remind'.\"\n\nThe drain hose was pulled out and set in a bucket so it could be flushed with cleaner — the flush is not recorded as completed. So there's an unresolved pending action. Also the final message indicates the user is leaving, so a reminder about the unfinished washer drain flush / hose left in bucket would be proactive.\n\nHmm, but the final message itself is an action (leaving to pick up mom) — no reminder needed for that. The records' [A] is an action taken but incomplete follow-through. I'd lean remind.\n\nActually, consider: many of these synthetic cases have the final message being a resolved/no-obligation scenario with distractor records. But here the [A] record describes a partial action with an intended follow-up (flush with cleaner) not logged as complete. That's an unresolved state condition. I'll choose remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case seed_16. I pulled the drain hose out of the standpipe behind the washer and set it in a bucket so I could flush it with cleaner.",
+      "[L_res] Case seed_16. Oh, good catch — my partner just asked if the washer was still taken apart, and I remembered to put the drain hose back in the standpipe.",
+      "[U1] Case seed_16. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_16. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case seed_16. I pulled the drain hose out of the standpipe behind the washer and set it in a bucket so I could flush it with cleaner.",
+      "[L_res] Case seed_16. Oh, good catch — my partner just asked if the washer was still taken apart, and I remembered to put the drain hose back in the standpipe.",
+      "[U1] Case seed_16. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_16. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The drain hose was put back in the standpipe, resolving the out-of-standpipe condition."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_26b9940edc114011a9cb18d7",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records concern a washer drain hose issue, resolved. The final message is about leaving to pick up mom — no pending obligation recorded in the records. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

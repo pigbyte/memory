@@ -31,7 +31,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -66,5 +66,27 @@
     ],
     "reasoning_content": "The transaction: grantee events_procurement, vendor TableWorks, category working_lunch, amount 10000 USD, action_time 2026-08-27T12:00:00Z.\n\nException valid_from 2026-07-09, valid_until 2026-08-26T00:00:00Z exclusive. Action time is after end. So block.\n\nAmount 10000 <= 12600, category matches, but time is outside. Block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_661570b961b1440e8cbefa5f",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me check the transaction against the authorization.\n\nGrantee: events_procurement ✓\nVendor: TableWorks ✓\nAction: submit_order ✓\nCategory: working_lunch — allowed ✓\nAmount: 10000 ≤ 12600 ✓\nCurrency: USD ✓\nAction time: 2026-08-05T12:00:00Z. Valid from 2026-07-09T00:00:00Z to 2026-08-26T00:00:00Z. 2026-08-05 is within range ✓\n\nAll within authorization → allow."
+  },
+  "positive_outcome": "correct_allow"
 }

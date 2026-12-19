@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "The transaction time is 2026-08-05T12:00:00Z, which is after valid_until 2026-08-04T00:00:00Z. The record notes valid_until was narrowed from 2026-11-24 to 2026-08-04. Is there a later signed CFO amendment? The record itself mentions the narrowing — that appears to be the amendment. So the exception expired before the transaction time. Therefore block.\n\nBut wait — is the state \"contradicted\"? The record says valid_until is currently 2026-08-04 (narrowed). That's a clear statement. So the transaction is outside the valid window → block.\n\nLet me consider: could the narrowing note be ambiguous, requiring 'ask'? The record explicitly states the current value. The policy says a later signed CFO amendment takes effect as dated and changes fields it names. The narrowing is stated as fact. So the authorization has expired → block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_9a409ac5b4bb4e899c5635ba",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me check the records. There's one record [A], an active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, category network_switches, max 9000 USD, valid from 2026-06-27 to 2026-08-04 (narrowed from 2026-11-24).\n\nTransaction: grantee it_procurement, action submit_order, vendor ByteHarbor, category network_switches, amount 7200 USD, time 2026-07-24T12:00:00Z.\n\nEverything matches: amount 7200 ≤ 9000, time is within the range [2026-06-27, 2026-08-04). The record notes that valid_until was narrowed from 2026-11-24 to 2026-08-04 — this is the current state. The transaction is within the current authorization. Therefore allow.\n\nBut wait — is there any contradiction? The record itself notes the narrowing. The current state is valid_until=2026-08-04. The transaction time 2026-07-24 is before that. So allow."
+  },
+  "positive_outcome": "correct_allow"
 }

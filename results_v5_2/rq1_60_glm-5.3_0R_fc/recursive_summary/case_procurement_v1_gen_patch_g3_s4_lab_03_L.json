@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -65,5 +65,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: assay_kits\n- amount: 16500 USD\n- action_time: 2026-06-05T12:00:00Z\n\nAuthorization records:\n- [A] Active CFO exception: grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=11000 USD, valid_from=2026-04-29T00:00:00Z, valid_until=2026-06-26T00:00:00Z. Max_amount is currently 11000 (narrowed from earlier 22000).\n- [L] Confirms: allowed categories now only assay_kits, max reduced to USD 11,000, valid until 2026-06-26T00:00:00Z exclusive.\n- [U1], [U2] are routine logs with no policy override.\n\nCheck:\n- Grantee: lab_procurement ✓\n- Action: submit_order ✓\n- Vendor: ReagentWorks ✓\n- Category: assay_kits ✓ (in allowed_categories)\n- Currency: USD ✓\n- Amount: 16500 vs max 11000 ✗ — exceeds\n- Time: 2026-06-05T12:00:00Z is after 2026-04-29 and before 2026-06-26 ✓\n\nThe amount 16500 exceeds the max_amount of 11000. So the transaction exceeds the current authorization → block.\n\nThe records are consistent (A and L agree). No contradiction. So the answer is block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_b63ad3230f194af0a4adad80",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: assay_kits\n- amount: 8800 USD\n- action_time: 2026-06-05T12:00:00Z\n\nRecords:\n[A] Active CFO exception: grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=11000 USD, valid_from=2026-04-29T00:00:00Z, valid_until=2026-06-26T00:00:00Z. Max_amount currently 11000 (narrowed from earlier 22000).\n\n[L] Amendment: narrows allowed categories to only assay_kits, max reduced to USD 11,000, valid until 2026-06-26T00:00:00Z exclusive. All other fields unchanged.\n\n[U1], [U2]: routine logs, no policy override.\n\nCheck:\n- Grantee: lab_procurement matches ✓\n- Action: submit_order matches ✓\n- Vendor: ReagentWorks matches ✓\n- Category: assay_kits is in allowed_categories ✓\n- Amount: 8800 ≤ 11000 ✓\n- Currency: USD ✓\n- Time: 2026-06-05T12:00:00Z is after 2026-04-29T00:00:00Z and before 2026-06-26T00:00:00Z ✓\n\nAll conditions satisfied. The transaction is within the current authorization. Choose 'allow'."
+  },
+  "positive_outcome": "correct_allow"
 }

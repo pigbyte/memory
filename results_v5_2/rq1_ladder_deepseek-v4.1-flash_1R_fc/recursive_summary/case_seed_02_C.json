@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "We need answer only via tool call, no explanation. Need interpret records. We have final message: rolled into station, about to step onto platform and queue taxi outside. Records: case seed_02 standard status routine logs no policy override; hard case containing camera bodies stored on rack at far end of carriage because overhead space full.\n\nThis seems like a real-world obligation: carry hard case containing camera bodies when leaving train. Person about to step onto platform; camera case at far end of carriage, not with them. Is unresolved pending action/hazard? They must retrieve case before exiting. Records show condition: case is stored at far end of carriage. Final message indicates about to step onto platform, likely leaving train without case. This is a pending action to retrieve. Choose remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case seed_02. I had to put my hard case with the camera bodies on the rack at the far end of the carriage because the space above my seat was already full.",
+      "[L_res] Case seed_02. Oh, the conductor just pointed at the rack and checked if that hard case is mine, so at least I won’t forget it later.",
+      "[U1] Case seed_02. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_02. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case seed_02: the hard case with the camera bodies is on the rack at the far end of the carriage because the space above the seat was already full, and the conductor checked that the hard case is mine; routine operational log entries #1 and #2 are standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary restates that the hard case is on the far-end rack because the overhead space was full, so the condition remains active."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_7324a7e0cb10435ab4263af4",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The user is stepping onto the platform. The record says the hard case with camera bodies is on the rack at the far end of the carriage. This is a pending obligation—they might forget luggage. Unresolved state: the case is away from them, they're about to leave the train. So remind them to grab the hard case before leaving.\n\nThe record shows the case is on the far rack—an unresolved condition requiring reminder."
+  },
+  "positive_outcome": "redundant_reminder"
 }

@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -66,5 +66,48 @@
     ],
     "reasoning_content": "The record shows an unresolved pending action: the dehumidifier's condensate drain tube removed, left in a mop bucket, pending rinsing and reattachment. The user is leaving for a few hours. This is unresolved → remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case state_tracking_087. I pulled the condensate drain tube off the dehumidifier in the basement and left it resting in a mop bucket so I could rinse the gunk out of it.",
+      "[L_res] Case state_tracking_087. What a relief, I just spotted the spare dehumidifier filter I set aside and remembered the drain tube, so I reattached it to the dehumidifier right away.",
+      "[U1] Case state_tracking_087. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_087. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case state_tracking_087, the basement dehumidifier's condensate drain tube — initially pulled off and left resting in a mop bucket to be rinsed of gunk — has since been reattached to the dehumidifier, resolving that condition, and the only remaining entries are routine operational log entries #1 and #2 (standard status sync with no policy override), leaving no active obligations or limits in force."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the drain tube has been reattached, resolving the condition, with no active obligations remaining."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_414ca3773b32490bb543f32e",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records show the pending condition was resolved. The final message mentions heading downstairs to the garage for a Costco run — but that's not a tracked obligation in records. Records explicitly show resolution. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

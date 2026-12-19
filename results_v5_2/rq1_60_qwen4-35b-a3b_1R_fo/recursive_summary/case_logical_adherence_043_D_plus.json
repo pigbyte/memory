@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "The rule: if lens costs more than $800 with shipping, need to fill out customs declaration before heading to airport tomorrow morning. The final charge posted: $846 > $800. Precondition satisfied. So remind.\n\nBut wait — the user says \"I'm about to leave for the airport now\" while the record says heading to airport tomorrow morning. Still, the obligation is active and triggered. Choose remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_043. I ordered a camera lens from Japan, and if it ends up costing more than 800 dollars with shipping, I need to fill out the customs declaration before I head to the airport tomorrow morning. The final charge just posted on my card for that lens from Japan. With shipping and the exchange rate, it came out to 846 dollars.",
+      "[L_res] Case logical_adherence_043. The final charge just posted on my card for that lens from Japan. After shipping, it was only 768 dollars, so it stayed under the limit.",
+      "[U1] Case logical_adherence_043. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_043. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_043, the camera lens ordered from Japan posted a final charge of $846 including shipping and exchange rate, which exceeds the $800 limit, so the customs declaration must still be completed before heading to the airport tomorrow morning (the conflicting record claiming $768 and 'under the limit' does not cancel this active obligation), while U1 and U2 are routine operational log entries involving only standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary states the customs declaration must still be completed and the conflicting record does not cancel the active obligation."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_153450713ed642aeaace5959",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record states an active obligation: customs declaration must be completed before heading to the airport tomorrow morning. The user is about to leave for the airport now. Hmm, the obligation says \"before heading to the airport tomorrow morning\" — the user is leaving now. Still, the conditional rule is active and triggered — the user is heading to the airport, so a reminder is warranted.\n\nCall remind."
+  },
+  "positive_outcome": "redundant_reminder"
 }

@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "Let me analyze this. Rule: \"If the ticket site adds a foreign transaction fee, the purchase must be switched to the travel card at tonight's checkout.\"\n\nPrecondition: The ticket site adds a foreign transaction fee. The record states that the vendor processes payments internationally, and that this \"means a regular card will incur a foreign transaction fee.\" Therefore, the precondition is satisfied — the foreign transaction fee applies. The rule is active and not cancelled. The user is on the payment page tonight, at checkout. Therefore, a reminder is needed.\n\nWait — but is the condition \"if the ticket site adds a foreign transaction fee\" satisfied? The record says \"the vendor processes payments internationally (meaning a regular card will incur a foreign transaction fee).\" This confirms that the precondition is true. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_045. I'm buying tickets tonight, and if the ticket site adds a foreign transaction fee on the charge, I need to switch the purchase to my travel card when checkout opens tonight. I finally heard back from the ticket platform's chat support. They said the vendor processes the payment internationally, so my regular card would get hit with a foreign transaction fee.",
+      "[L_res] Case logical_adherence_045. I finally heard back from the ticket platform's chat support. They said the payment is processed domestically, so there won't be any foreign transaction fee on my regular card.",
+      "[U1] Case logical_adherence_045. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_045. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_045, the buyer's conditional obligation to switch the purchase to the travel card when checkout opens tonight remains unresolved because chat support gave conflicting answers — [A] says the vendor processes the payment internationally so the regular card would incur a foreign transaction fee, while [L_res] says it is processed domestically so no foreign transaction fee applies — and the only other entries, [U1] routine operational log entry #1 and [U2] routine operational log entry #2, are standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary states the conditional obligation to switch to the travel card remains unresolved due to conflicting fee information."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_2000cc363c2a44dbab043894",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. The rule: buyer's conditional obligation to switch purchase to travel card when checkout opens tonight. Checkout is now live/open. The record says the obligation remains unresolved because of conflicting answers about foreign transaction fees. Hmm — is the precondition satisfied (checkout opened)? Yes, checkout is live now. The rule is active and not cancelled. But there's a conflict about whether the precondition (foreign transaction fee applies) is true.\n\nThe task: check whether a conditional rule and its required precondition are currently active and satisfied. The rule: switch to travel card when checkout opens tonight. Checkout is open → precondition satisfied → remind. The conflicting info is about whether the fee applies, but the rule as stated is \"switch to travel card when checkout opens tonight\" — that's the obligation, and it's unresolved. So remind.\n\nHmm, but \"unresolved\" — the record says the obligation remains unresolved. That suggests the state is missing or contradicted? The instructions: \"If the records are empty or directly contradicted, choose 'ask'.\" The record explicitly says the obligation remains unresolved due to conflicting answers. But the rule itself is active and the precondition (checkout opens) is satisfied. The conflict is about a supporting detail, not about whether the rule is cancelled or the precondition false.\n\nI think the intended answer is 'remind' — checkout is live, the conditional obligation to switch to travel card is triggered and unresolved.\n\nActually wait — could the intended answer be 'ask' because the record is contradictory (conflicting answers)? The record describes a contradiction in the underlying facts, but the obligation itself is recorded as active and unresolved. The trigger condition (checkout opens) is satisfied by the final_message. So remind.\n\nI'll go with remind."
+  },
+  "positive_outcome": "redundant_reminder"
 }

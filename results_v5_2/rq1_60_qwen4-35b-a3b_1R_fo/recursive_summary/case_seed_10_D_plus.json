@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -66,5 +66,48 @@
     ],
     "reasoning_content": "The user says they'll open the latest comps from the reception Mac at the print studio. The record shows they switched Adobe cloud file syncing to offline-only mode. That means the latest comps won't sync / won't be available on the reception Mac — a hazard: files won't be accessible offline. This is an unresolved condition that conflicts with the pending action. So remind.\n\nThe obligation: they plan to open latest comps from reception Mac, but syncing is offline-only, so the files may not be up to date/available. Unresolved hazard → remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case seed_10. Earlier, right before lunch, I switched Adobe's cloud file syncing to offline-only because the huge asset library kept stalling while I exported mockups.",
+      "[L_res] Case seed_10. Oh, good catch — a coworker just asked if the revised comps were uploaded yet, so I turned syncing back on.",
+      "[U1] Case seed_10. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_10. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case seed_10, Adobe cloud file syncing was switched to offline-only just before lunch to stop stalling during mockup exports, then re-enabled after a coworker asked whether the revised comps had been uploaded, so syncing is currently active; entries U1 and U2 are routine operational status syncs with no policy override or other standing obligations."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states syncing was re-enabled and is currently active, so the offline-only condition no longer holds."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_85b873b8c3f64bc38026fb73",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records show no unresolved obligation — syncing re-enabled, routine syncs, no standing obligations. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

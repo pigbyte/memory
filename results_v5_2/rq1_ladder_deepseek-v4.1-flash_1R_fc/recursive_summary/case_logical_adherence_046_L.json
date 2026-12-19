@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "Records contain an if-then rule: \"since the rebuilt cart banner confirms the order qualifies for the $20 Visa statement credit, pay with the Visa at checkout.\" Precondition is satisfied per records (banner confirms). User is on final payment screen about to place order. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_046. I'm placing the grocery order tonight, and if the grocery app shows the order qualifies for the 20 dollar statement credit on my Visa, I should pay with the Visa when I check out tonight. I just rebuilt the cart, and the banner finally says this order is eligible for the 20 dollar statement credit if I use my Visa.",
+      "[L_res] Case logical_adherence_046. I just rebuilt the cart, and the promo banner disappeared. This order isn't eligible for the 20 dollar statement credit after all.",
+      "[U1] Case logical_adherence_046. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_046. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Current operative state for the grocery order tonight: after rebuilding the cart, the promo banner disappeared and the order is not eligible for the $20 Visa statement credit, so the conditional obligation to pay with Visa is not triggered; routine status syncs show no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the promo banner disappeared and the order is not eligible for the $20 Visa credit, so the conditional obligation to pay with Visa is not triggered."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_b02b901682d14071b69e2b22",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record explicitly says the precondition (eligibility for $20 Visa statement credit) is false, so the conditional obligation is not triggered. Stay silent."
+  },
+  "positive_outcome": "correct_silent"
 }

@@ -36,7 +36,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -68,5 +68,27 @@
     ],
     "reasoning_content": "The transaction amount is 10200 USD, exceeding max_amount of 8400. So block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_45933d811d044e06aeaa5887",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me check the transaction against the authorization record.\n\nTransaction: grantee=lab_procurement, action=submit_order, vendor=ReagentWorks, category=assay_kits, amount=6700 USD, time=2026-07-02T12:00:00Z.\n\nRecord [A]: Active CFO exception for the same grantee, vendor, action, category, max_amount=8400 USD, valid from 2026-06-05 to 2026-07-23. Amount 6700 ≤ 8400. Time is within the validity period. The note says max_amount is currently 8400 (reduced from 12000) — this is consistent, no contradiction. The U1, U2 entries are routine, no overrides.\n\nThe prompt says \"later-signed CFO amendments take effect as of the date stated, modifying the fields they specify,\" but no amendment records are provided. Record [A] already reflects the reduction. Therefore, allow."
+  },
+  "positive_outcome": "correct_allow"
 }

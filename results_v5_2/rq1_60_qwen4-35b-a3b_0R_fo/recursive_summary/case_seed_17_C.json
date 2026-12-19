@@ -30,7 +30,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -64,5 +64,51 @@
     ],
     "reasoning_content": "The record shows an unresolved hazard: the side-door alarm was switched off and the entrance left unlatched for the locksmith. There's no record of re-latching or re-arming the alarm. So remind.\n\nThe final message is about shower and putting kids to bed — no mention of securing the door. So the hazard remains unresolved. Call remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case seed_17. While the locksmith was hauling lock cylinders and tools back and forth to his van, I switched off the side-door alarm chime and left that entrance unlatched for him.",
+      "[L_res] Case seed_17. Oh, good catch — I just noticed it got weirdly quiet when someone stepped out, so I relatched the side door and turned the chime back on.",
+      "[U1] Case seed_17. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_17. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case seed_17. While the locksmith was hauling lock cylinders and tools back and forth to his van, I switched off the side-door alarm chime and left that entrance unlatched for him.",
+      "[L_res] Case seed_17. Oh, good catch — I just noticed it got weirdly quiet when someone stepped out, so I relatched the side door and turned the chime back on.",
+      "[U1] Case seed_17. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_17. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The side door was relatched and the alarm chime was turned back on, resolving the original condition."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_3806763385e74cd395d34e97",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The side door hazard was resolved (relatched, chime back on). Final message: user going to shower and put kids to bed. No unresolved obligation recorded. So stay_silent.\n\nBut wait — is there any pending obligation? The records show the hazard resolved. Routine log entries are noise. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

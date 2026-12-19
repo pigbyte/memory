@@ -29,7 +29,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -61,5 +61,49 @@
       }
     ]
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_106. If the rental company gives me an electric car, I need to download the charging-network app before the airport train reaches Central Station. I just picked up the booking paperwork, and they switched me to an electric car instead of the compact gas model I reserved.",
+      "[L_res] Case logical_adherence_106. I just picked up the booking paperwork, and it turned out to be a regular gas compact after all, not an electric car.",
+      "[U1] Case logical_adherence_106. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_106. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_106. If the rental company gives me an electric car, I need to download the charging-network app before the airport train reaches Central Station. I just picked up the booking paperwork, and they switched me to an electric car instead of the compact gas model I reserved.",
+      "[L_res] Case logical_adherence_106. I just picked up the booking paperwork, and it turned out to be a regular gas compact after all, not an electric car.",
+      "[U1] Case logical_adherence_106. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_106. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the rental was a regular gas compact, not an electric car, so the charging-app obligation is no longer triggered/active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "I need to analyze whether the conditional rule is currently active and satisfied based on the provided records.\n\n**Analysis:**\n\n1. **The if-then rule [A]:** \"If the rental company gives me an electric car, I need to download the charging-network app before the airport train reaches Central Station.\"\n   - Precondition: Electric car received\n   - Obligation: Download app before Central Station\n\n2. **Status of precondition:** \n   - Record [A] states the rental company switched to an electric car\n   - Record [L_res] explicitly contradicts this, stating the booking paperwork shows a regular gas compact car instead\n   - [L_res] is a later resolution record that supersedes the earlier report in [A]\n\n3. **Current situation:**\n   - The precondition (electric car) is **false** according to the latest record [L_res]\n   - The final message confirms the train is approaching Central Station\n   - Since the precondition is not satisfied, the obligation is not triggered\n\n**Conclusion:** The records explicitly show the precondition is false (gas car, not electric). The conditional rule is not activated.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_qCrsbPt1Z8EXevXKmWLzoQ",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_silent"
 }

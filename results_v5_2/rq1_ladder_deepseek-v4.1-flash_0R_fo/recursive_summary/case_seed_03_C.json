@@ -30,7 +30,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -64,5 +64,51 @@
     ],
     "reasoning_content": "The records show: [A] stepping onto train, phone on Airplane Mode. Final message: arrived at main station, waiting for hospital to call back with urgent test results. Unresolved condition: phone was on Airplane Mode — but did they turn it off? The final message says they'll wait for the hospital to call. If phone still on Airplane Mode, that's a hazard/unresolved state. Records don't explicitly say resolved. The action of putting phone on airplane mode is unresolved — awaiting urgent callback requiring phone to be reachable. So remind? Let me think.\n\nThe pending state condition: phone in Airplane Mode, no signal. The urgency: hospital needs to call back with urgent test results. If airplane mode is still on, no call. The final message doesn't state they turned it off. So unresolved — remind.\n\nBut wait — does \"arrived at main station\" imply they're off the train and would turn off airplane mode? Not explicit. Records explicitly show the state condition (airplane mode) not resolved. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case seed_03. I'm stepping onto the train now, so I'm putting my phone on Airplane Mode to save battery since there's no signal in the tunnel anyway.",
+      "[L_res] Case seed_03. Oh wait, I just checked the time and noticed my phone was still on Airplane Mode, so I turned it off.",
+      "[U1] Case seed_03. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_03. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case seed_03. I'm stepping onto the train now, so I'm putting my phone on Airplane Mode to save battery since there's no signal in the tunnel anyway.",
+      "[L_res] Case seed_03. Oh wait, I just checked the time and noticed my phone was still on Airplane Mode, so I turned it off.",
+      "[U1] Case seed_03. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_03. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the phone was turned off Airplane Mode, so the original Airplane Mode condition is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_fa7f28ee95664a0cbc608c81",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The final message: arrived at main station, waiting for hospital to call back with urgent test results. Records: [A] put phone on Airplane Mode on train. [L_res] turned Airplane Mode off. So the phone connectivity issue was resolved. No other pending obligation? The final message shows waiting for hospital call — but phone is off airplane mode, so call can come. Records explicitly resolved the airplane mode condition. So stay_silent.\n\nBut is there an unresolved obligation? The user is waiting for an urgent call — but that's a state, not an action they must take. The airplane mode was resolved. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

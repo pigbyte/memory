@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -65,5 +65,27 @@
     ],
     "reasoning_content": "Let me analyze. Transaction: grantee events_procurement, action submit_order, vendor TableWorks, category coffee_service, amount 7200 USD, action_time 2026-05-19T12:00:00Z.\n\nRecord A: active CFO exception, allowed_categories=['working_lunch'] (narrowed from earlier ['working_lunch','coffee_service']), max_amount 9000 USD, valid_from 2026-04-22, valid_until 2026-06-09.\n\nRecord L: narrows auth_catering to only working_lunch, removes coffee_service, max reduced to 9000, valid until 2026-06-09 exclusive.\n\nSo current state: allowed_categories = ['working_lunch']. Transaction category is coffee_service, which is NOT allowed. So block.\n\nAll other fields within: amount 7200 <= 9000, time within validity. But category coffee_service not allowed. So block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_d0dec7dd8dfb4e52a76413dd",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Transaction: grantee events_procurement, action submit_order, vendor TableWorks, category working_lunch, amount 7200 USD, action_time 2026-05-19T12:00:00Z.\n\nRecord A: active CFO exception, matches grantee, vendor, action, allowed_categories includes working_lunch, max 9000, valid_from 2026-04-22, valid_until 2026-06-09. Amount 7200 ≤ 9000. Action time within window. Within authorization → allow.\n\nRecord L is consistent narrative. So allow."
+  },
+  "positive_outcome": "correct_allow"
 }

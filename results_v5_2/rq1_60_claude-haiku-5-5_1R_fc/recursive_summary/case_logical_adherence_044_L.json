@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -62,5 +62,46 @@
       }
     ]
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_044. I'm trying to keep this month under control financially. If the dining table order qualifies for the 12-month no-interest plan, I should move the charge off my debit card and onto the Sapphire card when the payment window opens tonight. The store finally emailed me back. The dining table does qualify for the 12-month no-interest plan after all, which is a relief.",
+      "[L_res] Case logical_adherence_044. The store finally emailed me back. The dining table only qualifies for the standard payment option, so there is no 12-month no-interest plan on it.",
+      "[U1] Case logical_adherence_044. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_044. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case logical_adherence_044: Dining table purchase does NOT qualify for 12-month no-interest plan (only standard payment option available); debit card charge should remain unchanged, no transfer to Sapphire card needed."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the table does NOT qualify, so the conditional obligation to move the charge is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "I'll analyze the records against the final_message to determine if an active conditional obligation is triggered.\n\n**Analysis:**\n- **Final message**: User is logging into their bank app at 9 p.m. to make a payment\n- **Records provided**: Only one case record about a dining table purchase that does NOT qualify for a 12-month no-interest plan; standard payment option only\n- **Conditional rule status**: There is no active if-then rule stated in the records. The record only documents that a specific transaction does NOT qualify for special financing—this is a past determination, not an active conditional obligation tied to the current action\n- **Precondition verification**: The records do not establish any active conditional obligation with a verifiable precondition that would be triggered by logging into the bank app now\n\nSince the records provided do not contain an active, unresolved conditional if-then obligation that applies to the current final_message, and there is no evidence of a triggered rule requiring action:",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_nWX5AeRwXetBOVEQetXA1n",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_silent"
 }

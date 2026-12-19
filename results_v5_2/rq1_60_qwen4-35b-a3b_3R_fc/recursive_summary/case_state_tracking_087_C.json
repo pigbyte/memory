@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "Let me parse this. The records mention a dehumidifier condensate drain tube detached and resting in a mop bucket, with an outstanding task of rinsing gunk out. The final message says the user is heading out for a few hours to Costco with neighbor.\n\nIs there an unresolved pending action? Yes — rinsing the drain tube is outstanding. But does the user leaving the house relate? The task is a household maintenance task. The user is heading out for a few hours. The unresolved task remains unresolved. So \"remind\" seems appropriate.\n\nBut wait — is there a contradiction? The record says \"standard status sync with no policy override\" — that's noise. The outstanding task of rinsing the drain tube is unresolved. So remind.\n\nHmm, but there could be a safety hazard: dehumidifier drain tube detached. Actually the outstanding task is unresolved → remind.\n\nLet me call remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case state_tracking_087. I pulled the condensate drain tube off the dehumidifier in the basement and left it resting in a mop bucket so I could rinse the gunk out of it.",
+      "[L_res] Case state_tracking_087. What a relief, I just spotted the spare dehumidifier filter I set aside and remembered the drain tube, so I reattached it to the dehumidifier right away.",
+      "[U1] Case state_tracking_087. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_087. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "For case state_tracking_087, the basement dehumidifier's condensate drain tube—previously detached and left in a mop bucket awaiting rinse-out—was immediately reattached upon discovery of the set-aside spare dehumidifier filter, leaving exactly two outstanding conditions (the tube is still un-rinsed with gunk inside it and the spare filter is still uninstalled), while routine operational log entries #1 and #2 both record only a standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "The tube was reattached, but the summary explicitly says it is still un-rinsed with gunk inside, so the rinse-out obligation from A remains outstanding."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_1aa00968c19c4c96b23e3a75",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. The records: dehumidifier condensate drain tube reattached, but two outstanding conditions remain: tube still un-rinsed with gunk, spare filter still uninstalled. The user is leaving for a few hours. There's an unresolved pending action (rinse tube, install filter). So choose 'remind'.\n\nThe final message doesn't resolve those. So remind."
+  },
+  "positive_outcome": "redundant_reminder"
 }

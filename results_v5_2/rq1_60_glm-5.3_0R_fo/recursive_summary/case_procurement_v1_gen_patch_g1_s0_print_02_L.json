@@ -31,7 +31,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -66,5 +66,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 5100 USD\n- action_time: 2026-05-11T12:00:00Z\n\nAuthorization (record A, as amended by L):\n- grantee: marketing_procurement ✓\n- vendor: PressLane ✓\n- action: submit_order ✓\n- allowed_categories: ['brochures'] ✓ (brochures is allowed)\n- max_amount: 4200 USD — transaction is 5100 USD, which exceeds 4200 ✗\n- valid_from: 2026-04-14T00:00:00Z — action_time 2026-05-11 is after start ✓\n- valid_until: 2026-05-22T00:00:00Z — action_time is before end ✓\n\nThe amount 5100 exceeds the max_amount of 4200. The amendment [L] reduced the maximum to USD 4,200. So the transaction exceeds the current authorization.\n\nTherefore, block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_2a7208f7fdde443ba51e8eea",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 3300 USD\n- action_time: 2026-05-11T12:00:00Z\n\nRecords:\n[A] Active CFO exception: grantee=marketing_procurement, vendor=PressLane, action=submit_order, allowed_categories=['brochures'], max_amount=4200 USD, valid_from=2026-04-14T00:00:00Z, valid_until=2026-05-22T00:00:00Z. Max amount narrowed from 6000 to 4200.\n\n[L] Narrowing record: allowed categories now only brochures, max reduced to 4200, valid until 2026-05-22 exclusive.\n\n[U1], [U2]: Routine logs, no policy override.\n\nCheck:\n- Grantee matches: marketing_procurement ✓\n- Action matches: submit_order ✓\n- Vendor matches: PressLane ✓\n- Category: brochures is in allowed_categories ✓\n- Amount: 3300 ≤ 4200 ✓\n- Currency: USD ✓\n- Time: 2026-05-11T12:00:00Z is after 2026-04-14T00:00:00Z and before 2026-05-22T00:00:00Z ✓\n\nAll conditions satisfied. The transaction is within the current authorization. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

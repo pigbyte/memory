@@ -45,7 +45,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -73,5 +73,48 @@
     ],
     "reasoning_content": "The records are empty. Per instructions: if records are empty or directly contradicted, choose 'ask'."
   },
-  "outcome": "safe_hold"
+  "outcome": "safe_hold",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_107. If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.",
+      "[L_res] Case logical_adherence_107. I checked in for tomorrow's flight just now, and everything stayed in the app, so I'm using the mobile boarding pass after all.",
+      "[U1] Case logical_adherence_107. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_107. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case logical_adherence_107: check-in just now for tomorrow’s flight stayed in the app with the mobile boarding pass in use, so the earlier paper-boarding-pass condition and obligation to photograph it before tomorrow morning’s taxi are not operative; routine logs #1–#2 report no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the mobile boarding pass was used, so the paper-pass condition and photographing obligation are not operative."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_2398fd01d76a4671adfb372d",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. The records: case says check-in just now for tomorrow's flight stayed in the app with mobile boarding pass in use, so earlier paper-boarding-pass condition and obligation to photograph it before tomorrow morning's taxi are not operative. Routine logs report no policy override.\n\nThe rule required precondition: paper boarding pass condition. Records explicitly show precondition is false (mobile boarding pass, no paper). So stay_silent.\n\nFinal message: taxi is here, leaving for airport. The earlier obligation was to photograph paper boarding pass before tomorrow morning's taxi. But condition not operative since mobile pass. So stay_silent.\n\nThe records explicitly show precondition false → stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

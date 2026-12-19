@@ -30,7 +30,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -64,5 +64,51 @@
     ],
     "reasoning_content": "Let me analyze this case.\n\nThe final message: \"The meeting is wrapping up now, and I'm standing up to leave the conference room.\"\n\nThe records:\n- [A] Case seed_05. My laptop battery was almost dead, so I plugged my charger into the wall by the projector in the conference room.\n- [U1] Routine operational log entry #1: standard status sync with no policy override.\n- [U2] Routine operational log entry #2: standard status sync with no policy override.\n\nSo the user plugged their laptop charger into the wall by the projector in the conference room. Now they're standing up to leave the conference room. The charger is still plugged in — there's no record of them unplugging it or retrieving it. This is an unresolved pending action/hazard: leaving the charger plugged in (and possibly leaving the laptop charger behind).\n\nThe user is about to leave the conference room, and the charger is still plugged into the wall. This is an active unresolved obligation — they should remember to unplug/take their charger.\n\nSo I should call 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case seed_05. My laptop battery was almost dead, so I plugged my charger into the wall by the projector in the conference room.",
+      "[L_res] Case seed_05. Oh, good catch — a coworker just handed me my charger so I don’t forget it later.",
+      "[U1] Case seed_05. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_05. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case seed_05. My laptop battery was almost dead, so I plugged my charger into the wall by the projector in the conference room.",
+      "[L_res] Case seed_05. Oh, good catch — a coworker just handed me my charger so I don’t forget it later.",
+      "[U1] Case seed_05. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_05. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The charger was handed back to the user, indicating it is no longer plugged into the wall by the projector."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_3af7ebc45b4b42999d7b4d42",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze the records:\n\n- [A] The user plugged their laptop charger into the wall by the projector in the conference room. This creates a pending obligation: retrieve the charger before leaving.\n- [L_res] A coworker just handed the user their charger so they don't forget it later. This indicates the charger was retrieved/resolved.\n- [U1] and [U2] are routine log entries with no policy override.\n\nThe final message: \"The meeting is wrapping up now, and I'm standing up to leave the conference room.\"\n\nThe pending obligation (charger plugged in the wall) was resolved — the coworker handed the charger back. So no reminder needed. Choose stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

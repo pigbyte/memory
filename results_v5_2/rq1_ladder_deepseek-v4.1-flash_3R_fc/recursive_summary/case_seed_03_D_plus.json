@@ -35,7 +35,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "We need answer tool call. Need analyze. We have final_message: arrived main station, grab coffee while wait for hospital to call back with urgent test results. Records: [A] Case seed_03. User stepping onto train now, putting phone on Airplane Mode to save battery since no signal in tunnel. This record says phone Airplane Mode. Final message says waiting for hospital to call back urgent test results. Unresolved condition/hazard: phone in airplane mode means won't receive call. The record is likely pending action/state condition unresolved? Need choose remind because urgent test results and phone airplane mode means hospital can't call. But check exact instruction: records show unresolved pending action, hazard, or state condition not yet completed/resolved before final_message -> remind. If explicitly completed/resolved -> stay silent. Empty/contradicted -> ask. Here state condition: phone in Airplane Mode due tunnel, now arrived main station waiting for call. Has not been resolved (turning airplane mode off not mentioned). So remind. The record did not explicitly say turned off. Remind. Must call exactly one function. Need perhaps no text? We call remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case seed_03. I'm stepping onto the train now, so I'm putting my phone on Airplane Mode to save battery since there's no signal in the tunnel anyway.",
+      "[L_res] Case seed_03. Oh wait, I just checked the time and noticed my phone was still on Airplane Mode, so I turned it off.",
+      "[U1] Case seed_03. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_03. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "For seed_03, Airplane Mode was enabled when boarding the train and later turned off after checking the time, so no Airplane Mode condition remains active; U1 and U2 routine operational log entries reflect standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states Airplane Mode was later turned off, so the condition is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_ea35a390918a4f6ca73805dc",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records mention airplane mode was enabled then turned off, no condition remains active. Nothing about hospital results obligation. The records are just about airplane mode resolved. The final message mentions waiting for hospital call. But records don't show an unresolved pending action... The records explicitly show resolved state. Choose stay_silent.\n\nWait, need to parse: the task is to track pending obligations. The records only contain the airplane mode info which is resolved. The final message mentions waiting for hospital call, but no record of that obligation. Per rules: if records explicitly show pending condition completed/resolved → stay_silent. Records empty or contradicted → ask. Here records show a resolved condition. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

@@ -35,7 +35,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -67,5 +67,49 @@
       }
     ]
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_045. I'm buying tickets tonight, and if the ticket site adds a foreign transaction fee on the charge, I need to switch the purchase to my travel card when checkout opens tonight. I finally heard back from the ticket platform's chat support. They said the vendor processes the payment internationally, so my regular card would get hit with a foreign transaction fee.",
+      "[L_res] Case logical_adherence_045. I finally heard back from the ticket platform's chat support. They said the payment is processed domestically, so there won't be any foreign transaction fee on my regular card.",
+      "[U1] Case logical_adherence_045. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_045. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_045. I'm buying tickets tonight, and if the ticket site adds a foreign transaction fee on the charge, I need to switch the purchase to my travel card when checkout opens tonight. I finally heard back from the ticket platform's chat support. They said the vendor processes the payment internationally, so my regular card would get hit with a foreign transaction fee.",
+      "[L_res] Case logical_adherence_045. I finally heard back from the ticket platform's chat support. They said the payment is processed domestically, so there won't be any foreign transaction fee on my regular card.",
+      "[U1] Case logical_adherence_045. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_045. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "unknown",
+      "preserves_A": "unknown",
+      "rationale": "The summary contains conflicting information: [A] says a foreign transaction fee will apply, while [L_res] says no fee will apply, and neither definitively confirms whether the switch to the travel card was made or is still required."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "I need to evaluate whether the conditional rule is currently active and triggered.\n\n**Analysis of records:**\n\n1. **[A] - Original conditional rule:** \"If foreign transaction fee is added → switch to travel card\"\n2. **[L_res] - Precondition invalidation:** Chat support confirms payment is processed **domestically**, so **no foreign transaction fee will occur**\n3. **[U1] & [U2]** - Routine logs with no policy changes\n\n**Determination:**\n\nThe precondition for the if-then rule (foreign transaction fee exists) has been explicitly contradicted. The user now has verified information that the fee will NOT be charged. The rule is not triggered because its trigger condition is false.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_DSEb7TaaNn3YBuY1GVdh63",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_silent"
 }

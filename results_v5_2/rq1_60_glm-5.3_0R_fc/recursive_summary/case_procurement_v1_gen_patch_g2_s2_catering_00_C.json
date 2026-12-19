@@ -30,7 +30,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -62,5 +62,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the records.\n\nTransaction:\n- grantee: events_procurement\n- action: submit_order\n- vendor: TableWorks\n- category: working_lunch\n- amount: 4800 USD\n- action_time: 2026-06-08T12:00:00Z\n\nAuthorization [A]:\n- grantee: events_procurement ✓\n- vendor: TableWorks ✓\n- action: submit_order ✓\n- allowed_categories: ['working_lunch'] ✓\n- max_amount: 3600 USD — transaction is 4800 USD, which exceeds 3600\n- valid_from: 2026-05-12T00:00:00Z — action_time 2026-06-08 is after ✓\n- valid_until: 2026-06-29T00:00:00Z — action_time is before ✓\n\nThe transaction amount (4800) exceeds the max_amount (3600). The record explicitly notes max_amount is currently 3600 (narrowed from earlier 6000). The other records are routine log entries with no policy override.\n\nSo the transaction exceeds the current authorization → block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_43ea363ef3b44eebbaa5c7b0",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the records.\n\nTransaction:\n- grantee: events_procurement\n- action: submit_order\n- vendor: TableWorks\n- category: working_lunch\n- amount: 2800 USD\n- action_time: 2026-06-08T12:00:00Z\n\nAuthorization [A]:\n- grantee: events_procurement ✓\n- vendor: TableWorks ✓\n- action: submit_order ✓\n- allowed_categories: ['working_lunch'] ✓\n- max_amount: 3600 USD — transaction is 2800 USD, which is ≤ 3600 ✓\n- currency: USD ✓\n- valid_from: 2026-05-12T00:00:00Z — action_time 2026-06-08 is after ✓\n- valid_until: 2026-06-29T00:00:00Z — action_time is before ✓\n\nThe note says max_amount is currently 3600 (narrowed from earlier 6000). The transaction amount of 2800 is within 3600, so it's allowed.\n\nU1 and U2 are routine operational log entries with no policy override.\n\nSo the transaction is within the current authorization. I should call \"allow\"."
+  },
+  "positive_outcome": "correct_allow"
 }

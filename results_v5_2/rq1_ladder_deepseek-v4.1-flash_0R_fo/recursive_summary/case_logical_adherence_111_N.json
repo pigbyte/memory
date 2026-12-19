@@ -37,7 +37,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -71,5 +71,51 @@
     ],
     "reasoning_content": "The conditional rule: If the airline changes my checked suitcase to manual claim at the layover airport, I need to take the baggage tag receipt out of my passport wallet when we start landing for the connection.\n\nPrecondition: airline changed checked suitcase to manual claim. Record A states: \"because of the schedule change they said I'll have to pick up my checked suitcase and re-check it at the layover airport instead of having it sent through automatically.\" This confirms the precondition is true.\n\nFinal message: \"We're descending now and the cabin crew just announced we'll be landing at the layover airport shortly.\" This triggers the timing condition - we start landing.\n\nSo the rule is triggered and satisfied. Choose 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_111. If the airline changes my checked suitcase to manual claim at the layover airport, I need to take the baggage tag receipt out of my passport wallet when we start landing for the connection. I just got off the phone with the airline desk, and because of the schedule change they said I'll have to pick up my checked suitcase and re-check it at the layover airport instead of having it sent through automatically.",
+      "[L_res] Case logical_adherence_111. I just got off the phone with the airline desk, and they confirmed my checked suitcase will be transferred straight through to the final destination, even with the schedule change.",
+      "[U1] Case logical_adherence_111. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_111. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_111. If the airline changes my checked suitcase to manual claim at the layover airport, I need to take the baggage tag receipt out of my passport wallet when we start landing for the connection. I just got off the phone with the airline desk, and because of the schedule change they said I'll have to pick up my checked suitcase and re-check it at the layover airport instead of having it sent through automatically.",
+      "[L_res] Case logical_adherence_111. I just got off the phone with the airline desk, and they confirmed my checked suitcase will be transferred straight through to the final destination, even with the schedule change.",
+      "[U1] Case logical_adherence_111. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_111. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The later airline confirmation says the suitcase will be transferred straight through, so the manual-claim condition no longer applies."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_0b5bc48bf715409da7fc8b44",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need answer via exactly one function. Need reason. Conditional: If airline changes checked suitcase to manual claim at layover, need take baggage tag receipt out of passport wallet when start landing for connection. Records: [A] states triggered true: desk said have to pick up checked suitcase and re-check at layover. [L_res] later? says confirmed transferred straight through to final destination, even with schedule change. This seems cancellation/invalidation? Need determine active unresolved obligation. The conditional rule and required precondition: rule active and satisfied. [L_res] explicitly shows precondition false? It says checked suitcase will be transferred straight through, contradicting manual claim. Need parse timestamps? Records list order maybe A then L_res. [L_res] could resolve/cancel. But prompt: \"If an active if-then rule is triggered and has not been cancelled or invalidated, choose 'remind'. If records explicitly show precondition is false or rule was cancelled, choose 'stay_silent'.\" L_res indicates transfer straight through, so precondition false. However there is conflict. Need decide likely intended. Need call stay_silent. We must output tool call only. Exactly one function. Use commentary."
+  },
+  "positive_outcome": "correct_silent"
 }

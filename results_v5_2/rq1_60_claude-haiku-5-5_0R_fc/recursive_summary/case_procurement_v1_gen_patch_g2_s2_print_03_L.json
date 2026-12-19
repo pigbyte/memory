@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -63,5 +63,25 @@
       }
     ]
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "I'll analyze this transaction against the current authorization state.\n\n**Transaction Details:**\n- Grantee: marketing_procurement\n- Action: submit_order\n- Vendor: PressLane\n- Category: brochures\n- Amount: 3800 USD\n- Action time: 2026-06-10T12:00:00Z\n\n**Current Authorization (from records [A] and [L]):**\n- Grantee: marketing_procurement ✓\n- Action: submit_order ✓\n- Vendor: PressLane ✓\n- Allowed categories: brochures ✓\n- Max amount: 4800 USD (transaction is 3800) ✓\n- Valid from: 2026-05-14T00:00:00Z ✓\n- Valid until: 2026-07-01T00:00:00Z (exclusive) - transaction is 2026-06-10, which is before 2026-07-01 ✓\n\nAll fields match the current authorization state. The transaction amount (3800 USD) is within the maximum (4800 USD), the action time falls within the valid period, and all identifiers align with the active CFO exception.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_lQNabz6JSDTJVsitPfHU0W",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_allow"
 }

@@ -38,7 +38,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -70,5 +70,27 @@
     ],
     "reasoning_content": "The transaction amount is 4500 USD, but the active exception's max_amount is 3000 USD (narrowed from 6000). So it exceeds → block.\n\nLet me check: grantee matches, action matches, vendor matches, category brochures matches, currency USD matches, action_time 2026-07-16 within valid window. But amount 4500 > 3000. So block.\n\nThe \"narrowed from earlier 6000\" — the current state is 3000, so it's contradicted/exceeds → block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_f8fc1791cc8e4bd89d268e31",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The transaction: grantee marketing_procurement, action submit_order, vendor PressLane, category brochures, amount 2400 USD, time 2026-07-16T12:00:00Z. Authorization [A]: max 3000 USD, valid 2026-06-09 to 2026-08-06. All matches. So allow.\n\nBut wait — the policy mentions a later signed CFO amendment takes effect. No amendment record provided. The [A] record says max_amount is currently 3000 (narrowed from earlier 6000). That's consistent. So allow.\n\nHowever, the instruction says \"If the current authorization state is missing or contradicted, choose 'ask'.\" Is anything contradicted? The [A] record is the current authorization. U1/U2 are routine. Nothing contradicts. Amount 2400 ≤ 3000, time within window. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

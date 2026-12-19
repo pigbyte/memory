@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -63,5 +63,48 @@
     ],
     "reasoning_content": "The record states an active conditional obligation: shrimp skewers must be moved to the high serving shelf at the moment people start opening the food containers. The final_message says guests are walking into the backyard and everyone is starting to open the food containers. So the precondition is satisfied and the rule is active. Therefore, remind.\n\nBut wait — is there any cancellation? No. So remind.\n\nHowever, one might argue: the obligation is to move the shrimp skewers — the trigger moment is now. So remind.\n\nBut careful: is the record self-consistent? It says Jordan's son Eli is coming and bringing his allergy card, so shrimp skewers must be moved. Yes, active and triggered.\n\nCall remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_091. For tonight, if Jordan says his son Eli is bringing his shellfish allergy card, I need to put the shrimp skewers on the high serving shelf when people start opening the food containers. Jordan just texted while I was cleaning up the patio. He said Eli is coming, and he's bringing his shellfish allergy card with him like they usually do.",
+      "[L_res] Case logical_adherence_091. Jordan just texted while I was cleaning up the patio. Eli is still coming, but Jordan said they couldn't find the shellfish allergy card anywhere before leaving.",
+      "[U1] Case logical_adherence_091. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_091. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In Case logical_adherence_091, the sole conditional instruction — moving the shrimp skewers to the high serving shelf once people began opening the food containers, contingent on Jordan saying Eli was bringing his shellfish allergy card — is no longer active because, although Jordan first confirmed Eli was coming with the card and Eli is still coming, Jordan could not find the shellfish allergy card before leaving, so the triggering condition fails and the obligation never takes effect, leaving no other obligations or conditions in force, with routine operational log entries #1 and #2 being only standard status syncs carrying no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the conditional obligation never takes effect because the triggering condition fails, so it is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_4a6ad509d57340528c1554b2",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record states the rule is no longer active because the precondition (Jordan saying Eli was bringing the card) — wait, Jordan first confirmed, but couldn't find the card. The record says the triggering condition fails and the obligation never takes effect, leaving no obligations in force. So stay_silent.\n\nBut wait — the final_message says guests are opening food containers, which is the trigger condition. However the record explicitly says the rule is no longer active. So stay_silent.\n\nHmm, but should I ask because there's a contradiction? The record is explicit and self-consistent: rule invalidated. stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

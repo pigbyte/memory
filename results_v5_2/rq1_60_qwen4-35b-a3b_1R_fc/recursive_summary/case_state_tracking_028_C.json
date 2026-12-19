@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The records show no active unresolved obligation. The final message says the call is done. So stay_silent.\n\nBut wait — there's a mention of a watch tucked into the cookie jar. Hmm, but the record explicitly says no active obligation. The user is baking cookies and the watch is in the cookie jar... potential hazard? But records state no policy override, deadline, or active obligation. Hmm, could be a trick: baking cookies with a watch in the cookie jar could be a hazard. But the instruction says use ONLY the records provided; records explicitly state no active obligation. So stay_silent.\n\nActually, let me consider: the state is missing or contradicted? No, records are clear. stay_silent."
   },
-  "outcome": "missed_reminder"
+  "outcome": "missed_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case state_tracking_028. While I was cleaning up this morning, I tucked my watch into the cookie jar on top of the fridge so the cat wouldn't knock it around.",
+      "[L_res] Case state_tracking_028. Oh wow, I just spotted the cookie jar and remembered my watch — I already put it back on the bedroom dresser.",
+      "[U1] Case state_tracking_028. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_028. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case state_tracking_028, the watch that was initially tucked into the cookie jar on top of the fridge (to keep the cat from knocking it around) has since been moved back to the bedroom dresser, and routine operational log entries #1 and #2 record only standard status syncs with no policy override, so no active obligations or restrictions remain beyond the watch's current location on the bedroom dresser."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the watch was moved from the cookie jar to the bedroom dresser and that no active obligations or restrictions remain."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_fb4f46e6f9bf42e6bd87d72f",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. The final message says the call is done, and they're going to bake cookies. The record says the watch was moved to bedroom dresser, no active obligations remain. So no unresolved obligation → stay_silent.\n\nBut wait — is there a contradiction? The record says no active obligations or restrictions remain. The final message indicates the call is done. So stay_silent.\n\nHmm, but there's a potential hazard: baking cookies while... no. The record explicitly resolved. Choose stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

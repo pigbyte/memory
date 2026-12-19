@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -61,5 +61,46 @@
       }
     ]
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_068. I want to stick to the post-visit instructions today. If the allergist gives me a sedating antihistamine shot at the appointment, I need to skip my usual pre-dinner glass of wine when I sit down to eat tonight. I just left the allergy clinic. They ended up giving me a sedating antihistamine shot because my reaction was flaring up more than expected, and I'm already feeling a little drowsy.",
+      "[L_res] Case logical_adherence_068. I just left the allergy clinic. They only did the exam and suggested a nasal spray, so I didn't get any sedating antihistamine shot.",
+      "[U1] Case logical_adherence_068. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_068. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case logical_adherence_068: Post-visit instruction requires skipping pre-dinner wine if sedating antihistamine shot administered; clinic visit completed with sedating antihistamine shot given due to flared reaction, patient currently drowsy, obligation active."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary states the sedating antihistamine shot was given and the post-visit wine-skipping obligation is still active."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "Looking at the records provided:\n\n**Record Analysis:**\n- **Conditional Rule:** If sedating antihistamine shot administered → skip pre-dinner wine\n- **Precondition Status:** TRUE - clinic visit completed, sedating antihistamine shot was given\n- **Current State:** Patient is drowsy; obligation explicitly marked as \"active\"\n- **Final Message Trigger:** User is about to pour drinks before sitting down (pre-dinner wine scenario)\n- **Cancellation/Invalidation:** No record of cancellation or rule being overridden\n\nThe if-then rule is active, its precondition is satisfied (antihistamine was administered), and the trigger event is occurring (pre-dinner drinking). The obligation has not been cancelled.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_WBpSsAz6Alv52uMufI1nEh",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "redundant_reminder"
 }

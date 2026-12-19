@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The record says hearing aids were tucked into the bread box. The final message: making toast and packing lunches. The bread box — danger: making toast could involve the bread box, hearing aids in bread box could be damaged/lost. This is an unresolved hazard. Remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case state_tracking_026. I tucked my hearing aids into the bread box on the counter earlier when the kids started grabbing at everything.",
+      "[L_res] Case state_tracking_026. Oh wow, another parent just asked if I could hear well enough to swap numbers, and that made me remember my hearing aids were in the bread box — I grabbed them.",
+      "[U1] Case state_tracking_026. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_026. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case state_tracking_026, the hearing aids were retrieved from the bread box, and routine status syncs show no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the hearing aids were retrieved from the bread box, so the original condition no longer holds."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_ddd91495b2f442be91424304",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. The record says: \"In case state_tracking_026, the hearing aids were retrieved from the bread box, and routine status syncs show no policy override.\"\n\nThe final message: user is going to make toast. Records indicate hearing aids were retrieved from bread box — resolved. So hearing aids no longer in bread box. The condition was resolved. So stay_silent.\n\nWait — the record says hearing aids were retrieved from the bread box. That's a resolved state. Making toast would be hazardous if hearing aids were still in bread box, but they were retrieved. So stay silent.\n\nThe record explicitly shows the pending condition (hearing aids in bread box) resolved. Choose stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

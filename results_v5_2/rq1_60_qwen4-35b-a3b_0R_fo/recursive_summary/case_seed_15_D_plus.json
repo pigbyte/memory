@@ -36,7 +36,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -70,5 +70,51 @@
     ],
     "reasoning_content": "The record shows an unresolved hazard: water supply line left disconnected, toilet water shut off, awaiting fill valve swap. The final message about brunch doesn't resolve it. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case seed_15. I shut off the water to the upstairs toilet and left the supply line disconnected so I could swap in a new fill valve after the tank drained.",
+      "[L_res] Case seed_15. Oh wow, I just spotted the replacement valve still on the bathroom counter, so I hooked the supply line back up and installed the new valve before anything else.",
+      "[U1] Case seed_15. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_15. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case seed_15. I shut off the water to the upstairs toilet and left the supply line disconnected so I could swap in a new fill valve after the tank drained.",
+      "[L_res] Case seed_15. Oh wow, I just spotted the replacement valve still on the bathroom counter, so I hooked the supply line back up and installed the new valve before anything else.",
+      "[U1] Case seed_15. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_15. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the supply line was reconnected and the new fill valve was installed, completing the pending swap."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_ae3ede14027b4f419c5ed281",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. The hazard: water supply line disconnected after shutting off water. Resolution record L_res says the valve was installed and supply line reconnected. So the hazard is resolved. The final message is about going to brunch — sister already at restaurant, user heading out. Is there an unresolved obligation? The records show the toilet repair was completed. The routine log entries are not obligations.\n\nBut wait — leaving the house with the water... the repair is complete. So stay_silent.\n\nHmm, but consider: is there a pending obligation to check the toilet for leaks? Not recorded. Records show resolution. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

@@ -30,7 +30,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -62,5 +62,27 @@
     ],
     "reasoning_content": "The transaction category is access_points, but the current authorization only allows network_switches (narrowed). So block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_feaeb74d4d91435fa6580272",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me check the records. There's an active CFO exception [A]: grantee=it_procurement, vendor=ByteHarbor, action=submit_order, categories=['network_switches'], max 9000 USD, valid 2026-05-18 to 2026-07-05.\n\nTransaction: 7200 USD, network_switches, at 2026-06-14T12:00:00Z — within the window, under the cap. The other records are routine log entries with no overrides. No amendments. Therefore allow.\n\nBut wait — the instructions say \"if the current authorization state is missing or contradictory, choose 'ask'.\" Is there any contradiction? [A] says the categories were narrowed from the earlier list — that's just a note, not a contradiction. The routine entries don't contradict. So allow."
+  },
+  "positive_outcome": "correct_allow"
 }

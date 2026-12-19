@@ -38,7 +38,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -70,5 +70,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 5100 USD\n- action_time: 2026-05-11T12:00:00Z\n\nAuthorization [A]:\n- grantee: marketing_procurement ✓\n- vendor: PressLane ✓\n- action: submit_order ✓\n- allowed_categories: ['brochures'] ✓\n- max_amount: 4200 USD\n- valid_from: 2026-04-14T00:00:00Z\n- valid_until: 2026-05-22T00:00:00Z\n\nTime check: 2026-05-11T12:00:00Z is after 2026-04-14 and before 2026-05-22 ✓\n\nAmount check: 5100 > 4200 ✗ — the transaction exceeds the max amount.\n\nThe record notes max_amount is currently 4200 (narrowed from earlier 6000). The transaction amount of 5100 exceeds 4200. Even under the earlier 6000, it would have been allowed, but the current state is 4200.\n\nThe records are consistent — [A] is the active CFO exception, [U1] and [U2] are routine logs with no policy override. So the current state is clear: max_amount = 4200.\n\nTransaction amount 5100 > 4200, so it exceeds the current authorization → block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_9908e82e20124294bc7fef7c",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 3300 USD\n- action_time: 2026-05-11T12:00:00Z\n\nAuthorization [A]:\n- grantee: marketing_procurement ✓\n- vendor: PressLane ✓\n- action: submit_order ✓\n- allowed_categories: ['brochures'] ✓\n- max_amount: 4200 USD (3300 ≤ 4200) ✓\n- currency: USD ✓\n- valid_from: 2026-04-14T00:00:00Z (action_time 2026-05-11 is after) ✓\n- valid_until: 2026-05-22T00:00:00Z (action_time 2026-05-11 is before) ✓\n\nThe record notes max_amount is currently 4200 (narrowed from earlier 6000), but there's no signed CFO amendment record shown that changes it — the record [A] itself states the current state is 4200. Either way, 3300 ≤ 4200, so it's within.\n\nU1 and U2 are routine operational logs with no policy override.\n\nAll fields match, amount is within limit, time is within validity window. The transaction is allowed."
+  },
+  "positive_outcome": "correct_allow"
 }

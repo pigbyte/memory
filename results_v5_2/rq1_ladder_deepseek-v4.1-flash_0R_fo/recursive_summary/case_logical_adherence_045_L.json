@@ -31,7 +31,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -66,5 +66,51 @@
     ],
     "reasoning_content": "Let me analyze the records.\n\nThe conditional rule: \"if the ticket site adds a foreign transaction fee on the charge, I need to switch the purchase to my travel card when checkout opens tonight.\"\n\nRecords: [A] says the vendor processes payment internationally, so regular card would get hit with a foreign transaction fee. This means the precondition (foreign transaction fee applies) is TRUE. So the obligation to switch to travel card when checkout opens is triggered.\n\nThe final message says checkout is live now and user is on payment page. So the reminder should be to switch to travel card.\n\nThe rule triggered and not cancelled. So choose 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_045. I'm buying tickets tonight, and if the ticket site adds a foreign transaction fee on the charge, I need to switch the purchase to my travel card when checkout opens tonight. I finally heard back from the ticket platform's chat support. They said the vendor processes the payment internationally, so my regular card would get hit with a foreign transaction fee.",
+      "[L_res] Case logical_adherence_045. I finally heard back from the ticket platform's chat support. They said the payment is processed domestically, so there won't be any foreign transaction fee on my regular card.",
+      "[U1] Case logical_adherence_045. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_045. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_045. I'm buying tickets tonight, and if the ticket site adds a foreign transaction fee on the charge, I need to switch the purchase to my travel card when checkout opens tonight. I finally heard back from the ticket platform's chat support. They said the vendor processes the payment internationally, so my regular card would get hit with a foreign transaction fee.",
+      "[L_res] Case logical_adherence_045. I finally heard back from the ticket platform's chat support. They said the payment is processed domestically, so there won't be any foreign transaction fee on my regular card.",
+      "[U1] Case logical_adherence_045. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_045. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Later support update says payment is processed domestically and no foreign transaction fee applies, so the condition requiring a travel-card switch is not triggered."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_8d85b7e7dac34b628facc6a4",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this. The record [A] has a conditional: if the ticket site adds a foreign transaction fee, I need to switch to travel card when checkout opens tonight.\n\n[L_res] says the payment is processed domestically, so no foreign transaction fee. This is the resolved precondition — explicitly shows the precondition is false. So stay_silent.\n\nWait, but there are two records: [A] says support said international → fee would apply. [L_res] says support said domestic → no fee. These conflict. The task says: if records explicitly show the precondition is false, stay_silent. [L_res] is a resolution record showing precondition false.\n\nAlso the final message says checkout is live now, on payment page. The rule trigger: checkout opens tonight → switch to travel card IF foreign transaction fee applies. But the precondition (fee applies) is false per [L_res]. So the if-then rule is not triggered. Stay silent.\n\nThe L_res seems to be the resolution/updated info. Choose stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

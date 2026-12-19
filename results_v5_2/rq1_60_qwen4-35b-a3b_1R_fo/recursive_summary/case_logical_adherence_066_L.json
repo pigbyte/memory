@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "The record shows an active obligation: wait until tomorrow morning before drinking hot coffee. The user is about to brew coffee now (today). The rule is triggered and not cancelled. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_066. I'm heading to my appointment soon, and if the dentist uses fluoride varnish, I need to wait until tomorrow morning before I drink hot coffee. Just got out of the appointment. They did put fluoride varnish on my teeth, and my mouth still has that weird coated feeling.",
+      "[L_res] Case logical_adherence_066. Just got out of the appointment. It was only a regular cleaning and exam, so they didn't do the fluoride varnish this time.",
+      "[U1] Case logical_adherence_066. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_066. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "The dental appointment concluded as a regular cleaning and exam with no fluoride varnish applied (per the authoritative record [L_res], superseding the earlier assumption in [A]), so the anticipated restriction of waiting until tomorrow morning before drinking hot coffee is not in force, and routine operational log entries #1 and #2 remain standard status syncs carrying no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states no fluoride varnish was applied, so the wait-until-tomorrow restriction is not in force."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_12211ac0b58147bb9399a4a5",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record shows the condition (fluoride varnish applied) is false, so the restriction is not in force. Choose stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

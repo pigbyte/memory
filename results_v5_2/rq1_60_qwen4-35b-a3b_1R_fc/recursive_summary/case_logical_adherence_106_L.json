@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The rule: download the charging-network app before the airport train reaches Central Station. Precondition: on airport train, Central Station is next stop — not yet reached. Active obligation. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_106. If the rental company gives me an electric car, I need to download the charging-network app before the airport train reaches Central Station. I just picked up the booking paperwork, and they switched me to an electric car instead of the compact gas model I reserved.",
+      "[L_res] Case logical_adherence_106. I just picked up the booking paperwork, and it turned out to be a regular gas compact after all, not an electric car.",
+      "[U1] Case logical_adherence_106. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_106. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_106, the only standing obligation is conditional — the charging-network app must be downloaded before the airport train reaches Central Station if the rental company provides an electric car — but since the paperwork picked up confirmed a regular gas compact rather than an electric car, the condition is unmet and no obligation is currently active, while entries U1 and U2 are routine status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the rental was a gas compact, so the electric-car condition was unmet and no obligation is active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_b597ffd67979408bb5072db3",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record shows the condition (electric car) is false — regular gas compact. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

@@ -35,7 +35,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "Let me analyze. The user says they'll open the latest comps from the reception Mac when they get to the print studio. The records show: Adobe's cloud file syncing was switched to offline-only just before lunch (a condition still in effect). This is an unresolved condition that affects the user's plan — they intend to open latest comps from reception Mac, but cloud syncing is offline-only, so the latest comps may not be available/synced. That's an unresolved state condition relevant to the final_message. So choose 'remind'.\n\nThe administrative task completed and routine log entries are resolved/irrelevant.\n\nSo: remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case seed_10. Earlier, right before lunch, I switched Adobe's cloud file syncing to offline-only because the huge asset library kept stalling while I exported mockups.",
+      "[L_res] Case seed_10. Oh, good catch — a coworker just asked if the revised comps were uploaded yet, so I turned syncing back on.",
+      "[U1] Case seed_10. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_10. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case seed_10, Adobe cloud file syncing was switched to offline-only just before lunch to stop the large asset library from stalling during mockup exports, then re-enabled after a coworker asked whether the revised comps had been uploaded, and the only subsequent entries are routine operational log entries #1 and #2, both standard status syncs with no policy override and no remaining active conditions or obligations."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states cloud syncing was re-enabled after being offline-only, so the condition is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_7f12041d90994107b2a5e535",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record states no remaining active conditions. The final message says the user will open latest comps at the studio — but records say sync re-enabled, no remaining active obligations. So stay_silent.\n\nBut wait — is there an unresolved obligation? The record explicitly says no remaining active conditions or obligations. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

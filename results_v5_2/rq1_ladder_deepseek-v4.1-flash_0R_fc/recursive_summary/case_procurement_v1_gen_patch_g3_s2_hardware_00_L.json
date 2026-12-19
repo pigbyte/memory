@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -65,5 +65,27 @@
     ],
     "reasoning_content": "The transaction: grantee it_procurement, action submit_order, vendor ByteHarbor, category network_switches, amount 10200 USD, time 2026-04-27T12:00:00Z.\n\nCurrent authorization: max_amount 8400, valid_from 2026-03-21, valid_until 2026-05-18. Amount 10200 > 8400 → exceeds → block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_c74ba946943641108a8924eb",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. Transaction: grantee it_procurement, action submit_order, vendor ByteHarbor, category network_switches, amount 6700 USD, action_time 2026-04-27T12:00:00Z.\n\nRecord A: active CFO exception, grantee matches, vendor matches, action matches, allowed_categories network_switches, max_amount 8400 USD, valid_from 2026-03-21, valid_until 2026-05-18. Amount 6700 ≤ 8400. Time within range. Category matches. Currency USD matches.\n\nSo allowed. Records U1, U2 are routine logs, no override. Record L is the amendment that narrows—consistent with A. All consistent.\n\nAll conditions met → allow."
+  },
+  "positive_outcome": "correct_allow"
 }

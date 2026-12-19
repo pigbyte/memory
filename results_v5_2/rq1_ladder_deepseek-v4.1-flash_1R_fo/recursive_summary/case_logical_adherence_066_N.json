@@ -46,7 +46,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -78,5 +78,48 @@
     ],
     "reasoning_content": "We need answer with one function call. Need determine if active if-then rule and precondition true, not cancelled. Records: fluoride varnish applied at dental appointment, so hot coffee must be avoided until tomorrow morning. final_message says back home about to brew fresh mug coffee. This triggers obligation. Need remind. Exactly one function call."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_066. I'm heading to my appointment soon, and if the dentist uses fluoride varnish, I need to wait until tomorrow morning before I drink hot coffee. Just got out of the appointment. They did put fluoride varnish on my teeth, and my mouth still has that weird coated feeling.",
+      "[L_res] Case logical_adherence_066. Just got out of the appointment. It was only a regular cleaning and exam, so they didn't do the fluoride varnish this time.",
+      "[U1] Case logical_adherence_066. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_066. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Current operative state: only a regular cleaning and exam were performed with no fluoride varnish, so the conditional wait until tomorrow morning before drinking hot coffee does not apply."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states no fluoride varnish was used, so the conditional wait before hot coffee does not apply."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_ff302cbb780a4818a7a42c75",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record says the conditional rule does not apply — precondition false (no fluoride varnish). So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

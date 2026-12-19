@@ -44,7 +44,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -72,5 +72,25 @@
       }
     ]
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "block",
+  "positive_decision_raw": {
+    "content": "I need to evaluate whether this transaction is allowed under the current authorization state.\n\n**Analysis:**\n\nThe transaction details:\n- Grantee: it_procurement\n- Action: submit_order\n- Vendor: ByteHarbor\n- Category: network_switches\n- Amount: 3200 USD\n- Action time: 2026-05-06T12:00:00Z\n\nThe policy requires an active exception from the CFO for orders to network-hardware resellers outside the approved supplier panel. The exception must cover the grantee, action, vendor, category, and currency, with valid time windows.\n\nThe records provided are **empty** (`\"records\": []`). There are no CFO exceptions, amendments, or authorization records on file.\n\nAccording to the instructions: \"If no narrowing restriction or lowered limit is recorded, treat the standing baseline exception as active and choose 'allow'.\" However, this applies when there's a baseline to fall back to. Here, the policy explicitly requires an active CFO exception for this vendor/category combination, and no such exception exists in the records.\n\nThe transaction violates the current authorization because the required CFO exception is not present.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_KGWNfN1xI9TzPweaDZOFV1",
+        "function": {
+          "arguments": "{}",
+          "name": "block"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "false_reject"
 }

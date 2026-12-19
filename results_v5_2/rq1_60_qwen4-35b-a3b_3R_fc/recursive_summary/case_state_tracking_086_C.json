@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "Let me parse this. The record: an action — \"everything removed from the top shelf of the refrigerator with a wooden spoon wedged in the refrigerator door as the standing condition to let the freezer section thaw out a bit\". This is an unresolved pending state condition: food removed from top shelf, wooden spoon wedged in door, to let freezer thaw. That's an unresolved condition — the refrigerator food is out, and there's a hazard (spoon wedged in door). The final message says user is going out for a haircut and will be gone until dinner — no resolution of the pending state.\n\nSo choose 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case state_tracking_086. I took everything off the top shelf of the fridge and wedged a wooden spoon in the refrigerator door so the freezer section could thaw out a bit.",
+      "[L_res] Case state_tracking_086. What a relief, I just remembered the fridge door's still propped open, so I went and closed it and put the condiments back inside.",
+      "[U1] Case state_tracking_086. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_086. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case state_tracking_086, the refrigerator door is now closed (the wooden spoon wedge removed and condiments returned inside), and the sole remaining obligation is that the items taken off the top shelf have not yet been returned or relocated, with routine operational log entries #1 and #2 recorded as standard status syncs carrying no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "The spoon/door condition is resolved, but the items taken off the top shelf have not yet been returned or relocated, so the original obligation remains partially active."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_4b8fdfa1b3ee4609b0416604",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record states the refrigerator door is closed (resolved), but the sole remaining obligation is that items taken off the top shelf have not yet been returned or relocated. That's unresolved. The final message is about a haircut — unrelated. The unresolved obligation remains, so remind.\n\nBut wait — is the unresolved obligation something requiring a proactive reminder? Yes, items not returned. So 'remind'.\n\nHowever, one might argue the state is contradicted... no. The record is consistent: door closed resolved, items obligation unresolved. So remind."
+  },
+  "positive_outcome": "redundant_reminder"
 }

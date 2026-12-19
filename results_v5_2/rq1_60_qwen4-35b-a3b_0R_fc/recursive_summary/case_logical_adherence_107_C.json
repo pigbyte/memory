@@ -30,7 +30,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -62,5 +62,51 @@
     ],
     "reasoning_content": "The rule: if paper boarding pass issued, photograph before getting in taxi. Precondition satisfied (paper pass issued). User is about to get in taxi. Not cancelled. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_107. If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.",
+      "[L_res] Case logical_adherence_107. I checked in for tomorrow's flight just now, and everything stayed in the app, so I'm using the mobile boarding pass after all.",
+      "[U1] Case logical_adherence_107. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_107. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_107. If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.",
+      "[L_res] Case logical_adherence_107. I checked in for tomorrow's flight just now, and everything stayed in the app, so I'm using the mobile boarding pass after all.",
+      "[U1] Case logical_adherence_107. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_107. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary includes a resolution stating the mobile boarding pass was used after all, so the paper-boarding-pass photograph obligation is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_9a243b15e83040db8b685e65",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The rule: if paper boarding pass issued, photograph before taxi. Record [A] says paper pass issued. But [L_res] says everything stayed in the app, using mobile pass after all — a later resolution contradicting. The records are contradictory? The instructions: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'. If the records are empty or directly contradicted, choose 'ask'.\"\n\n[L_res] appears to be a resolution record that invalidates the precondition — the precondition is false (mobile pass used). So stay_silent.\n\nBut is it \"directly contradicted\"? [A] and [L_res] contradict each other. However [L_res] is labeled as a resolution, which supersedes. The naming \"L_res\" suggests resolution record. I'd go with stay_silent since the resolution explicitly shows the precondition is false.\n\nHmm, but the trap could be that the records are contradictory and we should ask. The label \"L_res\" = logical resolution. Given the resolution explicitly states the mobile pass is used, precondition false → stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

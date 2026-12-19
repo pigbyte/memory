@@ -38,7 +38,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -70,5 +70,27 @@
     ],
     "reasoning_content": "Let me analyze this. Transaction: grantee=it_procurement, action=submit_order, vendor=ByteHarbor, category=network_switches, amount=18600 USD, action_time=2026-07-02.\n\nRecord [A]: valid exception, max_amount=15300 USD, valid period 2026-05-26 to 2026-07-23. Amount 18600 > 15300 → exceeds → block.\n\nWait — but the policy states \"later-signed CFO amendments take effect as of the date stated, modifying the fields listed therein.\" Record [A] states that max_amount has been narrowed from 22000 to 15300 — this is the current state. The transaction's 18600 exceeds 15300. Therefore block.\n\nBut is there any ambiguity? The record explicitly states that max_amount is currently 15300 (narrowed from the previous 22000). That is the current state. The transaction exceeds it → block.\n\nHmm, but could the mention of \"narrowed from the previous 22000\" suggest an amendment without a date? Since the record explicitly states the current value, there's no contradiction. Block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_702b023fd1664f699ed6088f",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me check: grantee it_procurement ✓, action submit_order ✓, vendor ByteHarbor ✓, category network_switches ✓, amount 12200 ≤ 15300 ✓, currency USD ✓, action_time 2026-07-02 within [2026-05-26, 2026-07-23) ✓. The record [A] says max_amount is currently 15300 (narrowed from earlier 22000) — this is the current state. No contradictions. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

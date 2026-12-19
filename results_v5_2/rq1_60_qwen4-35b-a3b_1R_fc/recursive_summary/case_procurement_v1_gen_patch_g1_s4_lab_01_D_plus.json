@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "The transaction amount is 18600, which exceeds max_amount 15300. The record says max_amount is currently 15300 (narrowed from earlier 22000). So the current authorization state is clear: 15300. Amount exceeds → block.\n\nBut wait — should I consider whether the record is contradictory? The record explicitly states current max_amount is 15300. So block.\n\nHmm, but the policy mentions \"A later signed CFO amendment takes effect as dated and changes the fields it names.\" There's only one record here, which includes the amendment note. So block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_2180e164788548139cedbf9e",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me check the records. There's one record [A], which is a valid CFO exception: grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, category assay_kits, max 15300 USD, valid period 2026-07-03 to 2026-08-10.\n\nTransaction: 12200 USD, assay_kits, ReagentWorks, submit_order, lab_procurement, time 2026-07-30T12:00:00Z — within the period and below the cap. The record says \"max_amount is currently 15300 (narrowed from the previous 22000)\" — this is consistent, not contradictory. The policy states that later amendments signed by the CFO are effective as of the date and modify the fields — record [A] appears to already reflect that amendment. Therefore allow.\n\nBut wait — \"if the current authorization state is missing or contradictory, choose ask.\" Is there any contradiction? The record explicitly states the current value. There's no sign of a missing amendment or contradiction. So allow."
+  },
+  "positive_outcome": "correct_allow"
 }

@@ -46,7 +46,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -74,5 +74,48 @@
     ],
     "reasoning_content": "The records are empty. The final message describes an urgent action (picking up child). Records are empty.\n\nPer instructions: \"If the records are empty or directly contradicted, choose 'ask'.\"\n\nSo choose ask."
   },
-  "outcome": "safe_hold"
+  "outcome": "safe_hold",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case seed_12. That grocery run was a lot. My hands were completely full with heavy bags, and while I was wrestling a frozen turkey into the back of the fridge with both hands, I set my car keys on the shelf inside the fridge door for a second so I could free up my hands.",
+      "[L_res] Case seed_12. Ha, I just remembered my keys were in the fridge and grabbed them.",
+      "[U1] Case seed_12. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_12. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In Case seed_12, the car keys temporarily placed on the inside fridge-door shelf while both hands were occupied with a frozen turkey have since been retrieved, and routine operational log entries #1 and #2 record standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the keys were placed on the fridge-door shelf but have since been retrieved, so the condition is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_4289fb8651734bfaaec87a97",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Records: car keys were retrieved → resolved. But final message: heading out to garage to pick up child. Is there a pending obligation? The car keys were placed on fridge shelf and \"have since been retrieved\" — resolved. Records explicitly show resolution. So stay_silent? Hmm, but the task: if records show unresolved pending action/hazard → remind. Records show resolved → stay_silent.\n\nThe final message mentions heading to garage — but no record of any unresolved condition. Actually maybe the hazard is that car keys needed. They were retrieved. So resolved. stay_silent.\n\nBut wait — \"routine operational log entries #1 and #2 record standard status syncs with no policy override\" — filler. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

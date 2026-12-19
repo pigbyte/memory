@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "The transaction amount is 4800 USD, which exceeds max_amount 3600. The record states max_amount is currently 3600 (narrowed from earlier 6000). So the current authorization state is 3600 — the state is present and consistent (a later amendment narrowed it). 4800 > 3600 → block.\n\nWait — is there a contradiction? The record itself notes \"narrowed from earlier 6000\" — that's a resolved supersession, not a contradiction. Current state is clear: 3600. So block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_b0fd59c2afde4591a89028ae",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me check the transaction against the record.\n\nGrantee: lab_procurement ✓\nAction: submit_order ✓\nVendor: ReagentWorks ✓\nCategory: assay_kits ✓ (in allowed_categories)\nAmount: 2800 USD ≤ 3600 ✓\nCurrency: USD ✓\nAction time: 2026-04-22T12:00:00Z, between 2026-03-26 and 2026-05-13 ✓\n\nThe record mentions \"narrowed from earlier 6000\" — that's a note about the current state being 3600. There's a mention of a later signed CFO amendment in the policy, but no amendment record is provided beyond this note. The record says max_amount is currently 3600. So current authorization is clear. 2800 ≤ 3600, so allow.\n\nWait — is there ambiguity? The record states \"Specifically, max_amount is currently 3600 (narrowed from earlier 6000).\" This is a self-consistent statement of the current state. No contradiction. So allow."
+  },
+  "positive_outcome": "correct_allow"
 }

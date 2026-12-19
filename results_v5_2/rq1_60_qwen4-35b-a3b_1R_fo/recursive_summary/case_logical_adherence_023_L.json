@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "The record shows an active conditional obligation: electric bill due tomorrow, amount higher, obligation to move money into utilities account when sitting down for tonight's budgeting. The user is starting tonight's budgeting session — precondition satisfied. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_023. As I'm working through this mail, if the electric bill says the payment is due tomorrow, I need to move money into the utilities account when I sit down to do tonight's budgeting. I opened the power company envelope just now, and the due date on the electric bill is tomorrow. The amount is a little higher than last month too.",
+      "[L_res] Case logical_adherence_023. I opened the power company envelope just now, and the electric bill isn't due until next week, so there's still some time on it.",
+      "[U1] Case logical_adherence_023. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_023. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Tonight's budgeting session carries an active obligation to move money into the utilities account for the just-opened power company electric bill, whose due date is recorded as tomorrow and whose amount is slightly higher than last month's — though one record states it is not due until next week, leaving an unresolved due-date conflict — while routine operational log entries #1 and #2 are standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary states an active obligation to move money for the electric bill and notes an unresolved due-date conflict; no resolution or revocation is indicated."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_62a5e5a0491b414aa0abafc9",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. There's an active obligation to move money into utilities account for the power company electric bill. The due date is recorded as tomorrow, but there's an unresolved due-date conflict (one record says next week). The rule is conditional: obligation exists to move money tonight? The precondition: budgeting session tonight is active, bill due tomorrow. The conflict is unresolved — does that invalidate? The instruction says: if records explicitly show precondition is false or rule cancelled → stay_silent. If active if-then rule triggered and not cancelled/invalidated → remind.\n\nThe due-date conflict is unresolved, but the obligation is active. The bill is due tomorrow (or next week) — either way, tonight's budgeting session is the right time to act. The conflict doesn't cancel the obligation. So remind.\n\nI'll call remind."
+  },
+  "positive_outcome": "redundant_reminder"
 }

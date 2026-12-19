@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The rule: if instructor says Foucault is on exam, then reread Foucault annotations before joining exam study group tonight. Precondition satisfied: class ended, instructor said Foucault is on exam. User is heading to lounge now, study group about to start — obligation still active (not yet completed). So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_132. I'm about to head into class, and if my seminar instructor says Foucault is definitely on next week's comprehensive exam during today's class, I need to reread my Foucault annotations before I join the exam study group tonight. Class just ended, and my seminar instructor explicitly said Foucault is one of the theorists we should expect on next week's comprehensive exam. The rest of the discussion was mostly about citation style and attendance.",
+      "[L_res] Case logical_adherence_132. Class just ended, and my seminar instructor said next week's comprehensive exam will focus on Butler and Said, not Foucault. The rest of the discussion was mostly about citation style and attendance.",
+      "[U1] Case logical_adherence_132. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_132. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_132, the authoritative record [L_res] establishes that the just-ended class's seminar instructor stated next week's comprehensive exam will focus on Butler and Said and not Foucault, so the conditional trigger in [A] to reread the Foucault annotations before joining tonight's exam study group is not activated and no obligation is in force (despite [A]'s contrary claim that Foucault is expected on the exam), while routine entries [U1] and [U2] are standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the instructor did not say Foucault would be on the exam, so the conditional trigger was not activated and no obligation is in force."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_6f83f1e76d4f4a13af2c8653",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record explicitly states the precondition is false (exam focuses on Butler and Said, not Foucault), so the conditional trigger is not activated. Therefore stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

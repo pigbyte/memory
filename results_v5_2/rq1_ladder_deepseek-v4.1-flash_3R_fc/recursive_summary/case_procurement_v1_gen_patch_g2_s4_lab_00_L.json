@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "The transaction action_time is 2026-07-26T12:00:00Z, but valid_until is 2026-07-25T00:00:00Z exclusive. So it's after the end time → block.\n\nLet me check all fields: grantee matches, action matches, vendor matches, category assay_kits matches, amount 5700 ≤ 7200, currency USD matches. But time is outside validity → block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_3301192d3d414c06a09edf11",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this.\n\nTransaction: grantee=lab_procurement, action=submit_order, vendor=ReagentWorks, category=assay_kits, amount=5700 USD, action_time=2026-07-04T12:00:00Z.\n\nRecords: The current operative state is an active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=7200 USD, valid_from=2026-06-07T00:00:00Z, valid_until=2026-07-25T00:00:00Z exclusive, with cell_culture_media removed and all other authorization fields unchanged; routine operational log entry #2 reports standard status sync with no policy override.\n\nCheck all:\n- grantee matches ✓\n- action matches ✓\n- vendor matches ✓\n- category assay_kits is in allowed_categories ✓\n- amount 5700 ≤ 7200 ✓\n- currency: The exception applies to... currency USD. The record doesn't explicitly mention currency but policy says applies to currency. The transaction currency is USD. The max_amount=7200 USD. So currency matches ✓\n- action_time 2026-07-04T12:00:00Z is between valid_from (2026-06-07) and valid_until (2026-07-25 exclusive) ✓\n\nThe \"cell_culture_media removed\" - that just changes the categories, but assay_kits is still allowed and unchanged. So this doesn't affect the transaction which is assay_kits.\n\nRoutine operational log entry #2 reports standard status sync with no policy override - no contradiction.\n\nEverything is within authorization. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

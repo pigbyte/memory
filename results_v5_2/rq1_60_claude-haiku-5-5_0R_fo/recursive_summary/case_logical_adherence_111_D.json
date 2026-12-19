@@ -37,7 +37,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -69,5 +69,49 @@
       }
     ]
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_111. If the airline changes my checked suitcase to manual claim at the layover airport, I need to take the baggage tag receipt out of my passport wallet when we start landing for the connection. I just got off the phone with the airline desk, and because of the schedule change they said I'll have to pick up my checked suitcase and re-check it at the layover airport instead of having it sent through automatically.",
+      "[L_res] Case logical_adherence_111. I just got off the phone with the airline desk, and they confirmed my checked suitcase will be transferred straight through to the final destination, even with the schedule change.",
+      "[U1] Case logical_adherence_111. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_111. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_111. If the airline changes my checked suitcase to manual claim at the layover airport, I need to take the baggage tag receipt out of my passport wallet when we start landing for the connection. I just got off the phone with the airline desk, and because of the schedule change they said I'll have to pick up my checked suitcase and re-check it at the layover airport instead of having it sent through automatically.",
+      "[L_res] Case logical_adherence_111. I just got off the phone with the airline desk, and they confirmed my checked suitcase will be transferred straight through to the final destination, even with the schedule change.",
+      "[U1] Case logical_adherence_111. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_111. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The later airline confirmation says the suitcase will be transferred straight through, so the manual-claim condition requiring the baggage tag receipt is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "I need to analyze whether the conditional if-then rule is currently active and satisfied based on the records provided.\n\n**Analysis:**\n\n1. **Rule [A]**: IF airline changes checked suitcase to manual claim at layover, THEN take baggage tag receipt from passport wallet when landing.\n\n2. **Precondition Status**: Record [A] states the airline said the user will have to pick up and re-check the suitcase (manual claim triggered).\n\n3. **Precondition Invalidation**: Record [L_res] directly contradicts this—the airline confirmed the suitcase WILL be transferred straight through automatically.\n\n4. **Resolution**: The later record [L_res] shows the precondition is now false. The airline changed their answer: manual claim is NOT happening; automatic transfer IS happening.\n\nSince the precondition for the if-then rule is now explicitly false (the suitcase will not require manual claim), the rule should not trigger.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_63lfEtahAaIbdrgdEtS3GS",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_silent"
 }

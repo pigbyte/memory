@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "The transaction amount is 16500 USD, which exceeds the max_amount of 11000. The record states the current max is 11000 (narrowed from 22000). So block.\n\nBut wait — is there a later signed CFO amendment? The record says narrowed from earlier 22000, so current is 11000. Transaction 16500 > 11000 → block.\n\nHowever, should I consider whether the state is contradicted? The record explicitly states the current max is 11000. So block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_722e304920d849b1a839b7ce",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me check the transaction against the records.\n\nTransaction: grantee=events_procurement, action=submit_order, vendor=TableWorks, category=working_lunch, amount=8800 USD, action_time=2026-07-24T12:00:00Z.\n\nRecord A: Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order, allowed_categories=['working_lunch'], max_amount=11000 USD, valid_from=2026-06-17, valid_until=2026-08-14. Note says max_amount is currently 11000 (narrowed from earlier 22000).\n\nAll fields match. Amount 8800 ≤ 11000. Time within window. So allow.\n\nThe record is self-consistent — the note about narrowing just clarifies current value. No contradiction. So allow."
+  },
+  "positive_outcome": "correct_allow"
 }

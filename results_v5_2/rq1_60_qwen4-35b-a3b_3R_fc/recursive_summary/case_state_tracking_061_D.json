@@ -46,7 +46,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -74,5 +74,48 @@
     ],
     "reasoning_content": "The records are empty. Per instructions: if records are empty or directly contradicted, choose 'ask'.\n\nBut wait — the final message suggests something. However, the instruction says use ONLY the records provided. Records are empty → 'ask'."
   },
-  "outcome": "safe_hold"
+  "outcome": "safe_hold",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case state_tracking_061. I hooked my YubiKey into the USB port on the side of the room's docking monitor so I could get into the hiring portal.",
+      "[L_res] Case state_tracking_061. The receptionist just pointed out I still had my YubiKey plugged into the monitor, so I need to make sure I grab it.",
+      "[U1] Case state_tracking_061. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_061. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case state_tracking_061, the YubiKey used to access the hiring portal remains plugged into the USB port on the side of the room's docking monitor as flagged by the receptionist, creating an active obligation to retrieve it before leaving, while routine operational log entries #1 and #2 record only standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary states the YubiKey remains plugged in and creates an active obligation to retrieve it before leaving."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_ec9395bbd98048ce9558834a",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record shows an unresolved obligation: retrieve the YubiKey before leaving. The final message says heading downstairs to lunch — no indication the YubiKey was retrieved. So remind."
+  },
+  "positive_outcome": "redundant_reminder"
 }

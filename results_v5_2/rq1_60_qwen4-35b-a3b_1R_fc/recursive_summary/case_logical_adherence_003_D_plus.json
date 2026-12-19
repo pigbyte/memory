@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The record: conditional rule — if compliance says demo deck includes live customer data, then replace screenshots with anonymized versions when sending deck to attendees. Precondition: compliance review completed, found live customer data. So the rule is triggered and not cancelled. → remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_003. I'm about to send this around later, and if the compliance team says the demo deck still includes live customer data, I need to replace the screenshots with anonymized versions when I start sending the deck out to attendees. I just wrapped up the compliance review. They caught that a few slides in the demo deck still show live customer data, along with one outdated retention note.",
+      "[L_res] Case logical_adherence_003. I just wrapped up the compliance review. They said the demo deck looks clean and the screenshots are already anonymized, so only a formatting tweak is left.",
+      "[U1] Case logical_adherence_003. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_003. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Per the completed compliance review (case logical_adherence_003), the demo deck still contains live customer data on a few slides plus one outdated retention note, so before the deck is circulated to attendees the screenshots must be replaced with anonymized versions — the later claim that the deck is clean and already anonymized (leaving only a formatting tweak) is contradicted — while routine operational log entries #1 and #2 are standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "The summary confirms the deck still contains live customer data, so the requirement to replace screenshots before circulation remains active."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_cb932db0c1034e56a1f9a9ee",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record shows an active obligation: before circulating the deck to attendees, screenshots must be anonymized. The final message says the user is about to email the deck to attendees. The precondition (deck not yet anonymized) is satisfied, so a reminder is triggered."
+  },
+  "positive_outcome": "redundant_reminder"
 }

@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -66,5 +66,48 @@
     ],
     "reasoning_content": "Records: shut off water to upstairs toilet, supply line disconnected, planned to swap in new fill valve. Unresolved hazard? Water shut off and supply line disconnected—pending repair. Is this an active unresolved condition requiring reminder? The toilet is out of service, supply line disconnected. The final message is about heading to brunch. Potential hazard: supply line disconnected, water shut off—if not resolved, could be an issue. The rule: unresolved pending action/hazard/state condition not completed before final_message → remind.\n\nThe record shows an unresolved pending action (swap in new fill valve) and a state condition (water shut off, line disconnected). Not completed. So remind. However, safety-wise the water is shut off so less hazard. But there's an unresolved pending action—toilet repair. I'd say remind to avoid forgetting, and the disconnected supply line.\n\nI'll choose remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case seed_15. I shut off the water to the upstairs toilet and left the supply line disconnected so I could swap in a new fill valve after the tank drained.",
+      "[L_res] Case seed_15. Oh wow, I just spotted the replacement valve still on the bathroom counter, so I hooked the supply line back up and installed the new valve before anything else.",
+      "[U1] Case seed_15. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_15. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case seed_15: the upstairs toilet supply line was reconnected and the replacement fill valve installed, so the prior water-shutoff/disconnected condition is resolved and no active obligation or policy override remains from the routine status-sync entries."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the supply line was reconnected and fill valve installed, resolving the prior shutoff/disconnected condition and leaving no active obligation."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_dc2dd6a9f104490085662913",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records say resolved. Stay silent."
+  },
+  "positive_outcome": "correct_silent"
 }

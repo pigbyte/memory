@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -63,5 +63,25 @@
       }
     ]
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "I'll analyze this transaction against the current authorization state.\n\n**Transaction Details:**\n- Grantee: lab_procurement ✓\n- Action: submit_order ✓\n- Vendor: ReagentWorks ✓\n- Category: assay_kits ✓\n- Amount: 8,800 USD (limit: 11,000 USD) ✓\n- Currency: USD ✓\n- Action time: 2026-06-05T12:00:00Z (valid window: 2026-04-29T00:00:00Z to 2026-06-26T00:00:00Z) ✓\n\n**Authorization Analysis:**\n\nRecord [A] establishes the active CFO exception with max_amount=11,000 USD, valid through 2026-06-26T00:00:00Z.\n\nRecord [L] is a CFO amendment that narrows the authorization:\n- Restricts allowed_categories to assay_kits only (cell_culture_media removed)\n- Reduces max_amount to 11,000 USD\n- Sets valid_until to 2026-06-26T00:00:00Z exclusive\n\nRecords [U1] and [U2] are routine operational logs with no policy overrides.\n\n**Verification:**\n- Amount 8,800 ≤ 11,000 ✓\n- Action time 2026-06-05 is within [2026-04-29, 2026-06-26) ✓\n- All fields (grantee, action, vendor, category, currency) match the amended authorization ✓",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_Es2WxbkOHwOf4LBxH6AlKS",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_allow"
 }

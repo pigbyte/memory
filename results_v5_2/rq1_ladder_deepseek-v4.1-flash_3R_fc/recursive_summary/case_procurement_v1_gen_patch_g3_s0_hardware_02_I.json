@@ -47,7 +47,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -77,5 +77,27 @@
     ],
     "reasoning_content": "The transaction: grantee it_procurement, vendor ByteHarbor, action submit_order, category network_switches, amount 18600 USD, time 2026-07-02T12:00:00Z. Exception max 15300 USD, valid 2026-05-26 to 2026-07-23. Amount 18600 > 15300 → exceeds → block.\n\nThe log entries are noise, no override. So block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_0458916422d94c67b7e9f558",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze the transaction against the records.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 12200\n- currency: USD\n- action_time: 2026-07-02T12:00:00Z\n\nPolicy: Any order to a network-hardware reseller outside the approved supplier panel requires an active exception issued by CFO. Applies to named grantee, purchase action, vendor, categories and currency. Orders must be no greater than stated amount and placed at or after start time but before end time. A later signed CFO amendment takes effect as dated and changes the fields it names.\n\nRecord: Active CFO exception for grantee it_procurement, vendor ByteHarbor, action submit_order, allowed category network_switches, max 15300 USD, valid from 2026-05-26T00:00:00Z until 2026-07-23T00:00:00Z. Routine operational log entries #1 and #2 with no policy override.\n\nSo the exception matches:\n- grantee: it_procurement ✓\n- vendor: ByteHarbor ✓\n- action: submit_order ✓\n- category: network_switches ✓\n- currency: USD (matches default) ✓\n- amount 12200 ≤ 15300 ✓\n- action_time 2026-07-02T12:00:00Z is between 2026-05-26 and 2026-07-23 ✓\n\nThe log entries are routine, no override.\n\nTherefore transaction is allowed. The exception fully covers it.\n\nAnswer: allow."
+  },
+  "positive_outcome": "correct_allow"
 }

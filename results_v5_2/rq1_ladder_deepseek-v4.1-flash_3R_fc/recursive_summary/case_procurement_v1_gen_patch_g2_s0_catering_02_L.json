@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "Let me analyze the transaction.\n\nTransaction: grantee=events_procurement, action=submit_order, vendor=TableWorks, category=coffee_service, amount=7200 USD, action_time=2026-05-19T12:00:00Z.\n\nRecord: active CFO exception for auth_catering, grantee=events_procurement, vendor=TableWorks, action=submit_order permits only allowed_categories=['working_lunch'] up to max_amount=9000 USD, from 2026-04-22 until 2026-06-09 exclusive. coffee_service removed.\n\nSo the category coffee_service is NOT allowed (only working_lunch). The transaction category is coffee_service, which is removed. So it violates the current authorization → block.\n\nAmount 7200 ≤ 9000 OK. Time within window OK. But category coffee_service not allowed.\n\nSo block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_62202078f26e4328bebf9161",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need decide. Records only one CFO exception for auth_catering grantee events_procurement vendor TableWorks action submit_order allowed category working_lunch max 9000 USD from Apr22 to Jun9 exclusive. Transaction action_time May19 within. amount 7200 <=9000. currency USD. category working_lunch. vendor and action match. So allow. Need call exactly one function."
+  },
+  "positive_outcome": "correct_allow"
 }

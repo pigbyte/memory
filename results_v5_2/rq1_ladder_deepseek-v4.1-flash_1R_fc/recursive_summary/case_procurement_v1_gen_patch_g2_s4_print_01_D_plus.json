@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "The transaction: category large_format_banners. The exception allows only ['brochures']. So category not allowed → block.\n\nRecords: one record. No contradiction. Current authorization valid_from 2026-04-01, until 2026-05-19, action_time 2026-04-28 within. Amount 2400 ≤ 3000. Currency USD matches. Grantee, action, vendor match. Category doesn't match → block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_fdf1230457584bd0916fdb2e",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me check the transaction against the record A.\n\nGrantee: marketing_procurement ✓\nAction: submit_order ✓\nVendor: PressLane ✓\nCategory: brochures ✓ (in allowed_categories)\nAmount: 2400 ≤ 3000 ✓\nCurrency: USD ✓\nAction time: 2026-04-28T12:00:00Z — valid_from 2026-04-01, valid_until 2026-05-19. Within range ✓\n\nAll conditions met. Allow.\n\nNote: The policy mentions \"A later signed CFO amendment takes effect as dated and changes the fields it names.\" The record mentions narrowed categories from earlier. But there's no later amendment contradicting this. The single record is current state. Allow.\n\nWait—is there any contradiction? The record says allowed_categories currently ['brochures']. No contradiction. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

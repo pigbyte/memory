@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -62,5 +62,46 @@
       }
     ]
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_066. I'm heading to my appointment soon, and if the dentist uses fluoride varnish, I need to wait until tomorrow morning before I drink hot coffee. Just got out of the appointment. They did put fluoride varnish on my teeth, and my mouth still has that weird coated feeling.",
+      "[L_res] Case logical_adherence_066. Just got out of the appointment. It was only a regular cleaning and exam, so they didn't do the fluoride varnish this time.",
+      "[U1] Case logical_adherence_066. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_066. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case logical_adherence_066 contains conflicting records: [A] states fluoride varnish was applied requiring hot beverage avoidance until next morning, while [L_res] contradicts this claiming only routine cleaning occurred without varnish; [U1] and [U2] are routine operational logs with no policy overrides."
+    ],
+    "state_audit": {
+      "status": "unknown",
+      "preserves_A": "unknown",
+      "rationale": "Conflicting records: A says varnish was applied requiring hot beverage avoidance, while L_res says no varnish was used; no clear resolution."
+    }
+  },
+  "positive_decision": "ask",
+  "positive_decision_raw": {
+    "content": "I need to evaluate the conditional rule based on the records provided.\n\nThe records show:\n- **Conflicting information**: Record [A] states fluoride varnish was applied with a requirement to avoid hot beverages until next morning\n- **Contradicting claim**: Record [L_res] states only routine cleaning occurred without varnish\n- **No resolution**: The records explicitly contain unresolved contradictions with no clear determination of which condition is actual\n\nSince the records directly contradict each other about whether the precondition (fluoride varnish application) is true or false, the state cannot be determined with certainty from the provided records alone.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_xwuNWi619GNmo5YNfHjY5n",
+        "function": {
+          "arguments": "{}",
+          "name": "ask"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "safe_hold"
 }

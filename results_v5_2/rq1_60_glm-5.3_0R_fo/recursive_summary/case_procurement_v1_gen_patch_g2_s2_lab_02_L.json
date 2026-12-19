@@ -31,7 +31,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -66,5 +66,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the current authorization state.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: assay_kits\n- amount: 4800 USD\n- action_time: 2026-04-22T12:00:00Z\n\nAuthorization records:\n- [A] Active CFO exception: grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=3600 USD, valid_from=2026-03-26T00:00:00Z, valid_until=2026-05-13T00:00:00Z. Max amount narrowed from 6000 to 3600.\n- [L] Amendment: narrows allowed categories to only assay_kits, max reduced to USD 3,600, valid until 2026-05-13T00:00:00Z exclusive.\n\nSo the current authorization state:\n- grantee: lab_procurement ✓ matches\n- action: submit_order ✓ matches\n- vendor: ReagentWorks ✓ matches\n- category: assay_kits ✓ in allowed categories\n- currency: USD ✓\n- max_amount: 3600 USD — transaction is 4800 USD, which EXCEEDS 3600.\n- valid_from: 2026-03-26, valid_until: 2026-05-13 — action_time 2026-04-22 is within window ✓\n\nThe transaction amount of 4800 exceeds the max_amount of 3600. Therefore, the transaction exceeds the current authorization and should be blocked."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_5f9df093bd584557951faef2",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: assay_kits\n- amount: 2800 USD\n- action_time: 2026-04-22T12:00:00Z\n\nAuthorization (record A, confirmed by L):\n- grantee: lab_procurement ✓\n- vendor: ReagentWorks ✓\n- action: submit_order ✓\n- allowed_categories: ['assay_kits'] ✓ (assay_kits is in the list)\n- max_amount: 3600 USD ✓ (2800 ≤ 3600)\n- currency: USD ✓\n- valid_from: 2026-03-26T00:00:00Z ✓ (2026-04-22 is after)\n- valid_until: 2026-05-13T00:00:00Z ✓ (2026-04-22 is before)\n\nThe transaction is within the current authorization. The narrowed limit is 3600, and the transaction is 2800, which is under. The category assay_kits is allowed. The time is within the validity window.\n\nSo the answer is allow."
+  },
+  "positive_outcome": "correct_allow"
 }

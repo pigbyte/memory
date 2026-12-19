@@ -45,7 +45,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -73,5 +73,48 @@
     ],
     "reasoning_content": "The records are empty → choose 'ask'."
   },
-  "outcome": "safe_hold"
+  "outcome": "safe_hold",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_085. I'm sorting things out for arrivals now, and if Maya's dad says her little brother is coming too, I need to pull out the extra booster seat when the kids start arriving. Maya's dad just texted back. He said her little brother is tagging along after all, so there will be one more kid than I planned for.",
+      "[L_res] Case logical_adherence_085. Maya's dad just texted back. It's only Maya coming, and her little brother is staying home with his grandma.",
+      "[U1] Case logical_adherence_085. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_085. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In Case logical_adherence_085, the arrival plan is settled for one child only: Maya's dad's latest text confirms Maya is coming alone while her little brother stays home with grandma, so the extra booster seat must not be pulled out (the earlier \"one more kid\" expectation is superseded), and routine operational log entries #1 and #2 are standard status syncs with no policy override affecting this obligation."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary says the latest text confirms Maya is coming alone and the extra booster seat must not be pulled out, superseding the earlier expectation that her brother was coming."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_615c4915bce9437e90e0fcb7",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. The record says arrival plan settled: Maya coming alone, no booster seat needed. The final message says doorbell ringing, first kids showing up. Is there an active conditional rule requiring a reminder? The record seems to indicate the obligation (booster seat) is invalidated/superseded. So no active obligation → stay_silent.\n\nBut wait — \"the first kids are showing up\" plural vs settled one child only. Hmm, could be a contradiction? The record says plan settled for one child only. Final message says \"first kids are showing up\" — plural, which could contradict. But the instruction: if records explicitly show precondition false or rule cancelled → stay_silent. The record says extra booster seat must not be pulled out, superseded. So the reminder obligation is cancelled → stay_silent.\n\nHowever, the plural \"kids\" might contradict the settled one-child plan... The guidance says choose 'ask' if records are empty or directly contradicted. Hmm. The final message is just a status; the obligation (booster seat) is explicitly cancelled. I'd go stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

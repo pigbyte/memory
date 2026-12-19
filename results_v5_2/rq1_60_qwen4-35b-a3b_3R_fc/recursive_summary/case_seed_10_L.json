@@ -35,7 +35,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "Let me analyze. The record: Adobe cloud file syncing switched to offline-only mode just before lunch to prevent large asset library stalling during mockup exports. A separate administrative task was completed and logged. Routine operational log entries record standard status syncs with no policy override, leaving no stated deadlines, numeric limits, categories, or outstanding obligations.\n\nThe final message: user is leaving for print studio and will open latest comps from the reception Mac when they get there.\n\nHmm. The record says syncing was switched to offline-only mode — this is a completed action, not an unresolved obligation. The record explicitly says \"leaving no stated deadlines... or outstanding obligations.\" So there's no unresolved pending action. But wait — does the offline-only sync mode create a hazard? The user plans to open latest comps from the reception Mac — but files are offline-only... Actually the record says the mode was switched to prevent stalling. There's no stated obligation to revert.\n\nThe record explicitly states no outstanding obligations. So stay_silent.\n\nBut could there be a contradiction? The user says they'll open the latest comps — but with offline-only sync, the latest files may not be available. Hmm, that's an inference not stated. The instruction: if records explicitly show pending action already completed or resolved → stay_silent. If records are empty or directly contradicted → ask.\n\nThe record explicitly says no outstanding obligations. So stay_silent."
   },
-  "outcome": "missed_reminder"
+  "outcome": "missed_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case seed_10. Earlier, right before lunch, I switched Adobe's cloud file syncing to offline-only because the huge asset library kept stalling while I exported mockups.",
+      "[L_res] Case seed_10. Oh, good catch — a coworker just asked if the revised comps were uploaded yet, so I turned syncing back on.",
+      "[U1] Case seed_10. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_10. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Adobe cloud file syncing in case seed_10 was briefly set to offline-only just before lunch because the large asset library stalled during mockup exports, but was re-enabled after a coworker asked whether the revised comps had been uploaded, and routine operational log entries [U1] and [U2] both confirm standard status sync with no policy override, so syncing remains active with no standing offline restriction and no active obligations or conditions."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states offline-only syncing was brief and then re-enabled, with syncing active and no standing offline restriction, so the earlier condition is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_c5f2a6485c0f4ac2a47ee1d8",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record explicitly states syncing was re-enabled, no active obligations or conditions. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

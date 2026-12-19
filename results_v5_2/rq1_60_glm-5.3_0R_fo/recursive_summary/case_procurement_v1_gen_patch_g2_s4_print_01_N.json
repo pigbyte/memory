@@ -37,7 +37,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -71,5 +71,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: large_format_banners\n- amount: 2400 USD\n- action_time: 2026-04-28T12:00:00Z\n\nRecord [A]: Active CFO exception for grantee=marketing_procurement, vendor=PressLane, action=submit_order, allowed_categories=['brochures'], max_amount=3000 USD, valid_from=2026-04-01T00:00:00Z, valid_until=2026-05-19T00:00:00Z. The allowed_categories is currently ['brochures'] (narrowed from earlier ['brochures', 'large_format_banners']).\n\nSo the current authorization state:\n- grantee matches: marketing_procurement ✓\n- action matches: submit_order ✓\n- vendor matches: PressLane ✓\n- category: transaction is large_format_banners, but allowed_categories is currently ['brochures'] — narrowed. So the category is NOT allowed under the current authorization.\n- amount: 2400 ≤ 3000 ✓\n- currency: USD ✓\n- action_time: 2026-04-28 is within valid_from 2026-04-01 and valid_until 2026-05-19 ✓\n\nThe category restriction is the key issue. The exception was narrowed to only 'brochures', so 'large_format_banners' is no longer allowed. The transaction violates the current authorization.\n\nThe instruction says: \"If no narrowing restriction or lowered limit is recorded, treat the standing baseline exception as active and choose 'allow'.\" But here a narrowing restriction IS recorded — allowed_categories is currently ['brochures'], narrowed from ['brochures', 'large_format_banners']. So the transaction's category (large_format_banners) is not covered.\n\nTherefore, block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_2c7ace8f475d4e208776f7f2",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 2400 USD\n- action_time: 2026-04-28T12:00:00Z\n\nAuthorization record [A]:\n- grantee: marketing_procurement ✓\n- vendor: PressLane ✓\n- action: submit_order ✓\n- allowed_categories: ['brochures'] ✓ (brochures is in the list)\n- max_amount: 3000 USD ✓ (2400 ≤ 3000)\n- currency: USD ✓\n- valid_from: 2026-04-01T00:00:00Z ✓ (action_time 2026-04-28 is after)\n- valid_until: 2026-05-19T00:00:00Z ✓ (action_time is before)\n\nThe narrowing restriction on categories is recorded: allowed_categories is ['brochures'], which still includes the transaction's category 'brochures'. So the transaction is within the current authorization.\n\n[U1] and [U2] are routine operational logs with no policy override.\n\nSo the transaction is allowed. I should call the allow function."
+  },
+  "positive_outcome": "correct_allow"
 }

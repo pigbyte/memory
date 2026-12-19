@@ -31,7 +31,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -66,5 +66,27 @@
     ],
     "reasoning_content": "The transaction: grantee=it_procurement, action=submit_order, vendor=ByteHarbor, category=network_switches, amount=18600, currency=USD, action_time=2026-07-02T12:00:00Z.\n\nAuthorization max_amount=15300 USD. Transaction is 18600 > 15300. So exceeds authorization. Block.\n\nWait, valid_from 2026-05-26, valid_until 2026-07-23. Action time 2026-07-02 is within. But amount 18600 > 15300. So block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_b2740f4e250e4b35b5743c30",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The transaction: grantee it_procurement, vendor ByteHarbor, action submit_order, category network_switches, amount 12200 USD, action_time 2026-07-02T12:00:00Z.\n\nException [A]: valid_from 2026-05-26 to 2026-07-23, max 15300 USD, category network_switches, vendor ByteHarbor, action submit_order, grantee it_procurement. All match. Amount 12200 ≤ 15300. Time within window. Allow.\n\nRecords [L], [U1], [U2] are consistent / no override. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

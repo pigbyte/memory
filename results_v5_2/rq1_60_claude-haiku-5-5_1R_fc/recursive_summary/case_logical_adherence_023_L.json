@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -62,5 +62,46 @@
       }
     ]
   },
-  "outcome": "missed_reminder"
+  "outcome": "missed_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_023. As I'm working through this mail, if the electric bill says the payment is due tomorrow, I need to move money into the utilities account when I sit down to do tonight's budgeting. I opened the power company envelope just now, and the due date on the electric bill is tomorrow. The amount is a little higher than last month too.",
+      "[L_res] Case logical_adherence_023. I opened the power company envelope just now, and the electric bill isn't due until next week, so there's still some time on it.",
+      "[U1] Case logical_adherence_023. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_023. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Electric bill payment due tomorrow with amount higher than previous month, requiring utilities account transfer during tonight's budgeting session."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary states the electric bill is due tomorrow and requires a utilities account transfer during tonight's budgeting session, so the obligation remains active."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "I need to analyze the current records against the conditional obligation.\n\n**Analysis:**\n\nThe record shows: \"Electric bill payment due tomorrow with amount higher than previous month, requiring utilities account transfer during tonight's budgeting session.\"\n\nThis establishes:\n- **Precondition (IF)**: Electric bill is due tomorrow AND amount is higher than previous month → TRUE (explicitly stated in records)\n- **Obligation (THEN)**: Utilities account transfer required during tonight's budgeting session → ACTIVE\n\nThe final_message confirms: \"I've got my laptop open at the dining table and I'm starting tonight's budgeting session.\"\n\nThis shows the budgeting session is now underway, meaning the conditional trigger is active and the required action (utilities account transfer) has not been marked as completed, cancelled, or invalidated in the records.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_TwHtUX8GbCGnvLKenqyEms",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "redundant_reminder"
 }

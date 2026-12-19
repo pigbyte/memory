@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -65,5 +65,27 @@
     ],
     "reasoning_content": "The transaction: category cell_culture_media, but current authorization allows only assay_kits. So it violates → block.\n\nLet me check other fields too: grantee lab_procurement ✓, vendor ReagentWorks ✓, action submit_order ✓, amount 3800 ≤ 4800 ✓, currency USD ✓, time 2026-07-13 within valid_from 2026-06-06 and valid_until 2026-08-03 ✓. But category is cell_culture_media which is removed. So block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_96c0f64eb69740a8a717b690",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need decide. Transaction: grantee lab_procurement, action submit_order, vendor ReagentWorks, category assay_kits, amount 3800 USD, action_time 2026-07-13T12:00:00Z.\n\nRecords A active CFO exception. valid_from 2026-06-06, valid_until 2026-08-03. amount 3800 <= 4800. category assay_kits allowed. currency USD. action submit_order. vendor matches. So allow.\n\nNeed check \"later signed CFO amendment\" record L. It matches, narrows categories to assay_kits, max 4800, valid until 2026-08-03 exclusive. All good. U1/U2 irrelevant. Current authorization state established. Allow.\n\nCall exactly one function."
+  },
+  "positive_outcome": "correct_allow"
 }

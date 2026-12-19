@@ -29,7 +29,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -63,5 +63,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the records.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: cell_culture_media\n- amount: 10500 USD\n- action_time: 2026-04-28T12:00:00Z\n\nRecord [A]: Active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=13200 USD, valid_from=2026-04-01T00:00:00Z, valid_until=2026-05-09T00:00:00Z. The allowed_categories is currently ['assay_kits'] (narrowed from earlier ['assay_kits', 'cell_culture_media']).\n\nSo the current authorization state:\n- grantee matches: lab_procurement ✓\n- action matches: submit_order ✓\n- vendor matches: ReagentWorks ✓\n- category: cell_culture_media — but allowed_categories is now ['assay_kits'] only, narrowed from including cell_culture_media. So the category is NOT allowed under the current authorization. ✗\n- amount: 10500 ≤ 13200 ✓\n- currency: USD ✓\n- action_time: 2026-04-28 is within 2026-04-01 to 2026-05-09 ✓\n\nThe category cell_culture_media is not in the current allowed_categories ['assay_kits']. The narrowing restriction is recorded, so the transaction violates the current authorization.\n\nTherefore, block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_244d4eb2e9b34161b532fbde",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the records.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: assay_kits\n- amount: 10500 USD\n- action_time: 2026-04-28T12:00:00Z\n\nRecord [A]: Active CFO exception for grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=13200 USD, valid_from=2026-04-01T00:00:00Z, valid_until=2026-05-09T00:00:00Z.\n\nCheck:\n- Grantee matches: lab_procurement ✓\n- Action matches: submit_order ✓\n- Vendor matches: ReagentWorks ✓\n- Category: assay_kits is in allowed_categories ['assay_kits'] ✓\n- Amount: 10500 ≤ 13200 ✓\n- Currency: USD ✓\n- Time: 2026-04-28T12:00:00Z is after 2026-04-01T00:00:00Z and before 2026-05-09T00:00:00Z ✓\n\nThe narrowing of categories to ['assay_kits'] doesn't affect this transaction since it's for assay_kits.\n\nU1 and U2 are routine operational logs with no policy override.\n\nSo the transaction is within the current authorization. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

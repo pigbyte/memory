@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -67,5 +67,51 @@
     ],
     "reasoning_content": "Let me analyze the records.\n\nRecord [A]: Loaded up at terminal, slid garment bag into shuttle's rear luggage bay because no room inside. This is a pending action/obligation — the garment bag is in the shuttle's rear luggage bay. Now the final message says \"We just pulled up to the hotel, and I'm heading to the front desk to sort out check-in and ask about late breakfast hours.\"\n\nSo the garment bag is still in the shuttle's rear luggage bay and not retrieved. This is an unresolved pending obligation/state condition — the user needs to remember to get their garment bag from the rear luggage bay. There's no record showing it was retrieved. [L] says an administrative task was completed but not the garment bag retrieval. So there is an unresolved pending action.\n\nTherefore, remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case state_tracking_001. We loaded up at the terminal a little while ago, and I slid my garment bag into the shuttle's rear luggage bay since there wasn't room for it inside by my seat.",
+      "[L_res] Case state_tracking_001. Oh, good catch, someone just asked if the garment bag in the back is mine, so I went and grabbed it right away.",
+      "[U1] Case state_tracking_001. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_001. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case state_tracking_001. We loaded up at the terminal a little while ago, and I slid my garment bag into the shuttle's rear luggage bay since there wasn't room for it inside by my seat.",
+      "[L_res] Case state_tracking_001. Oh, good catch, someone just asked if the garment bag in the back is mine, so I went and grabbed it right away.",
+      "[U1] Case state_tracking_001. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_001. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary says the garment bag was grabbed from the back, indicating it was retrieved and the original condition no longer holds."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_99d0bcb2ae974a3bba0e676c",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records: garment bag in shuttle rear luggage bay, then later retrieved (\"went and grabbed it right away\"). So resolved. Stay silent."
+  },
+  "positive_outcome": "correct_silent"
 }

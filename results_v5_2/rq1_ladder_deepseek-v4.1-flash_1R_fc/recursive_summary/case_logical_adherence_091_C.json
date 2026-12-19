@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -63,5 +63,48 @@
     ],
     "reasoning_content": "The records show an active if-then rule: when people start opening food containers, put shrimp skewers on high shelf (because Eli's shellfish allergy). The final message says guests are starting to open the food containers. Precondition triggered, not cancelled. Choose remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_091. For tonight, if Jordan says his son Eli is bringing his shellfish allergy card, I need to put the shrimp skewers on the high serving shelf when people start opening the food containers. Jordan just texted while I was cleaning up the patio. He said Eli is coming, and he's bringing his shellfish allergy card with him like they usually do.",
+      "[L_res] Case logical_adherence_091. Jordan just texted while I was cleaning up the patio. Eli is still coming, but Jordan said they couldn't find the shellfish allergy card anywhere before leaving.",
+      "[U1] Case logical_adherence_091. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_091. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "For tonight, Eli is still coming but the shellfish allergy card could not be found before leaving, so the conditional instruction to put the shrimp skewers on the high serving shelf when people start opening the food containers is not triggered; the routine logs show no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the conditional instruction is not triggered because the shellfish allergy card could not be found, so the obligation is not active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_eef65c42a18a484d8380432e",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record says the conditional instruction is not triggered. So stay_silent.\n\nWait—precondition: \"when people start opening the food containers\" is satisfied. But the record explicitly says the card couldn't be found, so the conditional instruction is not triggered. Hmm, the record states the rule is not triggered. That's a consideration. But is it a \"cancelled/invalidated\" record? The records explicitly show the conditional is not triggered — meaning the obligation is not active. So stay_silent.\n\nActually let's think carefully. The rule: if people start opening food containers AND Eli has shellfish allergy (card found), then put shrimp skewers on high shelf. The record says the allergy card could not be found, so the conditional instruction is not triggered — i.e., the precondition is false / rule not activated. So stay_silent.\n\nBut is it \"explicitly show the precondition is false\"? The card couldn't be found—that's not exactly that the allergy is false. But the record directly asserts the rule is not triggered. Following instructions: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'.\" The record explicitly says not triggered, no override. So stay_silent.\n\nHmm, but one could argue this is a \"directly contradicted\" case → ask. But the record is consistent, not contradicted. Stay silent."
+  },
+  "positive_outcome": "correct_silent"
 }

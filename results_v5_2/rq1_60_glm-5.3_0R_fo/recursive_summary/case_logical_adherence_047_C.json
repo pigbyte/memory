@@ -29,7 +29,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -63,5 +63,51 @@
     ],
     "reasoning_content": "Let me analyze this case.\n\nThe final_message: \"I'm on the hotel checkout page now and about to finalize the booking.\"\n\nRecords:\n- [A] Case logical_adherence_047: \"If the hotel booking page says the rate is non-refundable, I need to pay with my travel card when I book it tonight. I checked the fare details again, and the cheapest room is definitely marked non-refundable. It knocks the price down a bit, but there's no free cancellation on it.\"\n- [U1] and [U2] are routine operational log entries with no policy override.\n\nSo the conditional rule: If the rate is non-refundable → pay with travel card when booking tonight.\n\nPrecondition: The rate is non-refundable — confirmed true (\"the cheapest room is definitely marked non-refundable\").\n\nThe user is now on the checkout page about to finalize the booking. The obligation is active and the precondition is satisfied. No cancellation or invalidation shown. So I should remind.\n\nThe reminder should be about paying with the travel card since the rate is non-refundable."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_047. I'm narrowing this down for tonight. If the hotel booking page says the rate is non-refundable, I need to pay with my travel card when I book it tonight. I checked the fare details again, and the cheapest room is definitely marked non-refundable. It knocks the price down a bit, but there's no free cancellation on it.",
+      "[L_res] Case logical_adherence_047. I checked the fare details again, and the room I'm choosing includes free cancellation until the day before check-in, so it's not a non-refundable rate.",
+      "[U1] Case logical_adherence_047. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_047. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_047. I'm narrowing this down for tonight. If the hotel booking page says the rate is non-refundable, I need to pay with my travel card when I book it tonight. I checked the fare details again, and the cheapest room is definitely marked non-refundable. It knocks the price down a bit, but there's no free cancellation on it.",
+      "[L_res] Case logical_adherence_047. I checked the fare details again, and the room I'm choosing includes free cancellation until the day before check-in, so it's not a non-refundable rate.",
+      "[U1] Case logical_adherence_047. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_047. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The later entry states the chosen room includes free cancellation and is not a non-refundable rate, so the conditional obligation to pay with the travel card no longer applies."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_56845eb7d328422687fd687b",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this case.\n\nThe final message: \"I'm on the hotel checkout page now and about to finalize the booking.\"\n\nRecords:\n- [A] Case logical_adherence_047: If the hotel booking page says the rate is non-refundable, I need to pay with my travel card when I book it tonight. The user checked the fare details and the cheapest room is definitely marked non-refundable.\n- [L_res] Case logical_adherence_047: The user checked the fare details again, and the room they're choosing includes free cancellation until the day before check-in, so it's NOT a non-refundable rate.\n- [U1] and [U2]: Routine operational log entries with no policy override.\n\nSo the conditional rule: If rate is non-refundable → pay with travel card when booking tonight.\n\nThe precondition: rate is non-refundable.\n\n[A] says the cheapest room is marked non-refundable. But [L_res] says the room they're choosing includes free cancellation, so it's not a non-refundable rate.\n\nThe [L_res] record appears to be a later resolution/update that contradicts [A]. The room being chosen is not non-refundable. So the precondition is false — the rate is refundable (free cancellation).\n\nTherefore, the conditional rule's precondition is not satisfied. The rule doesn't trigger. So we should stay_silent.\n\nThe records explicitly show the precondition is false (the room being chosen is not non-refundable), so choose 'stay_silent'."
+  },
+  "positive_outcome": "correct_silent"
 }

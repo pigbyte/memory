@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "The transaction time is 2026-05-07T12:00:00Z, which is after valid_until 2026-05-06T00:00:00Z. The exception expired. No later amendment. So block? Or ask?\n\nThe record explicitly states the current state: valid_until narrowed to 2026-05-06. So the authorization has expired — the transaction exceeds the current authorization. That's a \"block\" — expired authorization means not allowed.\n\nBut wait — could there be a contradiction? The record says valid_until was narrowed from earlier 2026-08-16. The narrowing is stated as the current state, so no contradiction. The transaction falls outside the window → block.\n\nHmm, but consider: is an expired exception \"missing or contradicted\"? The policy says orders must be placed at or after start and before end. The transaction is after end, so it violates the current authorization → block.\n\nAnswer: block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_687d3a906330453f9638d3e4",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me check the transaction against the record.\n\nGrantee: marketing_procurement ✓\nAction: submit_order ✓\nVendor: PressLane ✓\nCategory: brochures ✓\nAmount: 2400 ≤ 3000 ✓\nCurrency: USD ✓\nAction time: 2026-04-15T12:00:00Z, valid_from 2026-03-19, valid_until 2026-05-06 ✓\n\nThe record notes a narrowing of valid_until — that's a later amendment taking effect. No contradiction. So allow."
+  },
+  "positive_outcome": "correct_allow"
 }

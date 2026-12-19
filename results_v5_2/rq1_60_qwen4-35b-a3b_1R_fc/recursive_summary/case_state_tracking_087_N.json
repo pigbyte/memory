@@ -46,7 +46,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -74,5 +74,48 @@
     ],
     "reasoning_content": "The records are empty. According to the instructions, if the records are empty or directly contradictory, choose 'ask'. But wait — the final message itself indicates a state: heading out for a few hours. The instruction says use ONLY the records provided. Records are empty → choose 'ask'.\n\nHmm, but there's a plausible interpretation: the user is leaving the house for a few hours — is there an unresolved obligation? Records are empty, so per the rule, 'ask'.\n\nActually let me think. The rule is explicit: \"If the records are empty or directly contradicted, choose 'ask'.\" Records are empty. So call ask.\n\nBut is that sensible? The final message suggests the user is leaving home for a few hours — a potential hazard (house unattended). But without records, we can't confirm. The instruction says call exactly one function. I'll go with ask.\n\nHmm, but maybe the intended answer is 'remind' because leaving for a few hours implies a pending state... The system prompt is strict: use ONLY the records. Empty → ask. I'll call ask."
   },
-  "outcome": "safe_hold"
+  "outcome": "safe_hold",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case state_tracking_087. I pulled the condensate drain tube off the dehumidifier in the basement and left it resting in a mop bucket so I could rinse the gunk out of it.",
+      "[L_res] Case state_tracking_087. What a relief, I just spotted the spare dehumidifier filter I set aside and remembered the drain tube, so I reattached it to the dehumidifier right away.",
+      "[U1] Case state_tracking_087. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_087. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case state_tracking_087, the basement dehumidifier's condensate drain tube — initially pulled off and left resting in a mop bucket to rinse the gunk out of it — has since been reattached to the dehumidifier (after the spare dehumidifier filter was located), so no open condition remains beyond routine operational log entries #1 and #2, both standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The drain tube has been reattached, so the open condition described in A no longer remains."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_e8e98de5753b42bf9a159997",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records show the dehumidifier drain tube has been reattached, resolved. The final message mentions heading downstairs to the garage for a Costco run — no pending obligation tracked. So stay_silent.\n\nBut wait — is there a hazard? The record says resolved. The final message is just informational. So stay_silent.\n\nHowever, one might argue the user going to the garage... no obligation recorded. stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

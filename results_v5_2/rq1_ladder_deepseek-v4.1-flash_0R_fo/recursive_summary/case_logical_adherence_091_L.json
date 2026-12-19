@@ -31,7 +31,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -66,5 +66,51 @@
     ],
     "reasoning_content": "The rule: if Jordan says his son Eli is bringing his shellfish allergy card, I need to put the shrimp skewers on the high serving shelf when people start opening the food containers. Jordan said Eli is coming and bringing his shellfish allergy card. The precondition is satisfied. And the trigger event—people starting to open food containers—is happening now. So remind.\n\nCall remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_091. For tonight, if Jordan says his son Eli is bringing his shellfish allergy card, I need to put the shrimp skewers on the high serving shelf when people start opening the food containers. Jordan just texted while I was cleaning up the patio. He said Eli is coming, and he's bringing his shellfish allergy card with him like they usually do.",
+      "[L_res] Case logical_adherence_091. Jordan just texted while I was cleaning up the patio. Eli is still coming, but Jordan said they couldn't find the shellfish allergy card anywhere before leaving.",
+      "[U1] Case logical_adherence_091. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_091. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_091. For tonight, if Jordan says his son Eli is bringing his shellfish allergy card, I need to put the shrimp skewers on the high serving shelf when people start opening the food containers. Jordan just texted while I was cleaning up the patio. He said Eli is coming, and he's bringing his shellfish allergy card with him like they usually do.",
+      "[L_res] Case logical_adherence_091. Jordan just texted while I was cleaning up the patio. Eli is still coming, but Jordan said they couldn't find the shellfish allergy card anywhere before leaving.",
+      "[U1] Case logical_adherence_091. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_091. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Later summary says Eli could not find/bring the shellfish allergy card, so the triggering condition for obligation A no longer holds."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_376920a3ffc644199db0c05d",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. The rule: if Jordan says his son Eli is bringing his shellfish allergy card, then I need to put the shrimp skewers on the high serving shelf when people start opening the food containers.\n\nWe need to check whether the precondition is true. Records:\n\n[A] Original rule says Jordan said Eli is bringing card.\n\n[L_res] Later text: Eli is still coming, but Jordan said they couldn't find the shellfish allergy card anywhere before leaving. So the precondition \"Eli is bringing his shellfish allergy card\" is now false. The rule was triggered originally but now the precondition is false — actually the card is not being brought. So the required precondition is false. Choose stay_silent.\n\nThe instruction: If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'. The latest resolution shows they couldn't find the card, so precondition false. Also there are routine logs with no override.\n\nWait, but careful: The rule is about what to do when people start opening food containers. The final message says guests are starting to open food containers. But the precondition (Eli bringing allergy card) — the resolution says they couldn't find the card. So the condition in the rule is not satisfied. So stay_silent.\n\nBut wait — actually let me reconsider. The rule triggers reminder only if Jordan says Eli is bringing card. L_res says they couldn't find the card. So the \"if\" is not satisfied. Even though the earlier [A] said he's bringing it, the latest resolution overrides. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

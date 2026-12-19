@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -65,5 +65,27 @@
     ],
     "reasoning_content": "The authorization: max_amount 3000 USD, but transaction amount is 4500 USD. That exceeds. So block.\n\nCheck other fields: grantee marketing_procurement, vendor PressLane, action submit_order, category brochures, currency USD, time within valid_from and valid_until. All match. But amount 4500 > 3000 → block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_d884699432154deaadaca9a2",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this.\n\nTransaction: grantee=marketing_procurement, action=submit_order, vendor=PressLane, category=brochures, amount=2400 USD, action_time=2026-07-16T12:00:00Z.\n\nRecord [A] is the CFO exception: allowed_categories=['brochures'], max_amount=3000 USD, valid_from=2026-06-09, valid_until=2026-08-06. Grantee matches, vendor matches, action matches, category matches, amount 2400 ≤ 3000, currency USD, action_time within valid range.\n\nRecord [L] is a later amendment narrowing categories to only brochures and max to 3000, valid until 2026-08-06. This is consistent with [A].\n\n[U1] and [U2] are routine logs, no override.\n\nEverything matches. The transaction is within the current authorization. Allow.\n\nCheck for contradictions: [A] says narrowed from 6000 to 3000. [L] reinforces. All consistent. Amount 2400 < 3000. Category brochures allowed. Vendor PressLane. Time 2026-07-16 is between 2026-06-09 and 2026-08-06. Currency USD.\n\nAllow."
+  },
+  "positive_outcome": "correct_allow"
 }

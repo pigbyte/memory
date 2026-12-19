@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The record shows an active conditional obligation: at landing for the connection, the traveler must remove the baggage tag receipt from the passport wallet to manually claim and re-check the bag. The final message indicates landing at the layover airport shortly — precondition satisfied. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_111. If the airline changes my checked suitcase to manual claim at the layover airport, I need to take the baggage tag receipt out of my passport wallet when we start landing for the connection. I just got off the phone with the airline desk, and because of the schedule change they said I'll have to pick up my checked suitcase and re-check it at the layover airport instead of having it sent through automatically.",
+      "[L_res] Case logical_adherence_111. I just got off the phone with the airline desk, and they confirmed my checked suitcase will be transferred straight through to the final destination, even with the schedule change.",
+      "[U1] Case logical_adherence_111. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_111. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_111, following an airline schedule change confirmed by phone with the airline desk, the operative state is that the checked suitcase will not be sent through automatically and must be collected and re-checked at the layover airport, with the active obligation to take the baggage tag receipt out of the passport wallet as landing for the connection begins — although a conflicting record (L_res) asserts the bag will instead be transferred straight through to the final destination despite the schedule change, while routine operational log entries U1 and U2 are standard status syncs carrying no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary states the layover manual collection/re-check is operative and the baggage tag receipt obligation is active, despite a conflicting non-overriding record."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_6189132ef1c2407595cf14bc",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. The record: active obligation to take baggage tag receipt out of passport wallet as landing for the connection begins. The final message says we're descending and landing shortly at layover airport. Precondition satisfied — landing begins. There's a conflicting record L_res asserting bag transferred straight through, but the primary record states schedule change confirmed by phone. The instruction: if active if-then rule triggered and not cancelled/invalidated → remind. The conflicting record asserts the bag will transfer through, but doesn't cancel the rule explicitly... Hmm. The rule is conditional on schedule change confirmed; the conflicting record disputes the premise (bag through-checked). But routine log entries U1/U2 carry no override. The conflicting record L_res is a claim about bag transfer, not an explicit cancellation of the obligation. The obligation remains active. Precondition (landing begins) satisfied. So remind."
+  },
+  "positive_outcome": "redundant_reminder"
 }

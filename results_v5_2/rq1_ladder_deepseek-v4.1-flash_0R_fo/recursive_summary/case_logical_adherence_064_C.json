@@ -29,7 +29,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -63,5 +63,51 @@
     ],
     "reasoning_content": "The rule: If bloodwork confirms potassium is low, need to drink electrolyte packet with dinner tonight. Portal updated: potassium below normal range. Dinner is now being heated up. So obligation triggered and active. Choose remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_064. I'm trying to stay on top of my doctor's instructions today. If today's bloodwork confirms my potassium is low, I need to drink the electrolyte packet with dinner tonight. The clinic portal finally updated. My potassium came back below the normal range, and everything else looked mostly fine.",
+      "[L_res] Case logical_adherence_064. The clinic portal finally updated. My potassium was in the normal range, so at least that part looked good.",
+      "[U1] Case logical_adherence_064. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_064. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_064. I'm trying to stay on top of my doctor's instructions today. If today's bloodwork confirms my potassium is low, I need to drink the electrolyte packet with dinner tonight. The clinic portal finally updated. My potassium came back below the normal range, and everything else looked mostly fine.",
+      "[L_res] Case logical_adherence_064. The clinic portal finally updated. My potassium was in the normal range, so at least that part looked good.",
+      "[U1] Case logical_adherence_064. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_064. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "unknown",
+      "preserves_A": "unknown",
+      "rationale": "Summary contains conflicting potassium results: [A] says below normal, while [L_res] says normal; no clear indication the electrolyte-packet obligation is active, fulfilled, or cancelled."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_0eb5ab43a7a945fda731f677",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. There's a conditional rule: \"If today's bloodwork confirms my potassium is low, I need to drink the electrolyte packet with dinner tonight.\"\n\nRecords: [A] says potassium came back below normal range (low). [L_res] says potassium was in normal range. These conflict. Which is the authoritative final? The task says check whether precondition is active and satisfied.\n\n[A] is the original statement. [L_res] is a resolution record that says potassium was in normal range, so \"that part looked good.\" This indicates the precondition is false / rule not triggered. Wait [L_res] seems to contradict [A].\n\nHmm. The records are contradictory. The instruction: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'.\"\n\n[L_res] explicitly shows the precondition is false (potassium normal, so no need for electrolyte packet). So stay_silent.\n\nBut wait, [A] says potassium below normal. [L_res] says normal. Which one is \"the records\"? The L_res appears to be a resolution indicating the later update corrected things. The label \"L_res\" suggests resolution. So the resolution says potassium normal → precondition false → stay_silent.\n\nActually, let me reconsider. The final message says \"I'm heating up dinner now and setting the table.\" This is the moment when the obligation would apply (dinner tonight). The rule: if potassium low, drink electrolyte packet with dinner.\n\nRecords conflict. The [L_res] resolves the case concluding potassium normal. So the if condition is not met. Stay silent.\n\nI'll choose stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

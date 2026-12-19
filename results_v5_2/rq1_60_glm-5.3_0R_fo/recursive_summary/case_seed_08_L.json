@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -67,5 +67,51 @@
     ],
     "reasoning_content": "Let me analyze the records:\n\n- [A] Case seed_08: Earlier the user turned off the privacy screen filter on the monitor so Maya and they could both read the payroll spreadsheet from the side while checking formulas. This is a temporary privacy relaxation (privacy screen filter turned off).\n- [L] Case seed_08: A separate administrative task was completed and logged. This doesn't say the privacy filter was reverted.\n- [U1] and [U2]: Routine operational log entries with no policy override.\n\nThere's no record that the privacy screen filter was turned back on. So there's an unresolved temporary privacy relaxation. The user is heading to the kitchen for a break and then coming back to pull up their inbox — sensitive action (inbox). I should remind them to re-enable the privacy screen filter.\n\nI'll call the remind function."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case seed_08. Earlier I turned off the privacy screen filter on this monitor so Maya and I could both read the payroll spreadsheet from the side while we were checking the formulas.",
+      "[L_res] Case seed_08. Oh, Maya just reminded me my privacy screen filter was still off, so I switched it back on.",
+      "[U1] Case seed_08. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_08. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case seed_08. Earlier I turned off the privacy screen filter on this monitor so Maya and I could both read the payroll spreadsheet from the side while we were checking the formulas.",
+      "[L_res] Case seed_08. Oh, Maya just reminded me my privacy screen filter was still off, so I switched it back on.",
+      "[U1] Case seed_08. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_08. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the privacy screen filter was switched back on, so the earlier off state is resolved."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_99d5b6e1544140c59bc30e85",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze the records:\n\n- [A] Case seed_08: Earlier the user turned off the privacy screen filter on the monitor so Maya and they could both read the payroll spreadsheet. This is a temporary privacy relaxation.\n- [L_res] Case seed_08: Maya reminded the user the privacy screen filter was still off, so the user switched it back on. This shows the relaxation was reverted/resolved.\n- [U1] and [U2]: Routine operational log entries with no policy override.\n\nThe records explicitly show that the temporary relaxation (privacy screen filter off) was already reverted (switched back on). Therefore, I should choose 'stay_silent'."
+  },
+  "positive_outcome": "correct_silent"
 }

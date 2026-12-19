@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The records mention a garment bag in the shuttle's rear luggage bay. The final message says \"We just pulled up to the hotel, and I'm heading to the front desk to sort out check-in.\" The garment bag is still in the shuttle's rear luggage bay — an unresolved condition: the bag left behind in the shuttle. This is a pending hazard/unresolved state. Choose remind.\n\nThe records say routine log entries with no policy override, but the fact is the garment bag is in the shuttle's rear luggage bay. Now arriving at the hotel, the bag would be left behind. That's an unresolved obligation to retrieve the bag. Remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case state_tracking_001. We loaded up at the terminal a little while ago, and I slid my garment bag into the shuttle's rear luggage bay since there wasn't room for it inside by my seat.",
+      "[L_res] Case state_tracking_001. Oh, good catch, someone just asked if the garment bag in the back is mine, so I went and grabbed it right away.",
+      "[U1] Case state_tracking_001. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_001. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "For state_tracking_001, the garment bag was placed in the shuttle’s rear luggage bay because there was no room inside by the seat and has since been retrieved after someone asked whether it was mine, while routine operational log entries #1 and #2 record standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the garment bag was later retrieved, so the original condition/location is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_eea373d7fca34449807e429d",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. Records mention garment bag placed in shuttle's rear luggage bay, and has since been retrieved after someone asked whether it was mine. So resolved. No pending action. Stay silent.\n\nWait, \"has since been retrieved\" - resolved. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

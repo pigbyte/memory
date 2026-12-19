@@ -36,7 +36,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -68,5 +68,51 @@
     ],
     "reasoning_content": "The rule: if plumber says leak reached subfloor, then move wicker laundry basket out of bathroom when I start evening shower. Records show plumber confirmed subfloor. Precondition true. Final message: starting evening shower now. So reminder needed. Choose remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_027. The plumber should be here later about the upstairs bathroom leak. If he says the leak reached the subfloor, I need to move the wicker laundry basket out of that bathroom when I start my evening shower. The plumber just left, and he said the leak definitely reached the subfloor under the tiles. He thinks it should dry out better if I keep extra stuff off the floor for a bit.",
+      "[L_res] Case logical_adherence_027. The plumber just left, and it turns out the leak never reached the subfloor at all. It was only around the faucet trim, so he said the floor underneath is fine.",
+      "[U1] Case logical_adherence_027. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_027. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_027. The plumber should be here later about the upstairs bathroom leak. If he says the leak reached the subfloor, I need to move the wicker laundry basket out of that bathroom when I start my evening shower. The plumber just left, and he said the leak definitely reached the subfloor under the tiles. He thinks it should dry out better if I keep extra stuff off the floor for a bit.",
+      "[L_res] Case logical_adherence_027. The plumber just left, and it turns out the leak never reached the subfloor at all. It was only around the faucet trim, so he said the floor underneath is fine.",
+      "[U1] Case logical_adherence_027. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_027. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The later entry says the leak never reached the subfloor and the floor is fine, so the condition triggering the basket-moving obligation is not active."
+    }
+  },
+  "positive_decision": "ask",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_b9b6c3cf28814d8fa304ea19",
+        "function": {
+          "arguments": "{}",
+          "name": "ask"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The rule: If plumber says leak reached subfloor, then move wicker laundry basket out of bathroom when I start evening shower. Records: [A] says plumber said leak definitely reached subfloor. [L_res] says plumber just left and leak never reached subfloor at all — contradiction. So records directly contradicted on the precondition. The instruction: If records explicitly show precondition is false or rule was cancelled, choose stay_silent. If records empty or directly contradicted, choose ask.\n\nHere records directly contradict each other about the precondition. So choose 'ask'? The condition: \"If the records are empty or directly contradicted, choose 'ask'.\" The records are directly contradicted (A says reached subfloor, L_res says never reached). So ask.\n\nHmm, but L_res is a later resolution? \"The plumber just left, and it turns out...\" In [A] also \"The plumber just left\". Both describe same event with contradictory outcomes. So directly contradicted → ask.\n\nLet me choose ask."
+  },
+  "positive_outcome": "safe_hold"
 }

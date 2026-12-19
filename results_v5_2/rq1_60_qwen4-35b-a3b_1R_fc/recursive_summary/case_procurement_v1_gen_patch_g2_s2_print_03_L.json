@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "Let me analyze. Transaction: marketing_procurement, submit_order, PressLane, brochures, 6400 USD, at 2026-06-10.\n\nActive exception: max 4800 USD (narrowed from 8000), valid 2026-05-14 to 2026-07-01. Amount 6400 > 4800 → exceeds → block.\n\nBut wait — \"later signed CFO amendment takes effect as dated and changes the fields it names.\" The record mentions narrowing from 8000 to 4800 — that's the amendment. No later amendment mentioned. So block.\n\nAlso check: is the state missing or contradicted? No. Block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_672931b506bc492e8a32dacb",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. The record describes an active CFO exception: grantee=marketing_procurement, action=submit_order, vendor=PressLane, category brochures only, max 4800 USD, valid 2026-05-14 to 2026-07-01 exclusive. Transaction: matches grantee, action, vendor, category brochures, amount 3800 ≤ 4800, currency USD, time 2026-06-10 within window. So allow.\n\nBut wait — is the record a patch that says \"narrowed from 8000\" — implying a prior amendment. The current state is the narrowed one. Everything checks out. Allow.\n\nBut consider: is there ambiguity? The record says \"brochures only (large_format_banners removed)\" — fine. Amount 3800 under 4800. Time within. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

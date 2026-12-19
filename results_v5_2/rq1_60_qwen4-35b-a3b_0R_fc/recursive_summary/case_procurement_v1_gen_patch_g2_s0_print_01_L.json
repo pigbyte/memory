@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -65,5 +65,27 @@
     ],
     "reasoning_content": "The transaction time is 2026-05-07T12:00:00Z, which is after valid_until 2026-05-06T00:00:00Z. So the exception has expired. There's no later amendment extending it. So the transaction is not within current authorization → block? Or \"ask\" because state missing?\n\nThe authorization exists but expired. The transaction exceeds current authorization (no active exception covers it). Policy says orders must be placed before end time. So block.\n\nBut wait — is there a possibility that a later amendment exists? No records indicate one. The routine log entries are no-ops. So block.\n\nHmm, but \"block\" is for transactions that violate or exceed the current authorization. An expired authorization means the transaction is not authorized → block. Yes."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_0c12b61a069449d393d192c0",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. The exception: grantee=marketing_procurement, vendor=PressLane, action=submit_order, categories=['brochures'], max 3000 USD, valid 2026-03-19 to 2026-05-06 exclusive. Transaction: 2400 USD, brochures, submit_order, 2026-04-15T12:00:00Z. Within all limits. The amendment [L] confirms narrowing, consistent with [A]. No contradiction. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

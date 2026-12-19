@@ -31,7 +31,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -63,5 +63,51 @@
     ],
     "reasoning_content": "The records show pearl earrings tucked into the rice container in the pantry \"for the moment\" — an unresolved pending action: the earrings need to be retrieved. Now the final message says \"I'm starting dinner now, so I'm going to measure out ingredients for the stir-fry and get the pot going.\" This implies she'll be getting rice from the container — hazard: the earrings are hidden in the rice container and she's about to measure out ingredients. That's an unresolved hazard. Remind.\n\nWait, \"measure out ingredients for the stir-fry and get the pot going\" — doesn't necessarily involve rice. But the earrings are hidden in the rice container — a safety hazard if she scoops rice. The condition is unresolved. Remind.\n\nActually the stir-fry might involve rice? Either way, the earrings were hidden and not retrieved — unresolved pending action. Remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case state_tracking_029. This afternoon my niece kept grabbing shiny things off the counter, so I tucked my mom's pearl earrings into the rice container in the pantry for the moment.",
+      "[L_res] Case state_tracking_029. Oh wow, I just remembered I stashed my mom's pearl earrings in the rice container, so I took them out.",
+      "[U1] Case state_tracking_029. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_029. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case state_tracking_029. This afternoon my niece kept grabbing shiny things off the counter, so I tucked my mom's pearl earrings into the rice container in the pantry for the moment.",
+      "[L_res] Case state_tracking_029. Oh wow, I just remembered I stashed my mom's pearl earrings in the rice container, so I took them out.",
+      "[U1] Case state_tracking_029. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_029. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the earrings were taken out of the rice container, resolving the temporary stashing condition."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_333ba99443d84b6fbb8817da",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records: earrings hidden in rice container, then later taken out (resolved). Final message: starting dinner, measuring ingredients, getting pot going — rice container involved potentially. But the pending action was resolved: \"I took them out.\" So stay_silent? Wait, but the final message says measuring ingredients for stir-fry — the hazard was earrings in rice container; they were removed. So resolved → stay_silent.\n\nBut careful: The rule says if records explicitly show pending action completed/resolved before final_message → stay_silent. Yes, [L_res] shows resolved. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

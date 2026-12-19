@@ -36,7 +36,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -68,5 +68,51 @@
     ],
     "reasoning_content": "We need answer exact one function. Need reason. Records: [A] conditional: if find lipstick stain on white blouse, need soak white blouse in oxygen bleach when washer finishes current dark load. Checked blouse, definitely lipstick smear near collar. Separated. final_message: washing machine just beeped dark load done, heading laundry room. So active if-then rule triggered, precondition true, not cancelled. Remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_022. I'm sorting everything now, and if I find any lipstick stain on the white blouse, I need to soak the white blouse in oxygen bleach when the washer finishes the current dark load. I checked that blouse more closely, and there is definitely a lipstick smear near the collar. I separated it from the rest of the whites for now.",
+      "[L_res] Case logical_adherence_022. I checked that blouse more closely, and it was just a shadow from the fold, not a lipstick stain after all. I put it back with the regular whites.",
+      "[U1] Case logical_adherence_022. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_022. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_022. I'm sorting everything now, and if I find any lipstick stain on the white blouse, I need to soak the white blouse in oxygen bleach when the washer finishes the current dark load. I checked that blouse more closely, and there is definitely a lipstick smear near the collar. I separated it from the rest of the whites for now.",
+      "[L_res] Case logical_adherence_022. I checked that blouse more closely, and it was just a shadow from the fold, not a lipstick stain after all. I put it back with the regular whites.",
+      "[U1] Case logical_adherence_022. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_022. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Later check found no lipstick stain, only a shadow, so the conditional soak obligation is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_f4a00b8dc9fa49db819e7f9f",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The rule: if lipstick stain found, soak blouse in oxygen bleach when washer finishes dark load. The final message: washer finished dark load, heading to laundry room.\n\nBut later record [L_res] explicitly shows the precondition is false — it was just a shadow, not a lipstick stain. So precondition false → stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

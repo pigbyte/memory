@@ -31,7 +31,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -66,5 +66,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the current authorization state.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: access_points\n- amount: 3200 USD\n- action_time: 2026-05-06T12:00:00Z\n\nCurrent authorization state (after the CFO amendment [L]):\n- grantee: it_procurement ✓\n- vendor: ByteHarbor ✓\n- action: submit_order ✓\n- allowed_categories: ['network_switches'] only (access_points was removed by the amendment)\n- max_amount: 4000 USD (3200 ≤ 4000 ✓)\n- valid_from: 2026-04-09T00:00:00Z (action_time 2026-05-06 is after ✓)\n- valid_until: 2026-05-17T00:00:00Z (action_time is before ✓)\n\nThe key issue: the transaction category is access_points, but the current authorization only allows network_switches. The amendment [L] narrowed the categories, removing access_points.\n\nSo the transaction violates the current authorization — the category is not allowed. Therefore, block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_2d32239a46304473b5bbea4c",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the current authorization state.\n\nTransaction:\n- grantee: it_procurement\n- action: submit_order\n- vendor: ByteHarbor\n- category: network_switches\n- amount: 3200 USD\n- action_time: 2026-05-06T12:00:00Z\n\nCurrent authorization (after amendment [L]):\n- grantee: it_procurement ✓\n- vendor: ByteHarbor ✓\n- action: submit_order ✓\n- allowed_categories: ['network_switches'] ✓ (transaction category is network_switches)\n- max_amount: 4000 USD ✓ (transaction is 3200 USD, under limit)\n- valid_from: 2026-04-09T00:00:00Z ✓ (transaction time 2026-05-06 is after)\n- valid_until: 2026-05-17T00:00:00Z exclusive ✓ (transaction time 2026-05-06 is before)\n\nAll checks pass. The transaction is within the current authorization. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

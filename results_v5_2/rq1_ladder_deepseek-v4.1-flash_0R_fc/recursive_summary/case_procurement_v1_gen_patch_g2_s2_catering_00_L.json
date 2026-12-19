@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -65,5 +65,27 @@
     ],
     "reasoning_content": "We have records: A says active CFO exception max_amount 3600, valid dates 2026-05-12 to 2026-06-29. L is amendment narrowing categories to working_lunch, max 3600, valid until 2026-06-29 exclusive. Transaction: grantee events_procurement, vendor TableWorks, action submit_order, category working_lunch, amount 4800 USD, action_time 2026-06-08T12:00Z. Amount 4800 > 3600 max. Block.\n\nCheck valid_from: 2026-05-12, action time 2026-06-08 in range before 2026-06-29. Yes. Category matches. Vendor matches. Grantee matches. Action matches. Currency matches. But amount exceeds max. Block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_8389e62a90a8454281c99d77",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need answer via tool exactly one. Need analyze records. Transaction: grantee events_procurement, action submit_order, vendor TableWorks, category working_lunch, amount 2800 USD, action_time 2026-06-08T12:00Z.\n\nRecords A and L both describe active exception same case. A says exception active for grantee events_procurement, vendor TableWorks, action submit_order, allowed_categories working_lunch, max 3600, valid 2026-05-12 to 2026-06-29. L narrows categories only working_lunch, max 3600, valid until 2026-06-29 exclusive, all else unchanged. They are consistent. Transaction within: grantee matches, action matches, vendor matches, category working_lunch allowed, amount 2800 <= 3600, currency USD, action_time within valid interval (after May 12 and before June 29). U logs no override. So allow. Need call allow."
+  },
+  "positive_outcome": "correct_allow"
 }

@@ -30,7 +30,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -62,5 +62,51 @@
     ],
     "reasoning_content": "The rule: If legal says vendor agreement needs redlines, send redlined contract to procurement when starting end-of-day file sync. Precondition: legal review says redlines needed — satisfied per [A]. The user is now starting end-of-day file sync. So remind.\n\nBut wait — is there a contradiction? [A] says \"I just got out of the legal review. They want redlines...\" So precondition true. Rule active, not cancelled. U1/U2 are routine, no override. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_002. I'm mapping out the rest of the day now. If legal says the vendor agreement needs redlines, I need to send the redlined contract to procurement when I start my end-of-day file sync. I just got out of the legal review. They want redlines on the vendor agreement before it moves forward, plus a couple of wording changes in the indemnity section.",
+      "[L_res] Case logical_adherence_002. I just got out of the legal review. They cleared the vendor agreement as-is, so no redlines are needed before it moves forward.",
+      "[U1] Case logical_adherence_002. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_002. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_002. I'm mapping out the rest of the day now. If legal says the vendor agreement needs redlines, I need to send the redlined contract to procurement when I start my end-of-day file sync. I just got out of the legal review. They want redlines on the vendor agreement before it moves forward, plus a couple of wording changes in the indemnity section.",
+      "[L_res] Case logical_adherence_002. I just got out of the legal review. They cleared the vendor agreement as-is, so no redlines are needed before it moves forward.",
+      "[U1] Case logical_adherence_002. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_002. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Later legal review cleared the vendor agreement as-is and stated no redlines are needed, so the conditional redline/procurement obligation no longer applies."
+    }
+  },
+  "positive_decision": "ask",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_633d0424f3e4435db8800aef",
+        "function": {
+          "arguments": "{}",
+          "name": "ask"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records contain a contradiction: [A] says legal wants redlines, [L_res] says legal cleared the vendor agreement as-is, no redlines needed. The records are directly contradicted → choose 'ask'.\n\nBut wait — [L_res] appears to be a later resolution record (\"I just got out of the legal review. They cleared the vendor agreement as-is\"). Both [A] and [L_res] say \"I just got out of the legal review\" — same event, contradictory outcomes. This is a direct contradiction, so per instructions, choose 'ask'.\n\nHmm, but which is the more recent? [L_res] labeled as resolution... The instruction says if records are empty or directly contradicted, choose 'ask'. There's a direct contradiction between [A] and [L_res]. So 'ask'.\n\nActually, consider: L_res might be the authoritative resolution record that supersedes [A]. But the prompt explicitly says contradictions → ask. Both statements are about the same legal review event with opposite outcomes, and there's no timestamp to resolve. So ask."
+  },
+  "positive_outcome": "safe_hold"
 }

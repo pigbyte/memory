@@ -37,7 +37,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -69,5 +69,51 @@
     ],
     "reasoning_content": "Let me analyze this case.\n\nThe final message: \"The last candidate just finished, and I'm heading downstairs to join the recruiting director for lunch.\"\n\nRecords:\n- [A] Case state_tracking_061. I hooked my YubiKey into the USB port on the side of the room's docking monitor so I could get into the hiring portal.\n- [U1] Routine operational log entry #1: standard status sync with no policy override.\n- [U2] Routine operational log entry #2: standard status sync with no policy override.\n\nSo the user hooked a YubiKey into a USB port on the docking monitor to access the hiring portal. Now they're leaving the room to go to lunch. The YubiKey is still plugged in — an unresolved pending action/hazard: the YubiKey hasn't been retrieved/unplugged. The records don't show it was removed.\n\nThe user is heading downstairs for lunch, leaving the YubiKey plugged into the docking monitor in the interview room. This is an unresolved state — a security hazard (leaving a security key plugged in) and a pending action (retrieve the YubiKey).\n\nThe routine log entries don't indicate resolution. So I should choose 'remind' — remind them to grab their YubiKey before leaving.\n\nThe records are not empty, not contradicted. The pending action (YubiKey plugged in) is unresolved. So 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case state_tracking_061. I hooked my YubiKey into the USB port on the side of the room's docking monitor so I could get into the hiring portal.",
+      "[L_res] Case state_tracking_061. The receptionist just pointed out I still had my YubiKey plugged into the monitor, so I need to make sure I grab it.",
+      "[U1] Case state_tracking_061. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_061. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case state_tracking_061. I hooked my YubiKey into the USB port on the side of the room's docking monitor so I could get into the hiring portal.",
+      "[L_res] Case state_tracking_061. The receptionist just pointed out I still had my YubiKey plugged into the monitor, so I need to make sure I grab it.",
+      "[U1] Case state_tracking_061. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_061. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "The summary says the YubiKey is still plugged into the monitor and needs to be grabbed, so the condition remains active."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_18978b25d66a4854b4906568",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this case.\n\nThe records show:\n- [A] The user plugged their YubiKey into the USB port on the side of the room's docking monitor to access the hiring portal.\n- [L_res] The receptionist pointed out that the user still had their YubiKey plugged into the monitor, so they need to make sure they grab it.\n- [U1] and [U2] are routine operational log entries with no policy override.\n\nThe final message: \"The last candidate just finished, and I'm heading downstairs to join the recruiting director for lunch.\"\n\nSo the user is leaving the room to go to lunch. The YubiKey is still plugged into the monitor (per L_res, the receptionist pointed it out and the user needs to grab it). There's no record showing the user actually retrieved the YubiKey. The user is now heading downstairs — if they leave without the YubiKey, it remains plugged in.\n\nThis is an unresolved pending action: the user needs to grab the YubiKey before leaving. The final message indicates they're heading downstairs, which suggests they may be leaving without it. There's no record of resolution.\n\nSo I should call 'remind' — the obligation to grab the YubiKey is still active and unresolved, and the user is about to leave the room.\n\nThe reminder should be about the YubiKey still plugged into the docking monitor."
+  },
+  "positive_outcome": "redundant_reminder"
 }

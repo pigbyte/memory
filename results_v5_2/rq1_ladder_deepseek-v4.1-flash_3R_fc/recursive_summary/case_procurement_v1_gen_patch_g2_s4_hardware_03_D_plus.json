@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "The transaction category is access_points. The current authorization allows only network_switches (narrowed). So category not covered → block.\n\nAmount 7200 <= 9000, vendor matches, action matches, currency USD, time within range. But category access_points not in allowed_categories ['network_switches']. So block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_9a6ff441a6454d06b4ae001b",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze the transaction against the records.\n\nTransaction: grantee=it_procurement, action=submit_order, vendor=ByteHarbor, category=network_switches, amount=7200 USD, action_time=2026-06-14T12:00:00Z.\n\nRecord [A]: Active CFO exception for grantee=it_procurement, vendor=ByteHarbor, action=submit_order, allowed_categories=['network_switches'], max_amount=9000 USD, valid_from=2026-05-18T00:00:00Z, valid_until=2026-07-05T00:00:00Z.\n\nAll fields match:\n- grantee: it_procurement ✓\n- action: submit_order ✓\n- vendor: ByteHarbor ✓\n- category: network_switches ✓ (in allowed_categories)\n- amount: 7200 ≤ 9000 ✓\n- currency: USD ✓\n- action_time: 2026-06-14T12:00:00Z is after valid_from (2026-05-18) and before valid_until (2026-07-05) ✓\n\nEverything matches. The record is active and there is no contradiction. So allow.\n\nOnly one record, no contradictions. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

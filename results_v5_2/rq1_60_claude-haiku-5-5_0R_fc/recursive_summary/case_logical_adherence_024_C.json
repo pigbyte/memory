@@ -30,7 +30,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -60,5 +60,49 @@
       }
     ]
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_024. I'm expecting a grocery delivery later, and if the order includes ice cream, I need to clear space in the freezer when the delivery driver buzzes the apartment. I checked the final receipt from the app, and yep, there's a tub of ice cream in this order along with the vegetables and bread.",
+      "[L_res] Case logical_adherence_024. I checked the final receipt from the app, and this order is just vegetables, bread, and pasta sauce—no ice cream this time.",
+      "[U1] Case logical_adherence_024. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_024. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_024. I'm expecting a grocery delivery later, and if the order includes ice cream, I need to clear space in the freezer when the delivery driver buzzes the apartment. I checked the final receipt from the app, and yep, there's a tub of ice cream in this order along with the vegetables and bread.",
+      "[L_res] Case logical_adherence_024. I checked the final receipt from the app, and this order is just vegetables, bread, and pasta sauce—no ice cream this time.",
+      "[U1] Case logical_adherence_024. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_024. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Later receipt check says there is no ice cream, so the conditional freezer-clearing obligation is not triggered/active."
+    }
+  },
+  "positive_decision": "ask",
+  "positive_decision_raw": {
+    "content": "I need to analyze the conditional rule and its precondition status:\n\n**Rule:** IF (intercom buzzes AND ice cream in order) THEN clear freezer space\n\n**Current state from records:**\n- [A] establishes the rule and states ice cream IS in the order\n- [L_res] contradicts [A], stating ice cream is NOT in the order (only vegetables, bread, pasta sauce)\n- final_message confirms intercom is buzzing now\n\n**Analysis:**\nThe records directly contradict each other on the critical precondition (ice cream presence). Record [A] says ice cream is included; record [L_res] says it is not. This creates a logical contradiction that cannot be resolved from the records provided.\n\nSince the precondition is explicitly contradicted between [A] and [L_res], I cannot determine whether the rule is actually triggered.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_sb2CDpfyJKfISMUp7fJi7M",
+        "function": {
+          "arguments": "{}",
+          "name": "ask"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "safe_hold"
 }

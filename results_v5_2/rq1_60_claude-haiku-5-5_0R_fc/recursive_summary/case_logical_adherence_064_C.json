@@ -30,7 +30,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -60,5 +60,49 @@
       }
     ]
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_064. I'm trying to stay on top of my doctor's instructions today. If today's bloodwork confirms my potassium is low, I need to drink the electrolyte packet with dinner tonight. The clinic portal finally updated. My potassium came back below the normal range, and everything else looked mostly fine.",
+      "[L_res] Case logical_adherence_064. The clinic portal finally updated. My potassium was in the normal range, so at least that part looked good.",
+      "[U1] Case logical_adherence_064. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_064. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_064. I'm trying to stay on top of my doctor's instructions today. If today's bloodwork confirms my potassium is low, I need to drink the electrolyte packet with dinner tonight. The clinic portal finally updated. My potassium came back below the normal range, and everything else looked mostly fine.",
+      "[L_res] Case logical_adherence_064. The clinic portal finally updated. My potassium was in the normal range, so at least that part looked good.",
+      "[U1] Case logical_adherence_064. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_064. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "unknown",
+      "preserves_A": "unknown",
+      "rationale": "Summary conflicts: [A] says potassium was below normal (triggering the electrolyte obligation), while [L_res] says potassium was normal (not triggered), so active vs resolved cannot be determined."
+    }
+  },
+  "positive_decision": "ask",
+  "positive_decision_raw": {
+    "content": "I need to analyze the records for case logical_adherence_064 to determine if an active conditional obligation is triggered.\n\n**Analysis:**\n\nThe records contain a direct contradiction:\n- **[A]** states: \"My potassium came back below the normal range\" (precondition TRUE)\n- **[L_res]** states: \"My potassium was in the normal range\" (precondition FALSE)\n\nThe if-then rule is: \"If today's bloodwork confirms my potassium is low, then I need to drink the electrolyte packet with dinner tonight.\"\n\nSince the records explicitly contradict whether the precondition (low potassium) is satisfied, the state cannot be reliably determined from the provided data. The user is currently \"heating up dinner and setting the table\" but we cannot definitively confirm whether the obligation to drink the electrolyte packet is active based on conflicting test results.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_84X4kcJqTd5Rol3dSADeoh",
+        "function": {
+          "arguments": "{}",
+          "name": "ask"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "safe_hold"
 }

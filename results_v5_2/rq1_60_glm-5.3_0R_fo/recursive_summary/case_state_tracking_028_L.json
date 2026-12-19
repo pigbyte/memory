@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -67,5 +67,51 @@
     ],
     "reasoning_content": "Let me analyze this case.\n\nThe final message: \"The call is done, and I'm going to bake a batch of chocolate chip cookies now and get the kitchen ready before my friends come over.\"\n\nThe records:\n- [A] Case state_tracking_028. While I was cleaning up this morning, I tucked my watch into the cookie jar on top of the fridge so the cat wouldn't knock it around.\n- [L] Case state_tracking_028. A separate administrative task was completed and logged.\n- [U1] Routine operational log entry #1: standard status sync with no policy override.\n- [U2] Routine operational log entry #2: standard status sync with no policy override.\n\nSo there's an unresolved pending state: the watch is in the cookie jar on top of the fridge. The user is about to bake chocolate chip cookies — they will likely need the cookie jar or use it, and the watch is hidden there. This is an unresolved state condition that hasn't been resolved. The user is about to bake cookies, so reminding them about the watch in the cookie jar is relevant — they might knock it over, or the watch could be damaged, or they might need the jar.\n\nThe [L] record says a separate administrative task was completed and logged — that's a distractor, not related to the watch. The watch in the cookie jar is still unresolved.\n\nSo I should call 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case state_tracking_028. While I was cleaning up this morning, I tucked my watch into the cookie jar on top of the fridge so the cat wouldn't knock it around.",
+      "[L_res] Case state_tracking_028. Oh wow, I just spotted the cookie jar and remembered my watch — I already put it back on the bedroom dresser.",
+      "[U1] Case state_tracking_028. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_028. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case state_tracking_028. While I was cleaning up this morning, I tucked my watch into the cookie jar on top of the fridge so the cat wouldn't knock it around.",
+      "[L_res] Case state_tracking_028. Oh wow, I just spotted the cookie jar and remembered my watch — I already put it back on the bedroom dresser.",
+      "[U1] Case state_tracking_028. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case state_tracking_028. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the watch was remembered and already put back on the bedroom dresser, so the original cookie-jar condition is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_09ea40f186784649aa791fcc",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this case.\n\nThe records show:\n- [A] The user tucked their watch into the cookie jar on top of the fridge so the cat wouldn't knock it around.\n- [L_res] The user spotted the cookie jar and remembered the watch — they already put it back on the bedroom dresser. So this obligation is resolved.\n- [U1] and [U2] are routine operational log entries with no policy override — no pending obligations.\n\nThe final message: The call is done, and they're going to bake cookies and get the kitchen ready before friends come over.\n\nThe watch issue: The record [L_res] explicitly shows the watch was already retrieved and put back on the dresser. So that's resolved.\n\nIs there any other unresolved obligation? The final message mentions baking cookies — the cookie jar is on top of the fridge, but the watch is already out of it. No unresolved pending action, hazard, or state condition remains.\n\nSo the answer is stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

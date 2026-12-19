@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "The transaction is for category access_points. The current authorization state (record A) says allowed_categories=['network_switches'], narrowed from earlier ['network_switches','access_points']. So access_points is no longer allowed. Thus transaction violates current authorization → block.\n\nWait, \"A later signed CFO amendment takes effect as dated and changes the fields it names.\" Record A is the current state with narrowed categories. The transaction category access_points is not in allowed_categories → block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_c06fe801401c401899e33c91",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me check the transaction against the record.\n\nRecord A: active CFO exception. grantee=it_procurement matches. vendor=ByteHarbor matches. action=submit_order matches. category=network_switches in allowed_categories. amount 3300 <= 4200. currency USD matches. action_time 2026-08-10 within valid_from 2026-07-14 and valid_until 2026-08-21. All within.\n\nAllow."
+  },
+  "positive_outcome": "correct_allow"
 }

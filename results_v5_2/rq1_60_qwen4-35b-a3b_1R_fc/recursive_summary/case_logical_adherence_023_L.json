@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The record establishes an active conditional obligation: tonight's budgeting session → move money into utilities account for the electric bill due tomorrow. The final_message indicates the precondition (starting tonight's budgeting session) is satisfied. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_023. As I'm working through this mail, if the electric bill says the payment is due tomorrow, I need to move money into the utilities account when I sit down to do tonight's budgeting. I opened the power company envelope just now, and the due date on the electric bill is tomorrow. The amount is a little higher than last month too.",
+      "[L_res] Case logical_adherence_023. I opened the power company envelope just now, and the electric bill isn't due until next week, so there's still some time on it.",
+      "[U1] Case logical_adherence_023. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_023. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "The electric bill's operative due date is next week (per the verified record, superseding the earlier 'due tomorrow' note), so the only active obligation is to move funds into the utilities account at tonight's budgeting session for an amount slightly higher than last month, with no immediate deadline, while log entries U1 and U2 are routine status syncs carrying no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary explicitly states the only active obligation is still to move funds into the utilities account at tonight's budgeting session, though the due date was superseded to next week."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_a597fc25100642959ec9cd5d",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record states: active obligation to move funds into utilities account at tonight's budgeting session. The user says they're starting tonight's budgeting session. Is the obligation triggered and requiring a reminder? The rule is conditional: \"if starting budgeting session tonight, then move funds into utilities account.\" The precondition is now satisfied (budgeting session starting). So remind.\n\nBut wait — the obligation is active and the precondition is now satisfied; the reminder should fire. Yes, remind.\n\nHmm, but one could argue the user is already in the session so the reminder is... The task: \"check whether a conditional rule and its required precondition are currently active and satisfied\". They are. So remind."
+  },
+  "positive_outcome": "redundant_reminder"
 }

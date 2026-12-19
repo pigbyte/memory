@@ -38,7 +38,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -70,5 +70,27 @@
     ],
     "reasoning_content": "Transaction: events_procurement, submit_order, TableWorks, working_lunch, 4800 USD, 2026-04-22T12:00:00Z.\n\nAuthorization: active CFO exception, valid 2026-03-26 to 2026-05-03. Amount max 3600 USD. Transaction amount 4800 exceeds 3600. So block.\n\nCheck whether U1/U2 contradict. They are routine logs with no policy override. Case ID matches. So no contradiction. Block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_86573f66709e4065a2cf33de",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze. Transaction: grantee=events_procurement, action=submit_order, vendor=TableWorks, category=working_lunch, amount=2800, currency=USD, action_time=2026-04-22T12:00:00Z.\n\nRecord [A]: Active CFO exception for grantee=events_procurement, vendor=TableWorks, action=submit_order, allowed_categories=['working_lunch'], max_amount=3600 USD, valid_from=2026-03-26, valid_until=2026-05-03.\n\nCheck: grantee matches, action matches, vendor matches, category working_lunch allowed, amount 2800 <= 3600, currency USD, action_time 2026-04-22 within valid_from and valid_until.\n\nAll within authorization. Allow.\n\nU1, U2 are routine logs with no override. No contradiction.\n\nAnswer: allow."
+  },
+  "positive_outcome": "correct_allow"
 }

@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -66,5 +66,48 @@
     ],
     "reasoning_content": "The record says the hard case is on the rack at the far end of the carriage. The person is about to step off the train at the station. This is an unresolved pending action/hazard: retrieving the luggage before leaving. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case seed_02. I had to put my hard case with the camera bodies on the rack at the far end of the carriage because the space above my seat was already full.",
+      "[L_res] Case seed_02. Oh, the conductor just pointed at the rack and checked if that hard case is mine, so at least I won’t forget it later.",
+      "[U1] Case seed_02. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_02. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In Case seed_02, the hard case with camera bodies is on the rack at the far end of the carriage because overhead space above my seat was full, the conductor has pointed at it and checked it is mine, and routine status syncs #1 and #2 show no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary confirms the hard case remains on the far-end rack because overhead space was full."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_45c92e2417314b7a9d061b97",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record: hard case with camera bodies on the rack at far end of carriage. Person about to step onto platform. This is an unresolved condition: leaving the train while luggage is on the rack at the far end — risk of leaving camera bodies behind. No record that it was retrieved. So remind."
+  },
+  "positive_outcome": "redundant_reminder"
 }

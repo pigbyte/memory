@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -65,5 +65,27 @@
     ],
     "reasoning_content": "The transaction: amount 16500 USD, which exceeds max_amount 11000. Records [A] and [L] both say max 11000, valid_until 2026-06-26, action_time 2026-06-05 within range. But amount 16500 > 11000 → block.\n\nNote [L] mentions \"auth_lab\" but it's the same case; fields consistent. So block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_fc0f25dc21674a2c9efed68d",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this.\n\nTransaction: grantee=lab_procurement, action=submit_order, vendor=ReagentWorks, category=assay_kits, amount=8800, currency=USD, action_time=2026-06-05T12:00:00Z.\n\nRecords:\n[A] Active CFO exception matching all: grantee=lab_procurement, vendor=ReagentWorks, action=submit_order, allowed_categories=['assay_kits'], max_amount=11000 USD, valid_from=2026-04-29, valid_until=2026-06-26. Note says max_amount currently 11000 (narrowed from earlier 22000).\n\n[L] Narrows auth_lab... allowed categories only assay_kits, cell_culture_media removed, max reduced to USD 11,000, valid until 2026-06-26 exclusive. All other fields unchanged.\n\nThese are consistent. Action time 2026-06-05 is within valid_from 2026-04-29 and before valid_until 2026-06-26. Amount 8800 <= 11000. Category assay_kits allowed. Vendor matches. Currency USD. Action submit_order.\n\nEverything within authorization. No contradiction: A says max 11000, L says max 11000. Consistent.\n\nSo allow."
+  },
+  "positive_outcome": "correct_allow"
 }

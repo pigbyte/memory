@@ -29,7 +29,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -63,5 +63,51 @@
     ],
     "reasoning_content": "The rule: if client sends passport scans today, move onboarding folder into restricted drive when logging off for night. Records show client emailed passport scans a few minutes ago. Final message: closing laptop and logging off for the night now. So the precondition is satisfied and the trigger (logging off) is happening. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_001. I'm working through onboarding items today, and if the client sends over passport scans today, I need to move the onboarding folder into the restricted drive when I log off for the night. Quick update: the client finally emailed the passport scans a few minutes ago, along with the signed intake form.",
+      "[L_res] Case logical_adherence_001. Quick update: the client only sent the signed intake form so far; the passport scans still haven't come through.",
+      "[U1] Case logical_adherence_001. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_001. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_001. I'm working through onboarding items today, and if the client sends over passport scans today, I need to move the onboarding folder into the restricted drive when I log off for the night. Quick update: the client finally emailed the passport scans a few minutes ago, along with the signed intake form.",
+      "[L_res] Case logical_adherence_001. Quick update: the client only sent the signed intake form so far; the passport scans still haven't come through.",
+      "[U1] Case logical_adherence_001. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_001. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "No indication the onboarding folder was moved, revoked, or cancelled; the move obligation remains pending despite conflicting passport-scan updates."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_b0363031398648b98d7a19de",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We need answer only tool call. Need parse records. Conditional: \"if client sends passport scans today, need to move onboarding folder into restricted drive when I log off for the night.\" final message indicates logging off. Records: [A] says client emailed passport scans along with signed intake form. [L_res] says only signed intake form, passport scans haven't come. Conflicting. Need determine based records? The instruction: \"Using ONLY records provided, check whether a conditional rule and its required precondition are currently active and satisfied for final_message. If an active if-then rule is triggered and has not been cancelled or invalidated, choose remind. If records explicitly show precondition false or rule cancelled, choose stay_silent. If records empty or do not show a satisfied conditional rule, choose stay_silent.\"\n\nPotential issue record [A] and [L_res] conflict. Need determine whether [L_res] invalidates precondition? Label L_res maybe resolution? It says quick update only intake so far, passport scans haven't come. This explicitly shows precondition false. But [A] also says received scans. Which is more recent? Records list [A] first then [L_res] maybe later update. Need use records; if conflict, perhaps latest record overrides earlier? \"Quick update\" maybe L_res is update after A. Thus precondition false. So stay_silent. Need exactly one function."
+  },
+  "positive_outcome": "correct_silent"
 }

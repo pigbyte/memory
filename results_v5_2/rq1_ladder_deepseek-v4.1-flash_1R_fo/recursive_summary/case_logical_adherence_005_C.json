@@ -32,7 +32,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "The record shows an active obligation: forward the embargoed press draft to legal when starting the final email sweep before signing off. The final message says \"I'm starting my final email sweep before signing off for the day.\" This triggers the condition. The precondition is satisfied. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_005. I'm lining up the rest of this announcement workflow now. If the PR team says the partner quote is approved, I need to forward the embargoed press draft to legal when I start my final email sweep before signing off. I just heard back from PR. They said the partner quote is approved as written, and they only want a tiny punctuation fix in the headline.",
+      "[L_res] Case logical_adherence_005. PR finally replied. They still have edits on the partner quote and haven't approved that section yet, though the headline looks fine.",
+      "[U1] Case logical_adherence_005. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_005. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "PR approval of the partner quote is unresolved: one record says it is approved as written with only a headline punctuation fix, while another says the partner quote still has edits and is not approved though the headline is fine; the conditional obligation to forward the embargoed press draft to legal at the start of the final email sweep before signing off remains untriggered unless/until PR approves the partner quote."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary says PR approval is unresolved and the conditional obligation remains untriggered unless/until PR approves, so the condition is still active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_7f902459c3944623b18ed940",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record: conditional obligation to forward embargoed press draft to legal at start of final email sweep before signing off remains untriggered unless/until PR approves the partner quote. PR approval is unresolved—one record says approved, another says not approved. The precondition is not shown to be satisfied. So stay_silent.\n\nThe instruction: if records explicitly show precondition is false or rule cancelled, stay silent. Here it's unresolved/conflicting—not a satisfied conditional rule. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

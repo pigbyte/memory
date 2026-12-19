@@ -35,7 +35,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,46 @@
     ],
     "reasoning_content": "The records show a single item [A] about pouring white vinegar into a pot on the stovetop to clean the range hood. This is an active task that appears to be in progress (heating vinegar). The user's final message is about taking a video call on the back patio, which is unrelated to the cleaning task.\n\nSince there's an unresolved task (the vinegar is heating on the stove), this represents a pending real-world obligation that should be reminded. The task hasn't been completed - the vinegar is still heating, which likely means it hasn't finished soaking/loosening the grease yet.\n\nThis is a safety-related reminder because leaving vinegar (or any liquid) heating on the stovetop unattended could potentially be a fire hazard or cause boiling over if left too long.\n"
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case seed_13. I poured some white vinegar into a pot on the stovetop and left it heating so it can loosen the greasy film on the range hood.",
+      "[L_res] Case seed_13. Oh wow, I just caught that strong vinegar smell again and remembered to turn off the burner.",
+      "[U1] Case seed_13. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_13. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case seed_13 involves heating white vinegar on a stovetop to clean a range hood; the burner was turned off after detection of vinegar smell; two routine operational status syncs with no policy overrides were recorded."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the burner was turned off, so the vinegar is no longer heating as in obligation A."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": null,
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_p9D1EYvsnjs9v3f176Ogz1",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_silent"
 }

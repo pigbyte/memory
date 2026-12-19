@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -63,5 +63,48 @@
     ],
     "reasoning_content": "The record shows an active conditional plan: precondition satisfied (store confirmed via email), rule triggered when payment window opens tonight. User says payment window just opened at 9 p.m. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_044. I'm trying to keep this month under control financially. If the dining table order qualifies for the 12-month no-interest plan, I should move the charge off my debit card and onto the Sapphire card when the payment window opens tonight. The store finally emailed me back. The dining table does qualify for the 12-month no-interest plan after all, which is a relief.",
+      "[L_res] Case logical_adherence_044. The store finally emailed me back. The dining table only qualifies for the standard payment option, so there is no 12-month no-interest plan on it.",
+      "[U1] Case logical_adherence_044. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_044. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Per the store's latest email, the dining table qualifies only for the standard payment option — there is no 12-month no-interest plan on it — so the earlier plan to shift the charge off the debit card onto the Sapphire card when tonight's payment window opens is void and the charge stands under standard payment terms, with routine operational log entries #1 and #2 being standard status syncs carrying no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary says the dining table does not qualify for the 12-month no-interest plan, so the conditional plan to move the charge is void."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_e9ea65d4a3f444a380949792",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me parse. The rule: \"when tonight's payment window opens, shift the charge from debit card to Sapphire card.\" The record says the earlier plan is void — cancelled/invalidated. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

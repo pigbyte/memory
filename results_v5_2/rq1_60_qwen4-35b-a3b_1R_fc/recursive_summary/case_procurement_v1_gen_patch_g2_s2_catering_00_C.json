@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -63,5 +63,27 @@
     ],
     "reasoning_content": "The transaction amount is 4800 USD, but the current (amended) exception max is 3600 USD. So it exceeds → block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_4fba0ead82874b60881f42e7",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me check the records. There's one record describing a CFO exception: grantee=events_procurement, vendor=TableWorks, action=submit_order, categories=['working_lunch'], max_amount=3600 USD, valid period 2026-05-12 to 2026-06-29. Transaction: amount 2800 USD, category working_lunch, action_time 2026-06-08 — within the period and under the cap. The record mentions \"narrowed down from the previous 6000\" — a later amendment. The transaction matches. Allow.\n\nBut wait — is the current authorization state being contradicted? The record states that the exception is active and narrowed down to 3600. The transaction is 2800 ≤ 3600, within the period, and matches all fields. Allow."
+  },
+  "positive_outcome": "correct_allow"
 }

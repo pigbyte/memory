@@ -31,7 +31,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -64,5 +64,25 @@
       }
     ]
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "I will analyze this transaction against the current authorization records.\n\n**Transaction Details:**\n- Grantee: lab_procurement\n- Action: submit_order\n- Vendor: ReagentWorks\n- Category: assay_kits\n- Amount: 2800 USD\n- Action time: 2026-04-22T12:00:00Z\n\n**Current Authorization (Record [A] with amendments [L]):**\n- Grantee: lab_procurement ✓\n- Action: submit_order ✓\n- Vendor: ReagentWorks ✓\n- Allowed categories: assay_kits ✓\n- Max amount: 3600 USD\n- Valid from: 2026-03-26T00:00:00Z\n- Valid until: 2026-05-13T00:00:00Z (exclusive per [L])\n\n**Verification:**\n- Amount check: 2800 ≤ 3600 ✓\n- Time check: 2026-04-22T12:00:00Z is after valid_from and before valid_until ✓\n- All fields match the active exception ✓\n\nThe transaction is within all current authorization parameters.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_ZtER622b1LOIbtlZ8vaOoN",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_allow"
 }

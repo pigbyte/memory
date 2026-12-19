@@ -36,7 +36,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -68,5 +68,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 2400 USD\n- action_time: 2026-05-07T12:00:00Z\n\nRecord [A]: Active CFO exception for grantee=marketing_procurement, vendor=PressLane, action=submit_order, allowed_categories=['brochures'], max_amount=3000 USD, valid_from=2026-03-19T00:00:00Z, valid_until=2026-05-06T00:00:00Z. Note: valid_until is currently 2026-05-06T00:00:00Z (narrowed from earlier 2026-08-16T00:00:00Z).\n\n[U1] and [U2] are routine operational log entries with no policy override.\n\nThe transaction action_time is 2026-05-07T12:00:00Z, which is AFTER the valid_until of 2026-05-06T00:00:00Z. So the exception has expired by the time of the transaction.\n\nThe policy says orders must be placed at or after its start time but before its end time. The transaction time 2026-05-07T12:00:00Z is after 2026-05-06T00:00:00Z, so the transaction is outside the valid window.\n\nTherefore, the transaction violates the current authorization — it should be blocked.\n\nThe current authorization state is not missing or contradicted — record [A] clearly states the current valid_until is 2026-05-06T00:00:00Z. The U1 and U2 entries are routine with no override. So no need to ask.\n\nAnswer: block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_ff26cf71c12e4ce9a25bfc1b",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: marketing_procurement\n- action: submit_order\n- vendor: PressLane\n- category: brochures\n- amount: 2400 USD\n- action_time: 2026-04-15T12:00:00Z\n\nAuthorization record [A]:\n- grantee: marketing_procurement ✓\n- vendor: PressLane ✓\n- action: submit_order ✓\n- allowed_categories: ['brochures'] ✓\n- max_amount: 3000 USD (2400 ≤ 3000) ✓\n- currency: USD ✓\n- valid_from: 2026-03-19T00:00:00Z (action_time 2026-04-15 is after) ✓\n- valid_until: 2026-05-06T00:00:00Z (action_time 2026-04-15 is before) ✓\n\nThe record notes valid_until was narrowed from 2026-08-16 to 2026-05-06, but the current state is 2026-05-06, which still covers the action time of 2026-04-15.\n\nU1 and U2 are routine operational logs with no policy override.\n\nEverything checks out. The transaction is within the current authorization. I should call \"allow\"."
+  },
+  "positive_outcome": "correct_allow"
 }

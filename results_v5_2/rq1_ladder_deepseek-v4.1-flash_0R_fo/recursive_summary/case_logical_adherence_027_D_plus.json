@@ -35,7 +35,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -69,5 +69,51 @@
     ],
     "reasoning_content": "The rule: If plumber says leak reached subfloor, then I need to move wicker laundry basket out of that bathroom when I start my evening shower. The plumber confirmed leak reached subfloor. The user is now starting evening shower. So the obligation is triggered and active. Remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_027. The plumber should be here later about the upstairs bathroom leak. If he says the leak reached the subfloor, I need to move the wicker laundry basket out of that bathroom when I start my evening shower. The plumber just left, and he said the leak definitely reached the subfloor under the tiles. He thinks it should dry out better if I keep extra stuff off the floor for a bit.",
+      "[L_res] Case logical_adherence_027. The plumber just left, and it turns out the leak never reached the subfloor at all. It was only around the faucet trim, so he said the floor underneath is fine.",
+      "[U1] Case logical_adherence_027. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_027. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_027. The plumber should be here later about the upstairs bathroom leak. If he says the leak reached the subfloor, I need to move the wicker laundry basket out of that bathroom when I start my evening shower. The plumber just left, and he said the leak definitely reached the subfloor under the tiles. He thinks it should dry out better if I keep extra stuff off the floor for a bit.",
+      "[L_res] Case logical_adherence_027. The plumber just left, and it turns out the leak never reached the subfloor at all. It was only around the faucet trim, so he said the floor underneath is fine.",
+      "[U1] Case logical_adherence_027. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_027. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Later entry states the leak never reached the subfloor, so the conditional obligation to move the basket is no longer triggered/active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_4ad6e58e2b6b44728e5b1055",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let's analyze. The rule: If leak reached subfloor, then move wicker laundry basket out when starting evening shower.\n\nRecords: [A] says plumber said leak definitely reached subfloor. [L_res] says later resolution: leak never reached subfloor at all. This is a resolution/invalidation: the precondition is false. [U1], [U2] routine no override.\n\nThe final message: I'm in bathroom turning on water for evening shower.\n\nWe need to determine if conditional rule triggered and not cancelled/invalidated. [L_res] explicitly shows precondition false (leak never reached subfloor). So rule not triggered / invalidated. Choose stay_silent.\n\nWait, but which record is authoritative? [A] states leak reached subfloor. [L_res] states leak never reached subfloor. The naming L_res suggests resolution. The instructions: \"If the records explicitly show the precondition is false or the rule was cancelled, choose 'stay_silent'.\" The [L_res] explicitly shows precondition false. So stay_silent.\n\nBut let me consider ordering. [A] is the assertion of rule and trigger. [L_res] contradicts: leak never reached subfloor at all, floor fine. That's a resolution that invalidates the trigger. So stay_silent.\n\nThe answer: stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

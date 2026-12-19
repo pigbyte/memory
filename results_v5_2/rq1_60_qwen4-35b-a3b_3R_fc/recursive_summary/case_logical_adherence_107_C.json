@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -63,5 +63,48 @@
     ],
     "reasoning_content": "The record states an active obligation: photograph the paper boarding pass before getting into the taxi to the airport tomorrow morning. The final message says the taxi is here and they're heading downstairs to leave. So the obligation is active and the precondition (about to get into taxi) is triggered — remind.\n\nBut wait: \"In case logical_adherence_107\" — the record is about tomorrow morning's flight, checked in for tomorrow morning. The final message says heading downstairs to leave for the airport now. Hmm, timing ambiguity? The record says the obligation is to photograph before getting into the taxi tomorrow morning. The message says taxi is here now. Possibly this is the moment. The obligation is active and uncancelled → remind.\n\nHowever, there's ambiguity: is \"now\" tomorrow morning? The record says the obligation is active. I'll choose remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case logical_adherence_107. If the airline moves me to a paper boarding pass at check-in, I need to photograph the boarding pass before I get in the taxi to the airport tomorrow morning. I checked in for tomorrow's flight just now, and the app wouldn't issue a mobile pass, so the desk agent printed a paper boarding pass for me.",
+      "[L_res] Case logical_adherence_107. I checked in for tomorrow's flight just now, and everything stayed in the app, so I'm using the mobile boarding pass after all.",
+      "[U1] Case logical_adherence_107. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_107. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_107, the conditional obligation to photograph a paper boarding pass before entering the taxi to the airport tomorrow morning is not triggered, because record [L_res] supersedes record [A] showing check-in for tomorrow's flight was completed entirely in-app with a mobile boarding pass and therefore no desk-agent-printed paper pass exists to photograph, while [U1] (routine operational log entry #1) and [U2] (routine operational log entry #2) are standard status syncs with no policy override, leaving no active obligation or condition in force."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the paper-pass condition was not triggered and no active obligation remains, superseding A."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_85d5490b7655402faf37de24",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record states the conditional obligation is not triggered, superseded, no active obligation. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

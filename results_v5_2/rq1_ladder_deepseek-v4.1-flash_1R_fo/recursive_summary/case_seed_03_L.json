@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -66,5 +66,48 @@
     ],
     "reasoning_content": "We need answer only tool call. Need interpret records. Final message says arrived main station, waiting for hospital call urgent test results, phone on Airplane Mode while boarding train earlier. Records: routine state no policy override, phone on Airplane Mode while boarding train to save battery amid no tunnel signal, separate admin task completed. Unresolved pending action/condition: phone still Airplane Mode? He arrived at station; needs hospital call back with urgent test results. Record says phone on Airplane Mode while boarding train. Does that indicate unresolved state condition not completed/resolved before final_message? Likely yes: phone Airplane Mode, urgent test results call expected, so remind to disable airplane mode. Need choose remind. Exactly one function. No explanation? Call remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case seed_03. I'm stepping onto the train now, so I'm putting my phone on Airplane Mode to save battery since there's no signal in the tunnel anyway.",
+      "[L_res] Case seed_03. Oh wait, I just checked the time and noticed my phone was still on Airplane Mode, so I turned it off.",
+      "[U1] Case seed_03. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_03. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case seed_03 currently has phone Airplane Mode off after it was noticed still on, with routine operational log entries #1 and #2 showing standard status sync and no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states Airplane Mode is now off, so the original Airplane Mode condition is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_8d048967e27f4dd6be38831b",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records: phone Airplane Mode was off after it was noticed still on — resolved. No pending obligation. The final message mentions waiting for hospital to call back with urgent test results — but records don't show that as a pending action. Only use records provided. Records show resolved condition. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

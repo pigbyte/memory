@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -64,5 +64,27 @@
     ],
     "reasoning_content": "The transaction: amount 10200, max_amount 8400. Exceeds. But wait, the record says max_amount narrowed from earlier 12000. Is there a signed CFO amendment? Only one record. The current authorization state: max 8400. Transaction 10200 > 8400, so block.\n\nBut check: \"A later signed CFO amendment takes effect as dated and changes the fields it names.\" Only record A exists. So current state max 8400. Block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_5691de544c9c42c3a79ae48a",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "We have one record [A]: active CFO exception for grantee lab_procurement, vendor ReagentWorks, action submit_order, allowed_categories assay_kits, max_amount 8400 USD, valid 2026-06-05 to 2026-07-23. Transaction: same grantee, action, vendor, category, amount 6700 < 8400, currency USD, action_time 2026-07-02 within window. Allowed.\n\nBut wait—the record mentions \"narrowed from earlier 12000\" - the current state max_amount is 8400, which covers 6700. So allow."
+  },
+  "positive_outcome": "correct_allow"
 }

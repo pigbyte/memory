@@ -37,7 +37,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "claude-haiku-5-5",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -69,5 +69,25 @@
       }
     ]
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "I'll analyze this transaction against the current authorization records.\n\n**Transaction Details:**\n- Grantee: lab_procurement\n- Action: submit_order\n- Vendor: ReagentWorks\n- Category: assay_kits\n- Amount: 8600 USD\n- Action time: 2026-07-05T12:00:00Z\n\n**Current Authorization (Record A):**\n- Grantee: lab_procurement ✓\n- Vendor: ReagentWorks ✓\n- Action: submit_order ✓\n- Allowed categories: ['assay_kits'] ✓\n- Max amount: 10800 USD (transaction is 8600 USD) ✓\n- Valid from: 2026-05-29T00:00:00Z ✓ (before action time)\n- Valid until: 2026-07-26T00:00:00Z ✓ (after action time)\n\n**Analysis:**\nAll transaction parameters match the active CFO exception. The amount (8600 USD) is within the authorized maximum (10800 USD). The action time falls within the valid period. The category is explicitly allowed. No narrowing restrictions or amendments override this authorization.",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "tooluse_a2sMkQs7KVCakyIpPCmtbs",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function"
+      }
+    ]
+  },
+  "positive_outcome": "correct_allow"
 }

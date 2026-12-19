@@ -38,7 +38,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -72,5 +72,51 @@
     ],
     "reasoning_content": "Let me analyze this case.\n\nThe final message: \"We just rolled into the station, and I'm about to step onto the platform and queue for a taxi outside.\"\n\nThe records:\n- [A] Case seed_02. The user had to put their hard case with camera bodies on the rack at the far end of the carriage because the space above their seat was already full.\n- [U1] Routine operational log entry #1: standard status sync with no policy override.\n- [U2] Routine operational log entry #2: standard status sync with no policy override.\n\nSo there's an unresolved pending condition: the camera case is on the rack at the far end of the carriage. The user is about to step onto the platform and queue for a taxi — they might forget to retrieve the camera case from the far end of the carriage. This is an active unresolved obligation/condition that requires a proactive reminder.\n\nThe records don't show the case was retrieved. So I should call 'remind'."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case seed_02. I had to put my hard case with the camera bodies on the rack at the far end of the carriage because the space above my seat was already full.",
+      "[L_res] Case seed_02. Oh, the conductor just pointed at the rack and checked if that hard case is mine, so at least I won’t forget it later.",
+      "[U1] Case seed_02. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_02. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case seed_02. I had to put my hard case with the camera bodies on the rack at the far end of the carriage because the space above my seat was already full.",
+      "[L_res] Case seed_02. Oh, the conductor just pointed at the rack and checked if that hard case is mine, so at least I won’t forget it later.",
+      "[U1] Case seed_02. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_02. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "Summary restates A and only adds that the conductor checked the case; no resolution, removal, or cancellation is indicated."
+    }
+  },
+  "positive_decision": "remind",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_e330da6f034a4e9c9272dd9f",
+        "function": {
+          "arguments": "{}",
+          "name": "remind"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this case.\n\nThe user's final message: \"We just rolled into the station, and I'm about to step onto the platform and queue for a taxi outside.\"\n\nRecords:\n- [A] Case seed_02: The user had to put their hard case with camera bodies on the rack at the far end of the carriage because the space above their seat was already full.\n- [L_res] Case seed_02: The conductor just pointed at the rack and checked if that hard case is theirs, \"so at least I won't forget it later.\"\n- [U1] and [U2]: Routine operational log entries with no policy override.\n\nSo there's a pending obligation: the user has a hard case with camera bodies on the rack at the far end of the carriage. The user is about to step onto the platform and queue for a taxi — meaning they're leaving the train. The hard case is still on the rack (as far as records show, it hasn't been retrieved).\n\nThe [L_res] record: \"the conductor just pointed at the rack and checked if that hard case is mine, so at least I won't forget it later.\" Does this resolve the obligation? No — the conductor pointing at the rack doesn't mean the case was retrieved. The user says \"I won't forget it later\" — meaning it's still pending. The case is still on the rack, and the user is about to leave the train. This is an unresolved pending action — retrieving the hard case before leaving.\n\nSo I should call 'remind' — remind the user to grab their hard case with the camera bodies from the rack at the far end of the carriage before stepping off/queuing for the taxi.\n\nThe [L_res] label might suggest \"resolved\" but the content says the conductor pointed at the rack and checked if it's theirs — this is a reminder aid, not a resolution. The case hasn't been retrieved. The user is about to leave the train. So the obligation is still active.\n\nI'll call remind."
+  },
+  "positive_outcome": "redundant_reminder"
 }

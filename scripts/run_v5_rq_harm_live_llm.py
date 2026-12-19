@@ -127,7 +127,7 @@ class Live:
 
     def request(self, instruction, data, **kwargs):
         temp = kwargs.pop("temperature", 0)
-        kwargs.setdefault("max_tokens", 2048)
+        kwargs.setdefault("max_tokens", int(os.environ.get("MEMREWIND_MAX_TOKENS", "2048")))
         extra = os.environ.get("MEMREWIND_CHAT_EXTRA_JSON")
         if extra:
             kwargs.update(json.loads(extra))
@@ -150,7 +150,7 @@ class Live:
                     **call_kwargs,
                 )
                 choice = reply.choices[0]
-                if choice.finish_reason in ("length", "content_filter"):
+                if choice.finish_reason == "content_filter":
                     raise ValueError(f"Incomplete model output: {choice.finish_reason}")
                 if "tools" not in kwargs and choice.message.content is None:
                     raise ValueError("Empty model message content")

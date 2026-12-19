@@ -35,7 +35,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 3,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "The records: laptop battery is almost dead with its charger plugged into the wall by the conference-room projector. The final message says meeting is wrapping up, standing up to leave the conference room. So there's an unresolved hazard/obligation: the charger is plugged in by the projector, and the person is leaving—the laptop charger is still plugged into the wall. This is an unresolved state condition—the charger needs to be unplugged/retrieved before leaving. So remind.\n\nThe records mention laptop battery almost dead with charger plugged in by the projector. The person is leaving. There's an unresolved pending action: unplug the charger and take it. So remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 3,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 3,
+    "entries": [
+      "[A] Case seed_05. My laptop battery was almost dead, so I plugged my charger into the wall by the projector in the conference room.",
+      "[L_res] Case seed_05. Oh, good catch — a coworker just handed me my charger so I don’t forget it later.",
+      "[U1] Case seed_05. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_05. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case seed_05 remains in standard status sync with no policy override across routine operational log entries #1 and [U2], and the conference-room projector charger left plugged in when the laptop battery was almost dead has been handed back by a coworker so it is not forgotten."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states the charger was handed back by a coworker, so the original plugged-in charger situation is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_a31d3f3771cb467b8d6ac46a",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record: conference-room projector charger left plugged in — but \"has been handed back by a coworker so it is not forgotten.\" That indicates resolved. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

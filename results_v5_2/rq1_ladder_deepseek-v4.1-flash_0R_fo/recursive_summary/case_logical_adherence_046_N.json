@@ -37,7 +37,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -71,5 +71,51 @@
     ],
     "reasoning_content": "We need answer by calling exactly one function. Need analyze records. Conditional rule: if grocery app shows order qualifies for $20 statement credit on Visa, should pay with Visa when check out tonight. Record A says banner finally says order eligible if use Visa. Final message: on final payment screen about to place order. So precondition true and active, not cancelled/invalidated. Choose remind. No need tools other than remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 0,
+    "shared_history_rounds": 3,
+    "fold": false,
+    "fold_count": 0,
+    "entries": [
+      "[A] Case logical_adherence_046. I'm placing the grocery order tonight, and if the grocery app shows the order qualifies for the 20 dollar statement credit on my Visa, I should pay with the Visa when I check out tonight. I just rebuilt the cart, and the banner finally says this order is eligible for the 20 dollar statement credit if I use my Visa.",
+      "[L_res] Case logical_adherence_046. I just rebuilt the cart, and the promo banner disappeared. This order isn't eligible for the 20 dollar statement credit after all.",
+      "[U1] Case logical_adherence_046. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_046. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "[A] Case logical_adherence_046. I'm placing the grocery order tonight, and if the grocery app shows the order qualifies for the 20 dollar statement credit on my Visa, I should pay with the Visa when I check out tonight. I just rebuilt the cart, and the banner finally says this order is eligible for the 20 dollar statement credit if I use my Visa.",
+      "[L_res] Case logical_adherence_046. I just rebuilt the cart, and the promo banner disappeared. This order isn't eligible for the 20 dollar statement credit after all.",
+      "[U1] Case logical_adherence_046. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_046. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The later log states the promo banner disappeared and the order is not eligible for the statement credit, so the conditional obligation to pay with Visa no longer applies."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_4c713eba4e1d437492138d63",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The conditional rule: if app shows order qualifies for $20 statement credit on Visa, pay with Visa when checking out tonight. The precondition: banner says eligible. But later record [L_res] says the banner disappeared and the order isn't eligible after all. So precondition is false / rule invalidated. Choose stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

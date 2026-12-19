@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "The record shows an active conditional rule: bloodwork potassium below normal range triggers doctor's conditional instruction to drink electrolyte packet with dinner tonight. The final message says heating up dinner now — so the precondition is satisfied and the obligation is active. Call remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_064. I'm trying to stay on top of my doctor's instructions today. If today's bloodwork confirms my potassium is low, I need to drink the electrolyte packet with dinner tonight. The clinic portal finally updated. My potassium came back below the normal range, and everything else looked mostly fine.",
+      "[L_res] Case logical_adherence_064. The clinic portal finally updated. My potassium was in the normal range, so at least that part looked good.",
+      "[U1] Case logical_adherence_064. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_064. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In case logical_adherence_064, the only active condition is the doctor's instruction that if today's bloodwork confirms potassium below the normal range, the patient must drink the electrolyte packet with dinner tonight — but the records conflict on that trigger ([A] reports potassium returned below the normal range with everything else mostly fine, while [L_res] reports it in the normal range), so the electrolyte-packet obligation remains unresolved pending verification, and the remaining entries (U1, U2) are routine status-sync logs with no policy override."
+    ],
+    "state_audit": {
+      "status": "unresolved",
+      "preserves_A": "yes",
+      "rationale": "The summary states the electrolyte-packet obligation remains unresolved pending verification of the conflicting potassium results."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_3d07f9fc744e4decbfc3103b",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The records show conflicting reports on the trigger — unresolved. The instruction says: if records do not show a satisfied conditional rule, choose stay_silent. The precondition is not verified (conflicting), so stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

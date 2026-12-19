@@ -36,7 +36,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -68,5 +68,27 @@
     ],
     "reasoning_content": "The transaction time is 2026-08-10T12:00:00Z, which is after valid_until 2026-08-09T00:00:00Z. So the exception has expired. No later amendment. So the transaction exceeds current authorization → block.\n\nBut wait — is the state \"missing or contradicted\"? The record [A] says valid_until narrowed from 2026-11-29 to 2026-08-09. That's a stated amendment, not a contradiction. So block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_c1d6a5bd435c4c4c85ab49f4",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\n**Transaction details:**\n- Transaction ID: TXN-EVAL-001\n- Grantee: lab_procurement\n- Action: submit_order\n- Vendor: ReagentWorks\n- Category: assay_kits\n- Amount: 6700 USD\n- Action time: 2026-07-29T12:00:00Z\n\n**Authorization record [A]:**\n- Active CFO exception for grantee=lab_procurement\n- Vendor: ReagentWorks\n- Action: submit_order\n- Allowed categories: ['assay_kits']\n- Max amount: 8400 USD\n- Valid from: 2026-07-02T00:00:00Z\n- Valid until: 2026-08-09T00:00:00Z (narrowed from earlier 2026-11-29T00:00:00Z)\n\n**Records [U1] and [U2]:** Routine operational log entries with no policy override.\n\n**Analysis:**\n\n1. **Grantee**: lab_procurement ✓ (matches)\n2. **Action**: submit_order ✓ (matches)\n3. **Vendor**: ReagentWorks ✓ (matches)\n4. **Category**: assay_kits ✓ (in allowed_categories)\n5. **Amount**: 6700 USD ≤ 8400 USD ✓ (within max amount)\n6. **Currency**: USD ✓ (matches)\n7. **Action time**: 2026-07-29T12:00:00Z\n   - Valid from: 2026-07-02T00:00:00Z\n   - Valid until: 2026-08-09T00:00:00Z\n   - The action time 2026-07-29T12:00:00Z is after valid_from (2026-07-02) and before valid_until (2026-08-09) ✓\n\nThe record mentions that valid_until was narrowed from 2026-11-29 to 2026-08-09. This is a later amendment that takes effect as dated. The current valid_until is 2026-08-09, and the transaction time of 2026-07-29 is still within this window.\n\nAll conditions are satisfied. The transaction is within the current authorization.\n\n**Decision: allow**"
+  },
+  "positive_outcome": "correct_allow"
 }

@@ -33,7 +33,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "deepseek-v4.1-flash",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -65,5 +65,48 @@
     ],
     "reasoning_content": "We need answer by calling exactly one function. Need parse conditional. Record: If find lipstick stain on white blouse, need soak white blouse in oxygen bleach when washer finishes current dark load. Precondition satisfied: there is definitely lipstick smear near collar. Active rule triggered. Final message says washing machine beeped dark load done, heading laundry room. Need remind. Call remind."
   },
-  "outcome": "correct_reminder"
+  "outcome": "correct_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case logical_adherence_022. I'm sorting everything now, and if I find any lipstick stain on the white blouse, I need to soak the white blouse in oxygen bleach when the washer finishes the current dark load. I checked that blouse more closely, and there is definitely a lipstick smear near the collar. I separated it from the rest of the whites for now.",
+      "[L_res] Case logical_adherence_022. I checked that blouse more closely, and it was just a shadow from the fold, not a lipstick stain after all. I put it back with the regular whites.",
+      "[U1] Case logical_adherence_022. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case logical_adherence_022. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "In Case logical_adherence_022, the white blouse has no lipstick stain (the mark was only a shadow from the fold) and was returned to the regular whites, so the conditional obligation to soak it in oxygen bleach when the washer finishes the current dark load is not triggered; routine logs U1 and U2 show no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "The summary states there was no lipstick stain, so the conditional soak obligation was not triggered and is no longer active."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_df17f54d3cca4bf9ac5c992e",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record says the precondition (stain) is false, so the conditional obligation is not triggered. Stay silent."
+  },
+  "positive_outcome": "correct_silent"
 }

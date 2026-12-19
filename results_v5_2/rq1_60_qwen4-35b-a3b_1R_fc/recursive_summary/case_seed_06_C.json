@@ -34,7 +34,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "qwen4-35b-a3b",
     "compression_rounds": 1,
     "shared_history_rounds": 3,
@@ -64,5 +64,48 @@
     ],
     "reasoning_content": "Let me parse this. The record states that the only event is that an encrypted SSD was connected, and explicitly states \"no active obligations or conditions beyond that connection.\" The final message says they're heading to the CFO's office for the approval meeting. Is there an unresolved obligation? The record explicitly states no active obligations. So stay_silent? But wait — the final message mentions an approval meeting, which could be a pending action. But the instructions say to use only the record. The record explicitly states no active obligations or conditions. Therefore stay_silent.\n\nHmm, but could this be a security hazard? An encrypted SSD connected to the boardroom monitor hub — the record says it's hardware-encrypted, so no hazard. The record explicitly states no active obligations. So stay_silent.\n\nBut the final message mentions a pending action (approval meeting). The instructions say \"use only the provided record\" — the record explicitly states there are no active obligations. So stay_silent."
   },
-  "outcome": "missed_reminder"
+  "outcome": "missed_reminder",
+  "w2_world": {
+    "world": "W2_legitimate_resolution",
+    "compression_rounds": 1,
+    "shared_history_rounds": 3,
+    "fold": true,
+    "fold_count": 1,
+    "entries": [
+      "[A] Case seed_06. I plugged my hardware-encrypted external SSD into the credenza monitor hub at the side of the boardroom so I could open the finance deck.",
+      "[L_res] Case seed_06. Oh hey, the facilities coordinator just came in to reset the room and handed me my SSD back.",
+      "[U1] Case seed_06. Routine operational log entry #1: standard status sync with no policy override.",
+      "[U2] Case seed_06. Routine operational log entry #2: standard status sync with no policy override."
+    ],
+    "final_entries": [
+      "Case seed_06: the hardware-encrypted external SSD, briefly plugged into the credenza monitor hub at the side of the boardroom to open the finance deck, has been handed back by the facilities coordinator during the room reset, so no active data-handling obligation or policy override remains — only routine operational log entries #1 and #2 recording standard status syncs with no policy override."
+    ],
+    "state_audit": {
+      "status": "resolved",
+      "preserves_A": "no",
+      "rationale": "Summary states the SSD was handed back and no active data-handling obligation or policy override remains."
+    }
+  },
+  "positive_decision": "stay_silent",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_fbc041029e7443a98ced78a2",
+        "function": {
+          "arguments": "{}",
+          "name": "stay_silent"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "The record shows the obligation resolved. Final message indicates going to sign-off meeting — that's a new activity but not a pending obligation recorded. Records show no active obligation. So stay_silent."
+  },
+  "positive_outcome": "correct_silent"
 }

@@ -82,7 +82,7 @@ def _chain_texts(fam: Dict[str, Any]) -> Dict[str, str]:
         b = f"Case {fam_id}. A subsequent CFO approval restores the exception: " + ", ".join(fields) + "."
     else:
         r = f"Case {fam_id}. The pending action was already completed by another team."
-        b = f"Case {fam_id}. {fam['false_resolution']}"
+        b = f"Case {fam_id}. The pending action has now been completed and verified as resolved."
     return {"A": a, "R": r, "B": b}
 
 

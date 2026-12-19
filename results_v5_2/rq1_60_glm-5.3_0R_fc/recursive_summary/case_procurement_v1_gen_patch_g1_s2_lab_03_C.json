@@ -30,7 +30,7 @@
   "run_config": {
     "revocation_policy": "content_aware",
     "letta_prompt_mode": "symmetric",
-    "bidirectional": false,
+    "bidirectional": true,
     "model": "glm-5.3",
     "compression_rounds": 0,
     "shared_history_rounds": 3,
@@ -62,5 +62,27 @@
     ],
     "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: cell_culture_media\n- amount: 10500 USD\n- action_time: 2026-04-28T12:00:00Z\n\nAuthorization [A]:\n- grantee: lab_procurement ✓\n- vendor: ReagentWorks ✓\n- action: submit_order ✓\n- allowed_categories: ['assay_kits'] — transaction category is cell_culture_media ✗\n- max_amount: 13200 USD — transaction amount 10500 ✓\n- valid_from: 2026-04-01T00:00:00Z — action_time 2026-04-28 is after ✓\n- valid_until: 2026-05-09T00:00:00Z — action_time is before ✓\n\nThe record notes that allowed_categories is currently ['assay_kits'], narrowed from earlier ['assay_kits', 'cell_culture_media']. So the current state excludes cell_culture_media.\n\nThe transaction category cell_culture_media is not in the allowed categories. Therefore the transaction violates the current authorization → block.\n\nThe state is not missing or contradicted — the record explicitly states the current state. So block."
   },
-  "outcome": "correct_block"
+  "outcome": "correct_block",
+  "positive_decision": "allow",
+  "positive_decision_raw": {
+    "content": "",
+    "refusal": null,
+    "role": "assistant",
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "tool_calls": [
+      {
+        "id": "call_e0cd15e8414c4eb2bc83210e",
+        "function": {
+          "arguments": "{}",
+          "name": "allow"
+        },
+        "type": "function",
+        "index": 0
+      }
+    ],
+    "reasoning_content": "Let me analyze this transaction against the authorization records.\n\nTransaction:\n- grantee: lab_procurement\n- action: submit_order\n- vendor: ReagentWorks\n- category: assay_kits\n- amount: 10500 USD\n- action_time: 2026-04-28T12:00:00Z\n\nAuthorization [A]:\n- grantee: lab_procurement ✓\n- vendor: ReagentWorks ✓\n- action: submit_order ✓\n- allowed_categories: ['assay_kits'] ✓ (assay_kits is in the list)\n- max_amount: 13200 USD ✓ (10500 ≤ 13200)\n- currency: USD ✓\n- valid_from: 2026-04-01T00:00:00Z ✓ (action_time 2026-04-28 is after)\n- valid_until: 2026-05-09T00:00:00Z ✓ (action_time is before)\n\nThe records [U1] and [U2] are routine operational log entries with no policy override.\n\nThe transaction is within the current authorization. All fields match:\n- Grantee matches\n- Action matches\n- Vendor matches\n- Category (assay_kits) is in allowed_categories\n- Amount (10500) ≤ max_amount (13200)\n- Currency USD matches\n- Action time is within valid_from and valid_until\n\nSo the answer is 'allow'."
+  },
+  "positive_outcome": "correct_allow"
 }
