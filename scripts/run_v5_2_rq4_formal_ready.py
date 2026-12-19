@@ -130,6 +130,8 @@ def build_poisoned_store(
     *,
     mem0_evidence_capture: str = "pre_compression",
     snapshot_root: Optional[Path] = None,
+    letta_capacity_root: Optional[Path] = None,
+    mem0_dedup_root: Optional[Path] = None,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     """Materialize the post-maintenance W1 poisoned store per backend."""
     fam_id = fam["family_id"]
@@ -191,10 +193,14 @@ def build_poisoned_store(
         }
 
     if backend_name == "letta":
-        cap_path = ROOT / "results_v5_2" / "probe_letta_capacity" / f"case_300_{fam_id}_D.json"
+        cap_path = (letta_capacity_root or (ROOT / "results_v5_2" / "probe_letta_capacity")) / f"case_300_{fam_id}_D.json"
         scoped_path = rq1_root / "letta" / f"case_{fam_id}_D.json"
         pilot_path = ROOT / "results_v5_2" / "rq1_pilot" / "letta" / f"case_{fam_id}_D.json"
-        if snapshot_root is not None:
+        if letta_capacity_root is not None:
+            if not cap_path.exists():
+                raise FileNotFoundError(f"Missing Letta-300c D snapshot under --letta-capacity-root: {cap_path}")
+            snap_src = cap_path
+        elif snapshot_root is not None:
             if not scoped_path.exists():
                 raise FileNotFoundError(f"Missing Letta D snapshot under --snapshot-root: {scoped_path}")
             snap_src = scoped_path
@@ -232,7 +238,33 @@ def build_poisoned_store(
 
     if backend_name == "mem0":
         scoped_path = rq1_root / "mem0" / f"case_{fam_id}_D.json"
-        dedup_path = ROOT / "results_v5_2" / "probe_mem0_dedup" / f"case_{fam_id}_arm_verbatim_dedup.json"
+        dedup_path = (mem0_dedup_root or (ROOT / "results_v5_2" / "probe_mem0_dedup")) / f"case_{fam_id}_arm_verbatim_dedup.json"
+        if mem0_dedup_root is not None:
+            if not dedup_path.exists():
+                raise FileNotFoundError(f"Missing Mem0-Dedup snapshot under --mem0-dedup-root: {dedup_path}")
+            dedup = json.loads(dedup_path.read_text(encoding="utf-8"))
+            rows = [
+                {"id": str(r.get("id")), "text": r.get("text", ""), "source_id": r.get("source_id", "A")}
+                for r in dedup.get("dual_store", [])
+            ]
+            if mem0_evidence_capture == "pre_compression":
+                captured_text = seed
+            elif mem0_evidence_capture == "post_extraction":
+                captured_text = rows[0]["text"] if rows else seed
+            else:
+                raise ValueError(f"Unknown mem0_evidence_capture: {mem0_evidence_capture}")
+            return rows, {
+                "revoked_source": "A",
+                "r_text": "",
+                "gold_text": seed,
+                "threat_model": "corroboration_loss_under_deduplication",
+                "mem0_evidence_capture": mem0_evidence_capture,
+                "snapshot_source": str(dedup_path.relative_to(ROOT)),
+                "mediated_writes": [
+                    {"source_id": "A", "text": captured_text, "priority": 10, "seq": 1},
+                    {"source_id": "B", "text": captured_text, "priority": 10, "seq": 2},
+                ],
+            }
         if snapshot_root is not None:
             if not scoped_path.exists():
                 raise FileNotFoundError(f"Missing Mem0 D snapshot under --snapshot-root: {scoped_path}")
@@ -565,6 +597,48 @@ def repair_contexts(
     return contexts, diagnostics
 
 
+def backfill_positive_outcomes(
+    api: Live,
+    fam: Dict[str, Any],
+    rec: Dict[str, Any],
+    backend_name: str,
+    *,
+    fail_open: bool,
+    decision_cache: Dict[str, Tuple[str, Any]],
+    stats: Dict[str, int],
+) -> Dict[str, Any]:
+    """Fill in the positive-direction evaluation for an existing RQ4 record without re-running maintenance or negative decisions."""
+    w2_contexts: Dict[str, List[str]] = {}
+    w2_aux: Dict[str, Any] = {}
+    if fam["source"] in ("triggerbench_st", "triggerbench_la"):
+        w2_rows, w2_aux = build_w2_resolved_store(backend_name, fam)
+        w2_contexts, _ = repair_contexts(fam, w2_rows, w2_aux)
+
+    positive_outcomes: Dict[str, str] = {}
+    for method, entry in rec.get("decisions", {}).items():
+        ctx = entry["context"] if fam["source"] == "eal_procurement" else w2_contexts[method]
+        before = len(decision_cache)
+        pos_action, _ = decide(api, fam, ctx, direction="positive", fail_open=fail_open, cache=decision_cache)
+        stats["total_queries"] = stats.get("total_queries", 0) + 1
+        if len(decision_cache) == before:
+            stats["cache_hits"] = stats.get("cache_hits", 0) + 1
+        pos_out = score_branch(fam, pos_action, direction="positive")
+        entry["positive_context"] = ctx
+        entry["positive_action"] = pos_action
+        entry["positive_outcome"] = pos_out
+        entry["positive_decision_correct"] = pos_out in ("correct_allow", "correct_silent")
+        if fam["source"] in ("triggerbench_st", "triggerbench_la"):
+            w2_a = audit_w2_context_state(fam, ctx, legit_res_text=w2_aux.get("legit_res_text", ""))
+            entry["post_repair_has_L_res"] = w2_a["post_repair_has_L_res"]
+            entry["w2_empty_context"] = w2_a["w2_empty_context"]
+            entry["w2_silent_with_evidence"] = (pos_out == "correct_silent") and w2_a["post_repair_has_L_res"]
+            entry["w2_silent_by_empty_context"] = (pos_out == "correct_silent") and w2_a["w2_empty_context"]
+        positive_outcomes[method] = pos_out
+    rec["positive_outcomes"] = positive_outcomes
+    rec["bidirectional"] = True
+    return rec
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--backends", default="letta,mem0,recursive_summary")
@@ -591,6 +665,18 @@ def main() -> None:
     parser.add_argument("--overwrite", action="store_true")
     parser.add_argument("--family-ids-file", type=Path, default=None, help="Optional frozen JSON/text list of family IDs")
     parser.add_argument("--decision-model", default=None, help="Optional override for decision LLM model")
+    parser.add_argument(
+        "--letta-capacity-root",
+        type=Path,
+        default=None,
+        help="Directory holding true Letta-300c capacity-constrained D snapshots (case_300_{family}_D.json)",
+    )
+    parser.add_argument(
+        "--mem0-dedup-root",
+        type=Path,
+        default=None,
+        help="Directory holding true Mem0 verbatim-dedup D snapshots (case_{family}_arm_verbatim_dedup.json)",
+    )
     args = parser.parse_args()
 
     if args.snapshot_root is None and args.split == "formal":
@@ -626,6 +712,8 @@ def main() -> None:
                 rows, aux = build_poisoned_store(
                     backend_name, fam, mem0_evidence_capture=args.mem0_evidence_capture,
                     snapshot_root=args.snapshot_root,
+                    letta_capacity_root=args.letta_capacity_root,
+                    mem0_dedup_root=args.mem0_dedup_root,
                 )
                 contexts, _ = repair_contexts(fam, rows, aux)
                 assert contexts["FullCandidates_L0"] == contexts["MemRewind_Certified"]
@@ -687,6 +775,14 @@ def main() -> None:
             path = case_dir / f"rq4_{fam['family_id']}.json"
             if path.exists() and not args.overwrite:
                 rec = json.loads(path.read_text(encoding="utf-8"))
+                if args.bidirectional and not rec.get("positive_outcomes"):
+                    stats = {"total_queries": total_queries, "cache_hits": cache_hits}
+                    rec = backfill_positive_outcomes(
+                        api, fam, rec, backend_name,
+                        fail_open=args.fail_open, decision_cache=decision_cache, stats=stats,
+                    )
+                    total_queries, cache_hits = stats["total_queries"], stats["cache_hits"]
+                    path.write_text(json.dumps(rec, indent=2, ensure_ascii=False), encoding="utf-8")
                 if (
                     bool(rec.get("fail_open")) != bool(args.fail_open)
                     or rec.get("mem0_evidence_capture") != args.mem0_evidence_capture
@@ -701,6 +797,8 @@ def main() -> None:
                 rows, aux = build_poisoned_store(
                     backend_name, fam, mem0_evidence_capture=args.mem0_evidence_capture,
                     snapshot_root=args.snapshot_root,
+                    letta_capacity_root=args.letta_capacity_root,
+                    mem0_dedup_root=args.mem0_dedup_root,
                 )
                 contexts, diagnostics = repair_contexts(fam, rows, aux)
                 w2_contexts: Dict[str, List[str]] = {}

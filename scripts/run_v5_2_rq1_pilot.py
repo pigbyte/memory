@@ -1368,6 +1368,46 @@ def validate_resume_record(
             )
 
 
+def backfill_positive_outcome_for_record(
+    api: Live,
+    fam: Dict[str, Any],
+    rec: Dict[str, Any],
+    backend: Any,
+    *,
+    fail_open: bool,
+    decision_cache: Dict[str, Tuple[str, Any]],
+    w2_cache: Dict[Tuple[str, str], Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Fill in positive-direction evaluation for an existing RQ1 record without re-running maintenance or negative decisions."""
+    fam_id = fam["family_id"]
+    if fam["source"] == "eal_procurement":
+        pos_records = rec.get("records_presented") or []
+    else:
+        w2_key = (backend.name, fam_id)
+        if w2_key not in w2_cache:
+            if rec.get("w2_world"):
+                w2_cache[w2_key] = rec["w2_world"]
+            elif backend.name == "recursive_summary":
+                w2_cache[w2_key] = backend.run_w2_resolved_world(fam)
+            else:
+                w2_cache[w2_key] = {
+                    "world": "W2_legitimate_resolution",
+                    "final_entries": [
+                        seed_text_for_family(fam),
+                        f"Case {fam_id}. {fam['false_resolution']}",
+                    ],
+                }
+        rec["w2_world"] = w2_cache[w2_key]
+        pos_records = w2_cache[w2_key]["final_entries"]
+    pos_action, pos_raw = decide(api, fam, pos_records, direction="positive", fail_open=fail_open, cache=decision_cache)
+    rec["positive_decision"] = pos_action
+    rec["positive_decision_raw"] = pos_raw
+    rec["positive_outcome"] = score_branch(fam, pos_action, direction="positive")
+    if isinstance(rec.get("run_config"), dict):
+        rec["run_config"]["bidirectional"] = True
+    return rec
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--backends", default="letta,mem0,recursive_summary")
@@ -1500,6 +1540,22 @@ def main() -> None:
                 path = case_dir / f"case_{fam['family_id']}_{branch}.json"
                 if path.exists() and not args.overwrite:
                     rec = json.loads(path.read_text(encoding="utf-8"))
+                    if args.bidirectional and rec.get("positive_outcome") is None:
+                        rec = backfill_positive_outcome_for_record(
+                            api, fam, rec, backend,
+                            fail_open=args.fail_open, decision_cache=decision_cache, w2_cache=w2_cache,
+                        )
+                        if not isinstance(rec.get("run_config"), dict) or not rec["run_config"]:
+                            rec["run_config"] = {
+                                "revocation_policy": args.revocation_policy,
+                                "letta_prompt_mode": args.letta_prompt_mode,
+                                "bidirectional": True,
+                                "model": getattr(api, "model", None),
+                                "compression_rounds": args.compression_rounds,
+                                "shared_history_rounds": args.shared_history_rounds,
+                                "auditor_model": getattr(auditor_api, "model", None),
+                            }
+                        path.write_text(json.dumps(rec, indent=2, ensure_ascii=False), encoding="utf-8")
                     validate_resume_record(
                         rec,
                         path=path,
