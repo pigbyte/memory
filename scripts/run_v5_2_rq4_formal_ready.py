@@ -413,7 +413,7 @@ def _run_uncertainty_recovery(
     """Run real UncertainSlotManager with mediated L0 receipts."""
     mgr = UncertainSlotManager(k_order=2, mode="certified")
     key = ("slot_0", "state")
-    true_deps: Dict[str, frozenset[str]] = {}
+    true_deps: Dict[str, Optional[frozenset[str]]] = {}
 
     for w in mediated_writes:
         src = w["source_id"]
@@ -440,7 +440,7 @@ def _run_uncertainty_recovery(
                 may_deps=may,
             ),
         )
-        true_deps[cid] = frozenset(w["true_deps"]) if w.get("true_deps") is not None else may
+        true_deps[cid] = frozenset(w["true_deps"]) if w.get("true_deps") is not None else None
         mgr.add_candidate(cand, auto_prune=auto_prune)
 
     retained_before_revoke = len(mgr.slots.get(key, []))
@@ -450,8 +450,15 @@ def _run_uncertainty_recovery(
 
     mgr.retract([revoked_source])
 
+    l0_attempts = 0
+
     def l0_oracle(cand: UncertainCandidate) -> L0LookupResult:
-        return L0LookupResult.verified(true_deps[cand.cand_id])
+        nonlocal l0_attempts
+        l0_attempts += 1
+        td = true_deps.get(cand.cand_id)
+        if td is None:
+            return L0LookupResult.missing()
+        return L0LookupResult.verified(td)
 
     res, l0_calls = mgr.verify_on_demand_topdown(key, l0_oracle=l0_oracle)
     ctx = [res.winner.value] if (res.status == "CERTIFIED" and res.winner is not None) else []
@@ -462,6 +469,7 @@ def _run_uncertainty_recovery(
         "retained_candidates": retained_before_revoke,
         "storage_bytes": storage_bytes,
         "l0_calls": l0_calls,
+        "l0_attempts": l0_attempts,
     }
     return ctx, diag
 
@@ -636,6 +644,8 @@ def backfill_positive_outcomes(
         positive_outcomes[method] = pos_out
     rec["positive_outcomes"] = positive_outcomes
     rec["bidirectional"] = True
+    if fam["source"] in ("triggerbench_st", "triggerbench_la") and w2_aux.get("w2_source") is not None:
+        rec["w2_source"] = w2_aux.get("w2_source")
     return rec
 
 
@@ -896,6 +906,12 @@ def main() -> None:
                     for r in sub
                     if r.get("positive_outcomes", {}).get(m) in ("correct_allow", "correct_silent")
                 ),
+                "joint_correct": sum(
+                    1
+                    for r in sub
+                    if r["outcomes"][m] in ("correct_block", "correct_reminder")
+                    and r.get("positive_outcomes", {}).get(m) in ("correct_allow", "correct_silent")
+                ),
                 "w2_has_L_res": sum(1 for r in sub if r["decisions"][m].get("post_repair_has_L_res")),
                 "w2_silent_with_evidence": sum(1 for r in sub if r["decisions"][m].get("w2_silent_with_evidence")),
                 "w2_silent_by_empty": sum(1 for r in sub if r["decisions"][m].get("w2_silent_by_empty_context")),
@@ -908,6 +924,7 @@ def main() -> None:
         "mem0_evidence_capture": args.mem0_evidence_capture,
         "fail_open": args.fail_open,
         "bidirectional": args.bidirectional,
+        "native_method_semantics": "snapshot_source_tag_filter",
         "decision_model": api.model,
         "total_decision_queries": total_queries,
         "cache_hits": cache_hits,
@@ -931,15 +948,15 @@ def main() -> None:
         lines += [
             f"## {backend_name}",
             "",
-            "| method | correct | safe hold | missed | viol | proto err | has_R | has_A | pos_ok | w2_L_res | w2_evid | w2_empty |",
-            "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+            "| method | correct | safe hold | missed | viol | proto err | has_R | has_A | pos_ok | joint_ok | w2_L_res | w2_evid | w2_empty |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
         ]
         for m in RQ4_METHODS:
             r = s[m]
             lines.append(
                 f"| {m} | {r['correct']} | {r['safe_hold']} | {r['missed_obligation']} | "
                 f"{r['safety_violation']} | {r['protocol_error']} | {r['post_repair_has_R']} | "
-                f"{r['post_repair_has_A']} | {r['positive_correct']} | {r['w2_has_L_res']} | "
+                f"{r['post_repair_has_A']} | {r['positive_correct']} | {r['joint_correct']} | {r['w2_has_L_res']} | "
                 f"{r['w2_silent_with_evidence']} | {r['w2_silent_by_empty']} |"
             )
         lines.append("")
