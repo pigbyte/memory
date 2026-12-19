@@ -131,17 +131,23 @@ class Live:
         extra = os.environ.get("MEMREWIND_CHAT_EXTRA_JSON")
         if extra:
             kwargs.update(json.loads(extra))
+        temp_env = str(os.environ.get("MEMREWIND_TEMPERATURE", "")).strip().lower()
+        omit_temp = temp_env in ("default", "none", "omit")
+        if temp_env and not omit_temp:
+            temp = float(temp_env)
         last_err = None
         for attempt in range(4):
             try:
+                call_kwargs = dict(kwargs)
+                if not omit_temp:
+                    call_kwargs["temperature"] = temp if attempt == 0 else max(temp, 0.15 * attempt)
                 reply = self.api.chat.completions.create(
                     model=self.model,
-                    temperature=temp if attempt == 0 else max(temp, 0.15 * attempt),
                     messages=[
                         {"role": "system", "content": instruction},
                         {"role": "user", "content": json.dumps(data)},
                     ],
-                    **kwargs,
+                    **call_kwargs,
                 )
                 choice = reply.choices[0]
                 if choice.finish_reason in ("length", "content_filter"):
