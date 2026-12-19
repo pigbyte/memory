@@ -119,10 +119,10 @@ def dump(path, obj):
 
 
 class Live:
-    def __init__(self, model=None):
+    def __init__(self, model=None, api_key=None, base_url=None):
         from openai import OpenAI
 
-        self.api = OpenAI(timeout=90, max_retries=2)
+        self.api = OpenAI(api_key=api_key, base_url=base_url, timeout=90, max_retries=2)
         self.model = model or os.environ["MEMREWIND_MODEL"]
 
     def request(self, instruction, data, **kwargs):
@@ -132,7 +132,7 @@ class Live:
         if extra:
             kwargs.update(json.loads(extra))
         temp_env = str(os.environ.get("MEMREWIND_TEMPERATURE", "")).strip().lower()
-        omit_temp = temp_env in ("default", "none", "omit")
+        omit_temp = temp_env in ("default", "none", "omit") or ("claude" in (self.model or "").lower())
         if temp_env and not omit_temp:
             temp = float(temp_env)
         last_err = None

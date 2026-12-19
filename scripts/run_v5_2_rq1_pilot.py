@@ -1432,7 +1432,15 @@ def main() -> None:
     if args.decision_model:
         os.environ["MEMREWIND_MODEL"] = args.decision_model
     api = Live()
-    auditor_api = Live(model=args.auditor_model) if args.auditor_model else api
+    auditor_api = (
+        Live(
+            model=args.auditor_model,
+            api_key=os.environ.get("MEMREWIND_AUDITOR_API_KEY") or None,
+            base_url=os.environ.get("MEMREWIND_AUDITOR_BASE_URL") or None,
+        )
+        if args.auditor_model
+        else api
+    )
     backends = []
     for raw_name in args.backends.split(","):
         name = raw_name.strip()
