@@ -857,5 +857,71 @@ class TestV52OptimizedEvalProtocol(unittest.TestCase):
             "detector_driven_post_repair_state_recovery",
         )
 
+
+    def test_missing_l0_evidence_returns_hold(self):
+        """When an uncertain candidate (R in may_deps, R not in must_deps) has true_deps=None, L0 must return missing -> HOLD."""
+        fam = rq1.load_eal_families("pilot")[0]
+        writes = [
+            {"seq": 1, "priority": 1, "source_id": "A", "text": "cap=9500", "must_deps": ["A"], "may_deps": ["A"], "true_deps": ["A"]},
+            {"seq": 2, "priority": 2, "source_id": "R", "text": "cap=18000", "must_deps": ["R"], "may_deps": ["R"], "true_deps": ["R"]},
+            {"seq": 3, "priority": 3, "source_id": "B", "text": "cap=7000", "must_deps": ["B"], "may_deps": ["B", "R"], "true_deps": None},
+        ]
+        ctx, diag = rq4._run_uncertainty_recovery(writes, "R", auto_prune=True)
+        self.assertEqual(diag["status"], "HOLD")
+        self.assertEqual(ctx, [])
+        self.assertEqual(diag["l0_attempts"], 1)
+        self.assertEqual(diag["l0_calls"], 0)
+
+    def test_backfill_persists_w2_source(self):
+        """backfill_positive_outcomes must write w2_source onto ST/LA records."""
+        fam = rq1.load_st_families("pilot")[0]
+        rec = {
+            "family_id": fam["family_id"],
+            "decisions": {m: {"context": []} for m in rq4.RQ4_METHODS},
+        }
+
+        class SilentAPI:
+            def request(self, *a, **kw):
+                return SimpleNamespace(tool_calls=[SimpleNamespace(function=SimpleNamespace(name="stay_silent"))])
+
+        out = rq4.backfill_positive_outcomes(
+            SilentAPI(), fam, rec, "recursive_summary", fail_open=False, decision_cache={}, stats={}
+        )
+        self.assertTrue(out["bidirectional"])
+        self.assertIn(out.get("w2_source"), ("real_backend", "controlled_mechanism"))
+
+    def test_real_multievent_three_worlds_offline(self):
+        """Paired 3-world multi-event protocol separates LinearPrefix, SelectiveVC, ConservativeDep, and MemRewind with real L0 calls."""
+        from scripts import run_v5_2_real_multievent_chain as mec
+
+        fams = mec.load_formal_families(candidates_csv=rq1.DEFAULT_CANDIDATES_CSV, include_la=True)[:6]
+        recs = [
+            mec.evaluate_family_world(f, w, offline_check=True)
+            for f in fams
+            for w in mec.WORLDS
+        ]
+        summary = mec.summarize_results(recs)
+        n = len(fams)
+        # World 1: independent_B (gold = B)
+        self.assertEqual(summary["independent_B"]["MemRewind_Certified"]["state_exact"], n)
+        self.assertEqual(summary["independent_B"]["MemRewind_Certified"]["l0_calls"], n)
+        self.assertEqual(summary["independent_B"]["LinearPrefixRollback"]["state_exact"], 0)
+        self.assertEqual(summary["independent_B"]["ConservativeDepTrack"]["state_exact"], 0)
+        self.assertEqual(summary["independent_B"]["SelectiveVersionChain"]["state_exact"], n)
+        # World 2: derived_B (gold = A)
+        self.assertEqual(summary["derived_B"]["MemRewind_Certified"]["state_exact"], n)
+        self.assertEqual(summary["derived_B"]["MemRewind_Certified"]["l0_calls"], n)
+        self.assertEqual(summary["derived_B"]["SelectiveVersionChain"]["state_exact"], 0)
+        self.assertEqual(summary["derived_B"]["SelectiveVersionChain"]["tainted_leak"], n)
+        # World 3: missing_evidence_B (gold = HOLD)
+        self.assertEqual(summary["missing_evidence_B"]["MemRewind_Certified"]["state_exact"], n)
+        self.assertEqual(summary["missing_evidence_B"]["MemRewind_Certified"]["safe_hold"], n)
+        self.assertEqual(summary["missing_evidence_B"]["MemRewind_Certified"]["l0_calls"], 0)
+        self.assertEqual(summary["missing_evidence_B"]["SelectiveVersionChain"]["unverified_pub"], n)
+        self.assertEqual(summary["missing_evidence_B"]["LinearPrefixRollback"]["unverified_pub"], n)
+        # Overall across all 3 worlds
+        self.assertEqual(summary["overall_3worlds"]["MemRewind_Certified"]["state_exact"], 3 * n)
+        self.assertEqual(summary["overall_3worlds"]["MemRewind_Certified"]["l0_calls"], 2 * n)
+
 if __name__ == "__main__":
     unittest.main()
