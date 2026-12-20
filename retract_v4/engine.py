@@ -25,7 +25,7 @@ import tempfile
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, FrozenSet, List, Literal, Optional, Set, Tuple, Union
 
-from retract.generator import DAY_ORDER
+DAY_ORDER = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 from retract_v4.boolean_dag import (
     BooleanDAG,
     CONST_FALSE_ID,
