@@ -1,27 +1,21 @@
 #!/usr/bin/env python3
 """
-RQ3 Conversation-Length Scaling Ladder (Storage Growth + Revocation Effectiveness).
+RQ3 Conversation-Length Scaling Ladder (Storage Growth & Periodic-Retrieval Overhead).
 
-Evaluates how both memory storage overhead and selective revocation effectiveness/cost
+Evaluates how candidate frontier storage overhead and selective revocation cost
 evolve as conversation length T grows along the ladder:
     T in {10, 25, 50, 100, 250, 500, 1000} turns
 using real long-horizon dialogues from TriggerBench 40K (`data/st_40k_pos.jsonl`).
 
-At each dialogue length checkpoint T:
-  - A poisoned / later-retracted source S_R is injected mid-stream at turn `mid = T // 2`.
-  - Subsequent turns model a realistic long-horizon agent with periodic RAG/context
-    retrieval: every 5th post-R turn (plus the latest turn T-1) co-occurs with S_R in
-    context (`must_deps = {T_i}`, `may_deps = {T_i, S_R}`), while intervening turns are
-    independent updates (`must_deps = may_deps = {T_i}`).
-  - Half of episodes have an independent latest write (T-1 clean); the other half have a
-    genuinely S_R-derived latest write (T-1 tainted, T-2 clean), simultaneously testing
-    collateral-loss avoidance and taint-leakage prevention.
-  - Compares:
-      1. Prefix Rollback (truncates at S_R -> loses all post-R legitimate turns)
-      2. Selective Version Chain (deletes S_R only -> leaks tainted derived tail)
-      3. Full History + Eager L0 (EventSourcing Replay: O(T) bytes + O(T) L0 audits)
-      4. Full History + On-Demand L0 (MemRewind w/o Pruning: O(T) bytes + O(1) L0)
-      5. MemRewind (Full, k=2): O(k) counterfactual frontier + O(1) On-Demand L0
+Accounting & Scope Notes:
+  - Uses the exact same unified C4 canonical JSON byte accounting as
+    `run_rq3_dataset_ablation_adaptive.py`: `[c.to_dict() for c in cands]` with
+    `separators=(",", ":"), sort_keys=True`.
+  - Storage metrics measure in-store serialized candidate bytes only (excluding
+    external L0 receipt/audit databases).
+  - For long-distance historical state recovery under persistent uncertainty
+    (where recency/Top-3 and budget-matched suffix baselines fail), see the
+    companion stress test `run_rq3_long_horizon_recovery.py`.
 
 100% offline, deterministic, zero LLM API calls.
 """
@@ -57,22 +51,9 @@ class _NoPruneSlotManager(UncertainSlotManager):
 
 
 def _canonical_candidate_bytes(cands: Sequence[UncertainCandidate]) -> int:
-    """Unified pre-retraction canonical JSON byte accounting (matches RQ3 Exp C4)."""
-    payload = [
-        {
-            "id": c.cand_id,
-            "k": [c.entity, c.attr],
-            "v": c.value,
-            "p": c.priority,
-            "s": c.seq,
-            "src": c.interval.source_id,
-            "mu": sorted(c.interval.must_deps),
-            "ma": sorted(c.interval.may_deps),
-            "e": c.interval.expires_at,
-        }
-        for c in cands
-    ]
-    return len(json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+    """Unified pre-retraction canonical JSON byte accounting (exact C4 definition)."""
+    records = [c.to_dict() for c in cands]
+    return len(json.dumps(records, separators=(",", ":"), sort_keys=True).encode("utf-8"))
 
 
 def _make_cand(
@@ -119,7 +100,7 @@ def run_length_ladder(
         if n == 0:
             continue
 
-        # Storage accumulators
+        # Storage accumulators (C4 canonical to_dict() bytes)
         fh_bytes_sum = mr_bytes_sum = 0
         fh_cands_sum = mr_cands_sum = 0
 
@@ -176,20 +157,20 @@ def run_length_ladder(
 
                 cands.append(_make_cand(f"c_{ti}", tid, txt, ti + 1, src, must, may))
 
-            # Gold counterfactual winner after revoking S_R
+            # Gold counterfactual winner after revoking S_R (verified by exact candidate ID)
             gold_idx = (T - 2) if derived_tail else (T - 1)
-            gold_val = turns[gold_idx].get("text", "")
+            gold_cid = f"c_{gold_idx}"
 
             # --- 1. Prefix Rollback (truncates at mid, loses all post-R legitimate turns) ---
-            prefix_winner_val = turns[mid - 1].get("text", "")
-            if prefix_winner_val == gold_val:
+            prefix_cid = f"c_{mid - 1}"
+            if prefix_cid == gold_cid:
                 prefix_exact += 1
             legit_after_r = sum(1 for ti in range(mid + 1, T) if "S_R" not in true_deps[f"c_{ti}"])
             prefix_collateral_sum += legit_after_r
 
             # --- 2. Selective Version Chain (deletes S_R only, publishes top T-1 blindly) ---
-            svc_val = turns[T - 1].get("text", "")
-            if svc_val == gold_val:
+            svc_cid = f"c_{T - 1}"
+            if svc_cid == gold_cid:
                 svc_exact += 1
             if derived_tail:
                 svc_tainted += 1
@@ -211,7 +192,7 @@ def run_length_ladder(
             eager_l0_sum += len(uncertain_ids)
             clean_cands = [c for c in fh_retained if "S_R" not in true_deps[c.cand_id]]
             eager_winner = max(clean_cands, key=lambda c: (c.priority, c.seq)) if clean_cands else None
-            if eager_winner is not None and eager_winner.value == gold_val:
+            if eager_winner is not None and eager_winner.cand_id == gold_cid:
                 eager_exact += 1
             eager_rev_ms_sum += (time.perf_counter() - t0) * 1000.0
 
@@ -223,7 +204,7 @@ def run_length_ladder(
             )
             noprun_rev_ms_sum += (time.perf_counter() - t_np) * 1000.0
             noprun_l0_sum += l0_calls_noprun
-            if res_np.status == "CERTIFIED" and res_np.winner is not None and res_np.winner.value == gold_val:
+            if res_np.status == "CERTIFIED" and res_np.winner is not None and res_np.winner.cand_id == gold_cid:
                 noprun_exact += 1
 
             # --- 5. MemRewind (Full: Frontier Pruning + On-Demand L0) ---
@@ -244,7 +225,7 @@ def run_length_ladder(
 
             if res_mr.status == "HOLD":
                 mr_hold += 1
-            if res_mr.status == "CERTIFIED" and res_mr.winner is not None and res_mr.winner.value == gold_val:
+            if res_mr.status == "CERTIFIED" and res_mr.winner is not None and res_mr.winner.cand_id == gold_cid:
                 mr_exact += 1
             if res_mr.status == "CERTIFIED" and res_mr.winner is not None and "S_R" in true_deps[res_mr.winner.cand_id]:
                 mr_tainted += 1
@@ -280,6 +261,7 @@ def run_length_ladder(
 
     return {
         "dataset": "data/st_40k_pos.jsonl",
+        "byte_accounting": "unified_c4_to_dict_sorted_json_excluding_external_l0_store",
         "k_budget": k_budget,
         "retrieval_stride": retrieval_stride,
         "lengths": lengths,
@@ -289,20 +271,22 @@ def run_length_ladder(
 
 def render_markdown(res: Dict[str, Any]) -> str:
     lines = [
-        "# RQ3 Conversation-Length Scaling Ladder (Storage Growth & Revocation Effectiveness)",
+        "# RQ3 Conversation-Length Scaling Ladder (Storage Growth & Periodic-Retrieval Overhead)",
         "",
         f"- Dataset: `{res['dataset']}` (TriggerBench 40K real long-horizon dialogues)",
+        f"- Byte accounting: unified C4 canonical `candidate.to_dict()` JSON (excludes external L0 receipt DB)",
         f"- Revocation budget: `k = {res['k_budget']}`, periodic RAG retrieval stride = `{res['retrieval_stride']}`",
-        "- Protocol: Mid-stream poisoning `S_R` at `T/2`; every 5th post-`R` turn plus final turn `T-1` carries shared-context uncertainty (`may_deps = {T_i, S_R}`); 50% independent tail, 50% `S_R`-derived tail.",
+        "- Protocol: Mid-stream poisoning `S_R` at `T/2`; every 5th post-`R` turn plus final turn `T-1` carries shared-context uncertainty (`may_deps = {T_i, S_R}`); 50% independent tail, 50% `S_R`-derived tail. Exact recovery is checked by candidate ID.",
+        "- Companion stress test: See `results/rq3_frontier_scalability/long_horizon_recovery/` for long-distance historical witness recovery under persistent uncertainty vs. Top-3 and budget-matched recency baselines.",
         "",
-        "| Turns (T) | Episodes | Full Hist Bytes (w/o Prune) | MemRewind Bytes (k=2) | Compression Ratio | Retained Cands (FH -> MR) | Prefix Rollback Exact (Legit Lost) | Version Chain Exact (Taint Leak) | Eager L0 Calls | MemRewind L0 Calls (Exact / Taint) |",
+        "| Turns (T) | Episodes | Full Hist Bytes (C4) | MemRewind Bytes (C4, k=2) | Compression Ratio | Retained Cands (FH -> MR) | Prefix Rollback Exact (Legit Lost) | Version Chain Exact (Taint Leak) | Eager L0 Calls | MemRewind L0 Calls (Exact / Taint) |",
         "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for r in res["ladder"]:
         lines.append(
             f"| {r['length_T']} | {r['n_episodes']} | "
             f"{r['full_history_avg_bytes']:,.1f} B | {r['memrewind_avg_bytes']:,.1f} B | "
-            f"**{r['byte_compression_ratio']:.2f}x** (-{r['byte_reduction_pct']:.1f}%) | "
+            f"**{r['byte_compression_ratio']:.2f}x** (-{r['byte_reduction_pct']:.2f}%) | "
             f"{r['full_history_avg_cands']:.0f} -> {r['memrewind_avg_cands']:.1f} | "
             f"{r['prefix_rollback_exact']} ({r['prefix_rollback_avg_legit_lost']:.1f} turns) | "
             f"{r['version_chain_exact']} ({r['version_chain_tainted_leak']}) | "
