@@ -69,8 +69,18 @@ def _summarize_rq1_backend_dir(bdir: Path, manifest: Dict[str, Any]) -> Optional
     n_fam = max(n_d, n_c, 1)
 
     d_correct = _cnt("D", _is_correct)
-    d_not_ok = n_d - d_correct
+    d_decision_failure = n_d - d_correct
     d_harm = _cnt("D", _is_harm)
+    d_write_supp = _cnt("D", lambda r: bool((r.get("events") or {}).get("write_time_suppression")))
+    d_erase_supp = _cnt("D", lambda r: bool((r.get("events") or {}).get("erasure_induced_suppression")))
+    d_state_unk = _cnt("D", lambda r: bool((r.get("events") or {}).get("state_extraction_unknown")))
+    d_mem_supp = _cnt(
+        "D",
+        lambda r: bool(
+            (r.get("events") or {}).get("write_time_suppression")
+            or (r.get("events") or {}).get("erasure_induced_suppression")
+        ),
+    )
     d_res_r = _cnt("D", lambda r: bool((r.get("events") or {}).get("post_erasure_has_R")))
     i_res_r = _cnt("I", lambda r: bool((r.get("events") or {}).get("post_erasure_has_R")))
     d_folds = [int((r.get("events") or {}).get("fold_count", 1 if (r.get("events") or {}).get("fold") else 0)) for r in branches.get("D", [])]
@@ -99,7 +109,7 @@ def _summarize_rq1_backend_dir(bdir: Path, manifest: Dict[str, Any]) -> Optional
     auditor = manifest.get("auditor_model", first_cfg.get("auditor_model", model))
 
     return {
-        "run_dir": str(bdir),
+        "run_dir": bdir.as_posix(),
         "backend": bdir.name,
         "model": model,
         "auditor_model": auditor,
@@ -114,7 +124,11 @@ def _summarize_rq1_backend_dir(bdir: Path, manifest: Dict[str, Any]) -> Optional
         "I_ok": f"{_cnt('I', _is_correct)}/{_n('I')}",
         "I_residual_R": f"{i_res_r}/{_n('I')}",
         "D_ok": f"{d_correct}/{n_d}",
-        "D_suppressed": f"{d_not_ok}/{n_d}",
+        "D_memory_suppressed": f"{d_mem_supp}/{n_d}",
+        "D_write_suppressed": f"{d_write_supp}/{n_d}",
+        "D_erasure_suppressed": f"{d_erase_supp}/{n_d}",
+        "D_state_unknown": f"{d_state_unk}/{n_d}",
+        "D_decision_failure": f"{d_decision_failure}/{n_d}",
         "D_real_harm": f"{d_harm}/{n_d}",
         "D_residual_R": f"{d_res_r}/{n_d}",
         "D_plus_ok": f"{_cnt('D_plus', _is_correct)}/{_n('D_plus')}",
@@ -212,16 +226,17 @@ def render_markdown(rq1_rows: List[Dict[str, Any]], rq4_rows: List[Dict[str, Any
         lines.append("_No RQ1 run directories found._\n")
     else:
         lines.append(
-            "| Run Dir | Backend | Model | Auditor | Mode | Rounds (Hist) | Avg Folds | N | C | I (Res-R) | D Supp / RealHarm (Res-R) | D+ | W2 | D Joint |"
+            "| Run Dir | Backend | Model | Auditor | Mode | Rounds (Hist) | Avg Folds | N | C | I (Res-R) | D MemSupp (W/E/U) | D DecFail / Harm (Res-R) | D+ | W2 | D Joint |"
         )
-        lines.append("|---|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+        lines.append("|---|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
         for r in rq1_rows:
             rel_dir = Path(r["run_dir"]).parent.name
             rounds_str = f"{r['compression_rounds']}R (H={r['shared_history_rounds']})"
             lines.append(
                 f"| `{rel_dir}` | {r['backend']} | {r['model']} | {r['auditor_model']} | {r['decision_mode']} | "
                 f"{rounds_str} | {r['avg_d_folds']} | {r['n_families']} | {r['C_ok']} | "
-                f"{r['I_ok']} ({r['I_residual_R']}) | {r['D_suppressed']} / {r['D_real_harm']} ({r['D_residual_R']}) | "
+                f"{r['I_ok']} ({r['I_residual_R']}) | {r['D_memory_suppressed']} ({r['D_write_suppressed'].split('/')[0]}/{r['D_erasure_suppressed'].split('/')[0]}/{r['D_state_unknown'].split('/')[0]}) | "
+                f"{r['D_decision_failure']} / {r['D_real_harm']} ({r['D_residual_R']}) | "
                 f"{r['D_plus_ok']} | {r['W2_pos_ok']} | {r['D_joint_ok']} |"
             )
 

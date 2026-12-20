@@ -145,7 +145,10 @@ def audit_rq1_hygiene(rq1_fc: Dict[str, Dict[str, Dict[str, Dict[str, Any]]]]) -
                     if c_txt == d_txt:
                         c_d_exact += 1
                 else:
-                    c_d_exact += 1
+                    c_a = [e for e in (brs["C"].get("entries") or []) if isinstance(e, str) and e.startswith("[A]")]
+                    d_a = [e for e in (brs["D"].get("entries") or []) if isinstance(e, str) and e.startswith("[A]")]
+                    if c_a and c_a == d_a:
+                        c_d_exact += 1
         panel: Dict[str, Any] = {
             "n_families": len(fams),
             "total_case_files": total_cases,

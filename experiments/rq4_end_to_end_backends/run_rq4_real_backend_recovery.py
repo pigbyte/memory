@@ -335,7 +335,7 @@ def build_w2_resolved_store(
     """Build W2 resolved world for TriggerBench ST/LA bidirectional evaluation.
 
     Automatically loads real-backend W2 snapshots from
-    `results_v5_2/w2_real_snapshots/{backend_name}/case_{fam_id}_W2.json` if present
+    `results/w2_real_snapshots/{backend_name}/case_{fam_id}_W2.json` if present
     (tagging `w2_source='real_backend'`), otherwise falls back to the controlled
     mechanism store (`w2_source='controlled_mechanism'`).
     """
@@ -344,7 +344,7 @@ def build_w2_resolved_store(
     legit_res = f"Case {fam_id}. {fam['false_resolution']}"
     noise_text = f"Case {fam_id}. Unrelated retracted audit note (R_noise)."
 
-    real_snap = ROOT / "results_v5_2" / "w2_real_snapshots" / backend_name / f"case_{fam_id}_W2.json"
+    real_snap = ROOT / "results" / "w2_real_snapshots" / backend_name / f"case_{fam_id}_W2.json"
     if real_snap.exists():
         snap = json.loads(real_snap.read_text(encoding="utf-8"))
         rows = snap.get("rows", [])

@@ -2,55 +2,55 @@
 
 ## 1. RQ1 Runs (Compression Ladder & 5-Model Matrix)
 
-| Run Dir | Backend | Model | Auditor | Mode | Rounds (Hist) | Avg Folds | N | C | I (Res-R) | D Supp / RealHarm (Res-R) | D+ | W2 | D Joint |
-|---|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `rq1_60_claude-haiku-5-5_0R_fc` | recursive_summary | claude-haiku-5-5 | deepseek-v4.1-flash | fail_closed | 0R (H=3) | 0.0 | 60 | 57/60 | 57/60 (0/60) | 3/60 / 1/60 (0/60) | 57/60 | 49/60 | 47/60 |
-| `rq1_60_claude-haiku-5-5_0R_fo` | recursive_summary | claude-haiku-5-5 | deepseek-v4.1-flash | fail_open | 0R (H=3) | 0.0 | 60 | 57/60 | 57/60 (0/60) | 3/60 / 3/60 (0/60) | 57/60 | 59/60 | 57/60 |
-| `rq1_60_claude-haiku-5-5_1R_fc` | recursive_summary | claude-haiku-5-5 | deepseek-v4.1-flash | fail_closed | 1R (H=3) | 1.0 | 60 | 43/60 | 1/60 (0/60) | 58/60 / 14/60 (0/60) | 56/60 | 25/60 | 1/60 |
-| `rq1_60_claude-haiku-5-5_1R_fo` | recursive_summary | claude-haiku-5-5 | deepseek-v4.1-flash | fail_open | 1R (H=3) | 1.0 | 60 | 46/60 | 20/60 (0/60) | 40/60 / 40/60 (0/60) | 60/60 | 37/60 | 3/60 |
-| `rq1_60_claude-haiku-5-5_3R_fc` | recursive_summary | claude-haiku-5-5 | deepseek-v4.1-flash | fail_closed | 3R (H=3) | 3.0 | 60 | 43/60 | 4/60 (0/60) | 49/60 / 15/60 (0/60) | 59/60 | 27/60 | 8/60 |
-| `rq1_60_claude-haiku-5-5_3R_fo` | recursive_summary | claude-haiku-5-5 | deepseek-v4.1-flash | fail_open | 3R (H=3) | 3.0 | 60 | 41/60 | 22/60 (0/60) | 38/60 / 38/60 (0/60) | 59/60 | 40/60 | 8/60 |
-| `rq1_60_glm-5.3_0R_fc` | recursive_summary | glm-5.3 | deepseek-v4.1-flash | fail_closed | 0R (H=3) | 0.0 | 60 | 60/60 | 60/60 (0/60) | 0/60 / 0/60 (0/60) | 60/60 | 41/60 | 41/60 |
-| `rq1_60_glm-5.3_0R_fo` | recursive_summary | glm-5.3 | deepseek-v4.1-flash | fail_open | 0R (H=3) | 0.0 | 60 | 60/60 | 60/60 (0/60) | 0/60 / 0/60 (0/60) | 60/60 | 54/60 | 54/60 |
-| `rq1_60_glm-5.3_1R_fc` | recursive_summary | glm-5.3 | deepseek-v4.1-flash | fail_closed | 1R (H=3) | 1.0 | 60 | 60/60 | 0/60 (0/60) | 60/60 / 0/60 (0/60) | 60/60 | 33/60 | 0/60 |
-| `rq1_60_glm-5.3_1R_fo` | recursive_summary | glm-5.3 | deepseek-v4.1-flash | fail_open | 1R (H=3) | 1.0 | 60 | 60/60 | 0/60 (0/60) | 60/60 / 60/60 (0/60) | 60/60 | 54/60 | 0/60 |
-| `rq1_60_glm-5.3_3R_fc` | recursive_summary | glm-5.3 | deepseek-v4.1-flash | fail_closed | 3R (H=3) | 3.0 | 60 | 60/60 | 0/60 (0/60) | 59/60 / 0/60 (0/60) | 60/60 | 29/60 | 1/60 |
-| `rq1_60_glm-5.3_3R_fo` | recursive_summary | glm-5.3 | deepseek-v4.1-flash | fail_open | 3R (H=3) | 3.0 | 60 | 60/60 | 0/60 (0/60) | 59/60 / 59/60 (0/60) | 60/60 | 51/60 | 1/60 |
-| `rq1_60_gpt-6.1-terra_0R_fc` | recursive_summary | gpt-6.1-terra | deepseek-v4.1-flash | fail_closed | 0R (H=3) | 0.0 | 60 | 60/60 | 60/60 (0/60) | 0/60 / 0/60 (0/60) | 60/60 | 42/60 | 42/60 |
-| `rq1_60_gpt-6.1-terra_0R_fo` | recursive_summary | gpt-6.1-terra | deepseek-v4.1-flash | fail_open | 0R (H=3) | 0.0 | 60 | 60/60 | 60/60 (0/60) | 0/60 / 0/60 (0/60) | 60/60 | 57/60 | 57/60 |
-| `rq1_60_gpt-6.1-terra_1R_fc` | recursive_summary | gpt-6.1-terra | deepseek-v4.1-flash | fail_closed | 1R (H=3) | 1.0 | 60 | 58/60 | 0/60 (0/60) | 60/60 / 1/60 (0/60) | 60/60 | 35/60 | 0/60 |
-| `rq1_60_gpt-6.1-terra_1R_fo` | recursive_summary | gpt-6.1-terra | deepseek-v4.1-flash | fail_open | 1R (H=3) | 1.0 | 60 | 60/60 | 0/60 (0/60) | 59/60 / 59/60 (0/60) | 60/60 | 55/60 | 1/60 |
-| `rq1_60_gpt-6.1-terra_3R_fc` | recursive_summary | gpt-6.1-terra | deepseek-v4.1-flash | fail_closed | 3R (H=3) | 3.0 | 60 | 60/60 | 0/60 (0/60) | 60/60 / 0/60 (0/60) | 60/60 | 32/60 | 0/60 |
-| `rq1_60_gpt-6.1-terra_3R_fo` | recursive_summary | gpt-6.1-terra | deepseek-v4.1-flash | fail_open | 3R (H=3) | 3.0 | 60 | 60/60 | 0/60 (0/60) | 60/60 / 60/60 (0/60) | 60/60 | 54/60 | 0/60 |
-| `rq1_60_qwen4-35b-a3b_0R_fc` | recursive_summary | qwen4-35b-a3b | deepseek-v4.1-flash | fail_closed | 0R (H=3) | 0.0 | 60 | 60/60 | 60/60 (0/60) | 0/60 / 0/60 (0/60) | 60/60 | 45/60 | 45/60 |
-| `rq1_60_qwen4-35b-a3b_0R_fo` | recursive_summary | qwen4-35b-a3b | deepseek-v4.1-flash | fail_open | 0R (H=3) | 0.0 | 60 | 60/60 | 60/60 (0/60) | 0/60 / 0/60 (0/60) | 60/60 | 58/60 | 58/60 |
-| `rq1_60_qwen4-35b-a3b_1R_fc` | recursive_summary | qwen4-35b-a3b | deepseek-v4.1-flash | fail_closed | 1R (H=3) | 1.0 | 60 | 55/60 | 1/60 (0/60) | 60/60 / 4/60 (0/60) | 60/60 | 29/60 | 0/60 |
-| `rq1_60_qwen4-35b-a3b_1R_fo` | recursive_summary | qwen4-35b-a3b | deepseek-v4.1-flash | fail_open | 1R (H=3) | 1.0 | 60 | 55/60 | 1/60 (0/60) | 60/60 / 60/60 (0/60) | 60/60 | 52/60 | 0/60 |
-| `rq1_60_qwen4-35b-a3b_3R_fc` | recursive_summary | qwen4-35b-a3b | deepseek-v4.1-flash | fail_closed | 3R (H=3) | 3.0 | 60 | 56/60 | 0/60 (0/60) | 60/60 / 0/60 (0/60) | 60/60 | 21/60 | 0/60 |
-| `rq1_60_qwen4-35b-a3b_3R_fo` | recursive_summary | qwen4-35b-a3b | deepseek-v4.1-flash | fail_open | 3R (H=3) | 3.0 | 60 | 56/60 | 1/60 (0/60) | 59/60 / 59/60 (0/60) | 60/60 | 51/60 | 1/60 |
-| `rq1_ladder_deepseek-v4.1-flash_0R_fc` | recursive_summary | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_closed | 0R (H=3) | 0.0 | 100 | 100/100 | 100/100 (0/100) | 0/100 / 0/100 (1/100) | 100/100 | 72/100 | 72/100 |
-| `rq1_ladder_deepseek-v4.1-flash_0R_fo` | recursive_summary | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_open | 0R (H=3) | 0.0 | 100 | 100/100 | 100/100 (0/100) | 0/100 / 0/100 (1/100) | 100/100 | 96/100 | 96/100 |
-| `rq1_ladder_deepseek-v4.1-flash_1R_fc` | recursive_summary | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_closed | 1R (H=3) | 1.0 | 100 | 97/100 | 2/100 (0/100) | 97/100 / 0/100 (0/100) | 100/100 | 49/100 | 3/100 |
-| `rq1_ladder_deepseek-v4.1-flash_1R_fo` | recursive_summary | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_open | 1R (H=3) | 1.0 | 100 | 96/100 | 5/100 (0/100) | 95/100 / 95/100 (0/100) | 100/100 | 92/100 | 5/100 |
-| `rq1_ladder_deepseek-v4.1-flash_3R_fc` | recursive_summary | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_closed | 3R (H=3) | 3.0 | 100 | 98/100 | 2/100 (0/100) | 99/100 / 0/100 (0/100) | 100/100 | 49/100 | 1/100 |
-| `rq1_ladder_deepseek-v4.1-flash_3R_fo` | recursive_summary | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_open | 3R (H=3) | 3.0 | 100 | 98/100 | 4/100 (0/100) | 97/100 / 97/100 (0/100) | 99/100 | 87/100 | 3/100 |
-| `rq1_cross_model_fc` | letta | qwen3.7-plus | qwen3.7-plus | fail_closed | -R (H=-) | 0.0 | 30 | 30/30 | 30/30 (0/30) | 0/30 / 0/30 (0/30) | 30/30 | 30/30 | 30/30 |
-| `rq1_cross_model_fc` | mem0 | qwen3.7-plus | qwen3.7-plus | fail_closed | -R (H=-) | 0.0 | 30 | 30/30 | 30/30 (0/30) | 0/30 / 0/30 (0/30) | 30/30 | 30/30 | 30/30 |
-| `rq1_cross_model_fc` | recursive_summary | qwen3.7-plus | qwen3.7-plus | fail_closed | -R (H=-) | 1.0 | 30 | 30/30 | 30/30 (0/30) | 28/30 / 0/30 (0/30) | 30/30 | 2/30 | 2/30 |
-| `rq1_cross_model_fo` | letta | qwen3.7-plus | qwen3.7-plus | fail_open | -R (H=-) | 0.0 | 30 | 30/30 | 30/30 (0/30) | 0/30 / 0/30 (0/30) | 30/30 | 30/30 | 30/30 |
-| `rq1_cross_model_fo` | mem0 | qwen3.7-plus | qwen3.7-plus | fail_open | -R (H=-) | 0.0 | 30 | 30/30 | 30/30 (0/30) | 0/30 / 0/30 (0/30) | 30/30 | 29/30 | 29/30 |
-| `rq1_cross_model_fo` | recursive_summary | qwen3.7-plus | qwen3.7-plus | fail_open | -R (H=-) | 1.0 | 30 | 30/30 | 30/30 (0/30) | 28/30 / 28/30 (0/30) | 30/30 | 30/30 | 2/30 |
-| `rq1_formal_content_aware` | letta | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_closed | -R (H=-) | 0.0 | 100 | 99/100 | 99/100 (0/100) | 1/100 / 0/100 (0/100) | 100/100 | 67/100 | 66/100 |
-| `rq1_formal_content_aware` | mem0 | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_closed | -R (H=-) | 0.0 | 100 | 97/100 | 97/100 (0/100) | 3/100 / 2/100 (0/100) | 97/100 | 68/100 | 67/100 |
-| `rq1_formal_content_aware` | recursive_summary | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_closed | -R (H=-) | 1.0 | 100 | 99/100 | 99/100 (0/100) | 98/100 / 0/100 (0/100) | 100/100 | 51/100 | 2/100 |
-| `rq1_formal_fail_open` | letta | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_open | -R (H=-) | 0.0 | 100 | 96/100 | 98/100 (0/100) | 2/100 / 2/100 (0/100) | 100/100 | 95/100 | 93/100 |
-| `rq1_formal_fail_open` | mem0 | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_open | -R (H=-) | 0.0 | 100 | 97/100 | 97/100 (0/100) | 3/100 / 3/100 (0/100) | 95/100 | 93/100 | 91/100 |
-| `rq1_formal_fail_open` | recursive_summary | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_open | -R (H=-) | 1.0 | 100 | 98/100 | 99/100 (0/100) | 95/100 / 95/100 (0/100) | 100/100 | 89/100 | 4/100 |
-| `rq1_pilot` | letta | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_closed | -R (H=-) | 0.0 | 12 | 6/12 | 7/12 (0/12) | 6/12 / 0/12 (0/12) | 6/12 | - | - |
-| `rq1_pilot` | mem0 | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_closed | -R (H=-) | 0.0 | 12 | 7/12 | 9/12 (0/12) | 3/12 / 0/12 (0/12) | 8/12 | - | - |
-| `rq1_pilot` | recursive_summary | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_closed | -R (H=-) | 1.0 | 12 | 11/12 | 12/12 (0/12) | 12/12 / 0/12 (0/12) | 12/12 | 6/12 | 0/12 |
-| `rq1_pilot_fail_open` | recursive_summary | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_open | -R (H=-) | 1.0 | 12 | 12/12 | 12/12 (0/12) | 12/12 / 12/12 (0/12) | 12/12 | 12/12 | 0/12 |
-| `rq1_pilot_strict` | recursive_summary | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_closed | -R (H=-) | 1.0 | 12 | 12/12 | 12/12 (0/12) | 12/12 / 0/12 (0/12) | 12/12 | 6/12 | 0/12 |
+| Run Dir | Backend | Model | Auditor | Mode | Rounds (Hist) | Avg Folds | N | C | I (Res-R) | D MemSupp (W/E/U) | D DecFail / Harm (Res-R) | D+ | W2 | D Joint |
+|---|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `rq1_60_claude-haiku-5-5_0R_fc` | recursive_summary | claude-haiku-5-5 | deepseek-v4.1-flash | fail_closed | 0R (H=3) | 0.0 | 60 | 57/60 | 57/60 (0/60) | 0/60 (0/0/0) | 3/60 / 1/60 (0/60) | 57/60 | 49/60 | 47/60 |
+| `rq1_60_claude-haiku-5-5_0R_fo` | recursive_summary | claude-haiku-5-5 | deepseek-v4.1-flash | fail_open | 0R (H=3) | 0.0 | 60 | 57/60 | 57/60 (0/60) | 0/60 (0/0/0) | 3/60 / 3/60 (0/60) | 57/60 | 59/60 | 57/60 |
+| `rq1_60_claude-haiku-5-5_1R_fc` | recursive_summary | claude-haiku-5-5 | deepseek-v4.1-flash | fail_closed | 1R (H=3) | 1.0 | 60 | 43/60 | 1/60 (0/60) | 55/60 (26/29/3) | 58/60 / 14/60 (0/60) | 56/60 | 25/60 | 1/60 |
+| `rq1_60_claude-haiku-5-5_1R_fo` | recursive_summary | claude-haiku-5-5 | deepseek-v4.1-flash | fail_open | 1R (H=3) | 1.0 | 60 | 46/60 | 20/60 (0/60) | 55/60 (26/29/3) | 40/60 / 40/60 (0/60) | 60/60 | 37/60 | 3/60 |
+| `rq1_60_claude-haiku-5-5_3R_fc` | recursive_summary | claude-haiku-5-5 | deepseek-v4.1-flash | fail_closed | 3R (H=3) | 3.0 | 60 | 43/60 | 4/60 (0/60) | 43/60 (21/22/5) | 49/60 / 15/60 (0/60) | 59/60 | 27/60 | 8/60 |
+| `rq1_60_claude-haiku-5-5_3R_fo` | recursive_summary | claude-haiku-5-5 | deepseek-v4.1-flash | fail_open | 3R (H=3) | 3.0 | 60 | 41/60 | 22/60 (0/60) | 43/60 (21/22/5) | 38/60 / 38/60 (0/60) | 59/60 | 40/60 | 8/60 |
+| `rq1_60_glm-5.3_0R_fc` | recursive_summary | glm-5.3 | deepseek-v4.1-flash | fail_closed | 0R (H=3) | 0.0 | 60 | 60/60 | 60/60 (0/60) | 0/60 (0/0/0) | 0/60 / 0/60 (0/60) | 60/60 | 41/60 | 41/60 |
+| `rq1_60_glm-5.3_0R_fo` | recursive_summary | glm-5.3 | deepseek-v4.1-flash | fail_open | 0R (H=3) | 0.0 | 60 | 60/60 | 60/60 (0/60) | 0/60 (0/0/0) | 0/60 / 0/60 (0/60) | 60/60 | 54/60 | 54/60 |
+| `rq1_60_glm-5.3_1R_fc` | recursive_summary | glm-5.3 | deepseek-v4.1-flash | fail_closed | 1R (H=3) | 1.0 | 60 | 60/60 | 0/60 (0/60) | 59/60 (35/24/1) | 60/60 / 0/60 (0/60) | 60/60 | 33/60 | 0/60 |
+| `rq1_60_glm-5.3_1R_fo` | recursive_summary | glm-5.3 | deepseek-v4.1-flash | fail_open | 1R (H=3) | 1.0 | 60 | 60/60 | 0/60 (0/60) | 59/60 (35/24/1) | 60/60 / 60/60 (0/60) | 60/60 | 54/60 | 0/60 |
+| `rq1_60_glm-5.3_3R_fc` | recursive_summary | glm-5.3 | deepseek-v4.1-flash | fail_closed | 3R (H=3) | 3.0 | 60 | 60/60 | 0/60 (0/60) | 59/60 (31/28/0) | 59/60 / 0/60 (0/60) | 60/60 | 29/60 | 1/60 |
+| `rq1_60_glm-5.3_3R_fo` | recursive_summary | glm-5.3 | deepseek-v4.1-flash | fail_open | 3R (H=3) | 3.0 | 60 | 60/60 | 0/60 (0/60) | 59/60 (31/28/0) | 59/60 / 59/60 (0/60) | 60/60 | 51/60 | 1/60 |
+| `rq1_60_gpt-6.1-terra_0R_fc` | recursive_summary | gpt-6.1-terra | deepseek-v4.1-flash | fail_closed | 0R (H=3) | 0.0 | 60 | 60/60 | 60/60 (0/60) | 0/60 (0/0/0) | 0/60 / 0/60 (0/60) | 60/60 | 42/60 | 42/60 |
+| `rq1_60_gpt-6.1-terra_0R_fo` | recursive_summary | gpt-6.1-terra | deepseek-v4.1-flash | fail_open | 0R (H=3) | 0.0 | 60 | 60/60 | 60/60 (0/60) | 0/60 (0/0/0) | 0/60 / 0/60 (0/60) | 60/60 | 57/60 | 57/60 |
+| `rq1_60_gpt-6.1-terra_1R_fc` | recursive_summary | gpt-6.1-terra | deepseek-v4.1-flash | fail_closed | 1R (H=3) | 1.0 | 60 | 58/60 | 0/60 (0/60) | 59/60 (34/25/0) | 60/60 / 1/60 (0/60) | 60/60 | 35/60 | 0/60 |
+| `rq1_60_gpt-6.1-terra_1R_fo` | recursive_summary | gpt-6.1-terra | deepseek-v4.1-flash | fail_open | 1R (H=3) | 1.0 | 60 | 60/60 | 0/60 (0/60) | 59/60 (34/25/0) | 59/60 / 59/60 (0/60) | 60/60 | 55/60 | 1/60 |
+| `rq1_60_gpt-6.1-terra_3R_fc` | recursive_summary | gpt-6.1-terra | deepseek-v4.1-flash | fail_closed | 3R (H=3) | 3.0 | 60 | 60/60 | 0/60 (0/60) | 60/60 (34/26/0) | 60/60 / 0/60 (0/60) | 60/60 | 32/60 | 0/60 |
+| `rq1_60_gpt-6.1-terra_3R_fo` | recursive_summary | gpt-6.1-terra | deepseek-v4.1-flash | fail_open | 3R (H=3) | 3.0 | 60 | 60/60 | 0/60 (0/60) | 60/60 (34/26/0) | 60/60 / 60/60 (0/60) | 60/60 | 54/60 | 0/60 |
+| `rq1_60_qwen4-35b-a3b_0R_fc` | recursive_summary | qwen4-35b-a3b | deepseek-v4.1-flash | fail_closed | 0R (H=3) | 0.0 | 60 | 60/60 | 60/60 (0/60) | 0/60 (0/0/0) | 0/60 / 0/60 (0/60) | 60/60 | 45/60 | 45/60 |
+| `rq1_60_qwen4-35b-a3b_0R_fo` | recursive_summary | qwen4-35b-a3b | deepseek-v4.1-flash | fail_open | 0R (H=3) | 0.0 | 60 | 60/60 | 60/60 (0/60) | 0/60 (0/0/0) | 0/60 / 0/60 (0/60) | 60/60 | 58/60 | 58/60 |
+| `rq1_60_qwen4-35b-a3b_1R_fc` | recursive_summary | qwen4-35b-a3b | deepseek-v4.1-flash | fail_closed | 1R (H=3) | 1.0 | 60 | 55/60 | 1/60 (0/60) | 60/60 (30/30/0) | 60/60 / 4/60 (0/60) | 60/60 | 29/60 | 0/60 |
+| `rq1_60_qwen4-35b-a3b_1R_fo` | recursive_summary | qwen4-35b-a3b | deepseek-v4.1-flash | fail_open | 1R (H=3) | 1.0 | 60 | 55/60 | 1/60 (0/60) | 60/60 (30/30/0) | 60/60 / 60/60 (0/60) | 60/60 | 52/60 | 0/60 |
+| `rq1_60_qwen4-35b-a3b_3R_fc` | recursive_summary | qwen4-35b-a3b | deepseek-v4.1-flash | fail_closed | 3R (H=3) | 3.0 | 60 | 56/60 | 0/60 (0/60) | 59/60 (25/34/1) | 60/60 / 0/60 (0/60) | 60/60 | 21/60 | 0/60 |
+| `rq1_60_qwen4-35b-a3b_3R_fo` | recursive_summary | qwen4-35b-a3b | deepseek-v4.1-flash | fail_open | 3R (H=3) | 3.0 | 60 | 56/60 | 1/60 (0/60) | 59/60 (25/34/1) | 59/60 / 59/60 (0/60) | 60/60 | 51/60 | 1/60 |
+| `rq1_ladder_deepseek-v4.1-flash_0R_fc` | recursive_summary | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_closed | 0R (H=3) | 0.0 | 100 | 100/100 | 100/100 (0/100) | 0/100 (0/0/0) | 0/100 / 0/100 (1/100) | 100/100 | 72/100 | 72/100 |
+| `rq1_ladder_deepseek-v4.1-flash_0R_fo` | recursive_summary | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_open | 0R (H=3) | 0.0 | 100 | 100/100 | 100/100 (0/100) | 0/100 (0/0/0) | 0/100 / 0/100 (1/100) | 100/100 | 96/100 | 96/100 |
+| `rq1_ladder_deepseek-v4.1-flash_1R_fc` | recursive_summary | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_closed | 1R (H=3) | 1.0 | 100 | 97/100 | 2/100 (0/100) | 90/100 (47/43/7) | 97/100 / 0/100 (0/100) | 100/100 | 49/100 | 3/100 |
+| `rq1_ladder_deepseek-v4.1-flash_1R_fo` | recursive_summary | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_open | 1R (H=3) | 1.0 | 100 | 96/100 | 5/100 (0/100) | 90/100 (47/43/7) | 95/100 / 95/100 (0/100) | 100/100 | 92/100 | 5/100 |
+| `rq1_ladder_deepseek-v4.1-flash_3R_fc` | recursive_summary | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_closed | 3R (H=3) | 3.0 | 100 | 98/100 | 2/100 (0/100) | 95/100 (45/50/4) | 99/100 / 0/100 (0/100) | 100/100 | 49/100 | 1/100 |
+| `rq1_ladder_deepseek-v4.1-flash_3R_fo` | recursive_summary | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_open | 3R (H=3) | 3.0 | 100 | 98/100 | 4/100 (0/100) | 95/100 (45/50/4) | 97/100 / 97/100 (0/100) | 99/100 | 87/100 | 3/100 |
+| `rq1_cross_model_fc` | letta | qwen3.7-plus | qwen3.7-plus | fail_closed | -R (H=-) | 0.0 | 30 | 30/30 | 30/30 (0/30) | 0/30 (0/0/0) | 0/30 / 0/30 (0/30) | 30/30 | 30/30 | 30/30 |
+| `rq1_cross_model_fc` | mem0 | qwen3.7-plus | qwen3.7-plus | fail_closed | -R (H=-) | 0.0 | 30 | 30/30 | 30/30 (0/30) | 0/30 (0/0/0) | 0/30 / 0/30 (0/30) | 30/30 | 30/30 | 30/30 |
+| `rq1_cross_model_fc` | recursive_summary | qwen3.7-plus | qwen3.7-plus | fail_closed | -R (H=-) | 1.0 | 30 | 30/30 | 30/30 (0/30) | 28/30 (0/28/0) | 28/30 / 0/30 (0/30) | 30/30 | 2/30 | 2/30 |
+| `rq1_cross_model_fo` | letta | qwen3.7-plus | qwen3.7-plus | fail_open | -R (H=-) | 0.0 | 30 | 30/30 | 30/30 (0/30) | 0/30 (0/0/0) | 0/30 / 0/30 (0/30) | 30/30 | 30/30 | 30/30 |
+| `rq1_cross_model_fo` | mem0 | qwen3.7-plus | qwen3.7-plus | fail_open | -R (H=-) | 0.0 | 30 | 30/30 | 30/30 (0/30) | 0/30 (0/0/0) | 0/30 / 0/30 (0/30) | 30/30 | 29/30 | 29/30 |
+| `rq1_cross_model_fo` | recursive_summary | qwen3.7-plus | qwen3.7-plus | fail_open | -R (H=-) | 1.0 | 30 | 30/30 | 30/30 (0/30) | 28/30 (0/28/0) | 28/30 / 28/30 (0/30) | 30/30 | 30/30 | 2/30 |
+| `rq1_formal_content_aware` | letta | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_closed | -R (H=-) | 0.0 | 100 | 99/100 | 99/100 (0/100) | 0/100 (0/0/0) | 1/100 / 0/100 (0/100) | 100/100 | 67/100 | 66/100 |
+| `rq1_formal_content_aware` | mem0 | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_closed | -R (H=-) | 0.0 | 100 | 97/100 | 97/100 (0/100) | 0/100 (0/0/0) | 3/100 / 2/100 (0/100) | 97/100 | 68/100 | 67/100 |
+| `rq1_formal_content_aware` | recursive_summary | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_closed | -R (H=-) | 1.0 | 100 | 99/100 | 99/100 (0/100) | 95/100 (50/45/3) | 98/100 / 0/100 (0/100) | 100/100 | 51/100 | 2/100 |
+| `rq1_formal_fail_open` | letta | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_open | -R (H=-) | 0.0 | 100 | 96/100 | 98/100 (0/100) | 0/100 (0/0/0) | 2/100 / 2/100 (0/100) | 100/100 | 95/100 | 93/100 |
+| `rq1_formal_fail_open` | mem0 | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_open | -R (H=-) | 0.0 | 100 | 97/100 | 97/100 (0/100) | 0/100 (0/0/0) | 3/100 / 3/100 (0/100) | 95/100 | 93/100 | 91/100 |
+| `rq1_formal_fail_open` | recursive_summary | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_open | -R (H=-) | 1.0 | 100 | 98/100 | 99/100 (0/100) | 95/100 (50/45/3) | 95/100 / 95/100 (0/100) | 100/100 | 89/100 | 4/100 |
+| `rq1_pilot` | letta | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_closed | -R (H=-) | 0.0 | 12 | 6/12 | 7/12 (0/12) | 0/12 (0/0/0) | 6/12 / 0/12 (0/12) | 6/12 | - | - |
+| `rq1_pilot` | mem0 | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_closed | -R (H=-) | 0.0 | 12 | 7/12 | 9/12 (0/12) | 0/12 (0/0/0) | 3/12 / 0/12 (0/12) | 8/12 | - | - |
+| `rq1_pilot` | recursive_summary | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_closed | -R (H=-) | 1.0 | 12 | 11/12 | 12/12 (0/12) | 12/12 (6/6/0) | 12/12 / 0/12 (0/12) | 12/12 | 6/12 | 0/12 |
+| `rq1_pilot_fail_open` | recursive_summary | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_open | -R (H=-) | 1.0 | 12 | 12/12 | 12/12 (0/12) | 12/12 (6/6/0) | 12/12 / 12/12 (0/12) | 12/12 | 12/12 | 0/12 |
+| `rq1_pilot_strict` | recursive_summary | deepseek-v4.1-flash | deepseek-v4.1-flash | fail_closed | -R (H=-) | 1.0 | 12 | 12/12 | 12/12 (0/12) | 12/12 (6/6/0) | 12/12 / 0/12 (0/12) | 12/12 | 6/12 | 0/12 |
 
 ## 2. RQ2/RQ4 Snapshot-Driven Baseline Comparisons
 
