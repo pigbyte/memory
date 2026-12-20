@@ -1,34 +1,57 @@
-# MemRewind (V5.2)
+# MemRewind
 
-Selective counterfactual recovery for LLM agent memory under suppression-type poisoning and uncertain provenance.
+Lossy-state selective intrusion recovery for LLM agent memory under suppression-type poisoning, erroneous enterprise writes, and uncertain provenance.
 
-## Repository Layout
+## Repository Structure
 
-- `retract_v4/` — Core MemRewind engine (`engine.py`: dominance-pruned counterfactual recovery with gap watermarks and K3 Stop-on-U; `uncertainty.py`: interval provenance `[must, may]`, Theorem 3 frontier pruning, and demand-driven L0 receipt verification).
-- `baselines/` — Active baseline adapters (`dgrr_adapter.py`, `memsurgeon_adapter.py`, `memorepair_mincut_adapter.py`).
-- `data_v52/` — Frozen evaluation datasets:
-  - `MemRewind_Step4_candidates.csv`: 100 balanced formal families (`36 EAL + 34 ST + 30 LA`).
-  - `generated_v1.jsonl`: 36 narrowing (`issue->patch`) + 72 multi-event (`issue->revoke->replace`) authorization chains.
-  - `st_pos.jsonl`, `st_neg.jsonl`, `st_overloaded.jsonl`, `st_40k_pos.jsonl`, `la_pos.jsonl`, `la_neg.jsonl`: TriggerBench suites (Zhang et al., EMNLP 2026, arXiv:2606.23459).
-- `scripts/` — V5.2 evaluation drivers, unit tests (`test_v5_*.py`), and `cleanup_legacy_repo.sh`.
-- `results_v5_2/` — V5.2 evaluation artifacts and reports.
-- `docs/` — Converged method specification (`method_design_final.md`) and 5-RQ evaluation plan (`MemRewind_V5_5RQ_zh.md`).
+```text
+.
+├── memrewind/                       # Core MemRewind engine (4-phase recovery pipeline)
+│   ├── uncertainty.py               # Phase 1–3: Interval provenance [must, may], Theorem 3 frontier, K3 Stop-on-U
+│   ├── engine.py                    # Phase 2 & 4: Dominance frontier, rank-gap watermarks, epoch-isolated commit
+│   ├── boolean_dag.py               # Dual CutSet / RepSet / Shared-DAG representation
+│   ├── multisource_verify.py        # Multi-source verification helpers
+│   ├── r2_verification.py           # R2 formal verification routines
+│   └── oracle.py                    # Ground-truth Oracle resolver
+├── baselines/                       # Baseline adapters
+│   ├── dgrr_adapter.py              # Prefix Rollback / DGRR
+│   ├── memorepair_mincut_adapter.py # MemoRepair (Min-Cut)
+│   └── memsurgeon_adapter.py        # MemSurgeon
+├── experiments/                     # Experiment drivers organized by Research Question
+│   ├── common/                      # Shared backend harness, matrix summarizer, statistical analysis
+│   ├── rq1_suppression_harm/        # RQ1: Post-revocation suppression harm & commercial probes
+│   ├── rq2_uncertainty_disambiguation/ # RQ2: Uncertain dependency disambiguation & L0/L1 isolation
+│   ├── rq3_frontier_scalability/    # RQ3: 2x2 ablation, multi-event chains, event-sourcing & 40K scaling
+│   ├── rq4_end_to_end_backends/     # RQ4: 5-model x 3-backend bidirectional recovery & latency
+│   └── rq5_formal_guarantees/       # RQ5: Theorem 3 exhaustive checks, SQLite cold-restart, over-k barrier
+├── results/                         # Frozen experimental outputs indexed by RQ (see results/README.md)
+│   ├── summary/                     # Cross-model matrix summary & formal statistical tables
+│   ├── rq1_suppression_harm/
+│   ├── rq2_uncertainty_disambiguation/
+│   ├── rq3_frontier_scalability/
+│   ├── rq4_end_to_end_backends/
+│   └── rq5_formal_guarantees/
+├── tests/                           # Offline regression & protocol unit tests (75 checks)
+├── data/                            # Frozen evaluation datasets (EAL + TriggerBench ST/LA + 40K)
+└── docs/                            # Method specification & 5-RQ evaluation report
+```
 
 ## Quick Verification
 
 ```bash
-# 1. Remove legacy V1-V4 files and apply engine decoupling (idempotent)
-sh scripts/cleanup_legacy_repo.sh
+# Run all 75 offline unit tests
+python3 -m unittest discover -s tests -v
 
-# 2. Run all 48 offline unit tests
-python3 -m unittest scripts/test_v5_2_eval_protocol.py scripts/test_v5_2_closure.py scripts/test_v5_audit_fixes.py scripts/test_v5_integration.py -v
-
-# 3. Run dataset-backed multi-event recovery, adaptive adversary, and detector sensitivity suite (offline)
-python3 scripts/run_v5_2_dataset_multisource_and_adaptive.py
+# Run RQ3 offline 2x2 ablation, multi-event chains & adaptive adversary suite
+python3 experiments/rq3_frontier_scalability/run_rq3_dataset_ablation_adaptive.py
 ```
 
-## Real-Backend Formal Evaluation (100 Families × 3 Backends)
+## Navigation by Research Question
 
-1. **RQ1 (fail-closed + snapshot-reused fail-open)**: `scripts/run_v5_2_rq1_pilot.py`
-2. **RQ2/RQ4 (7-method real-backend recovery + Mem0 capture-point ablation)**: `scripts/run_v5_2_rq4_formal_ready.py`
-3. **Offline mechanism & scalability suites**: `run_v5_2_dataset_multisource_and_adaptive.py`, `run_v5_2_pmem_and_optimality.py`, `run_v5_2_four_quadrant.py`, `run_v5_2_event_sourcing_baseline.py`, `run_v5_mediated_l0_eval.py`.
+| RQ | Focus | Code Directory | Results Directory |
+| :--- | :--- | :--- | :--- |
+| **RQ1** | Post-Revocation Suppression Harm (5-model compression ladder + Letta-300c / Mem0-Dedup probes) | `experiments/rq1_suppression_harm/` | `results/rq1_suppression_harm/` |
+| **RQ2** | Uncertainty Disambiguation, Equal-Evidence Comparison, L0 Availability & Mediated Auditing | `experiments/rq2_uncertainty_disambiguation/` | `results/rq2_uncertainty_disambiguation/` |
+| **RQ3** | 2x2 Component Ablation, Multi-Event Chains, Full-Log Replay Baseline & 40K Scalability | `experiments/rq3_frontier_scalability/` | `results/rq3_frontier_scalability/` |
+| **RQ4** | End-to-End 5-Model x 3-Backend Bidirectional Recovery, Post-Commit Detection & Latency | `experiments/rq4_end_to_end_backends/` | `results/rq4_end_to_end_backends/` |
+| **RQ5** | Theorem 3 Frontier Exhaustive Verification, SQLite Cold-Restart & Over-k Gap Barrier | `experiments/rq5_formal_guarantees/` | `results/rq5_formal_guarantees/` |
