@@ -3,15 +3,22 @@ import json
 from pathlib import Path
 from collections import Counter
 from math import ceil
-base=Path(__file__).resolve().parents[2]/"results_v5"
+ROOT = Path(__file__).resolve().parents[2]
+RESULTS = ROOT / "results"
+TAG_PATHS = {
+    "rq_harm": RESULTS / "rq1_suppression_harm" / "deterministic_v5",
+    "twins_and_frontier": RESULTS / "rq5_formal_guarantees" / "twins_and_frontier",
+    "disambig_eval": RESULTS / "rq2_uncertainty_disambiguation" / "disambig_eval",
+}
+RECON_OUT = RESULTS / "rq5_formal_guarantees" / "regression_audit" / "reconciliation.json"
 
 
 def load(tag):
-    return json.loads((base/tag/"results.json").read_text())
+    return json.loads((TAG_PATHS[tag] / "results.json").read_text(encoding="utf-8"))
 
 
 def episodes(tag):
-    return [json.loads(x) for x in (base/tag/"episodes.jsonl").read_text().splitlines()]
+    return [json.loads(x) for x in (TAG_PATHS[tag] / "episodes.jsonl").read_text(encoding="utf-8").splitlines()]
 
 
 def main():
@@ -65,7 +72,7 @@ def main():
                 part1b_naive_missing=d["part1b_k2_expiry_comparison"]["Naive-Early-Stop"]["missing"],
                 deterministic_policy_rows=len(harm),disambiguation_rows=len(rows),
                 independent_tasks_claimed=False)
-    (base/"reconciliation.json").write_text(json.dumps(result,indent=2))
+    RECON_OUT.write_text(json.dumps(result,indent=2))
     print(result)
 
 

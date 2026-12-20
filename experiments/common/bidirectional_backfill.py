@@ -22,8 +22,8 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 ROOT = Path(__file__).resolve().parents[2]
-PY = ROOT / ".venv" / "Scripts" / "python.exe"
-RESULTS = ROOT / "results_v5_2"
+PY = Path(sys.executable)
+RESULTS = ROOT / "results"
 CANDIDATES = ROOT / "data" / "MemRewind_Step4_candidates.csv"
 STRATIFIED = ROOT / "data" / "formal_60_stratified.json"
 
@@ -70,7 +70,7 @@ def rq1_runs(model: str) -> List[Dict[str, Any]]:
     prefix = "rq1_ladder" if model == "deepseek-v4.1-flash" else "rq1_60"
     for R in (0, 1, 3):
         for mode in ("fc", "fo"):
-            d = RESULTS / f"{prefix}_{model}_{R}R_{mode}"
+            d = RESULTS / "rq1_suppression_harm" / "compression_ladder_5models" / f"{prefix}_{model}_{R}R_{mode}"
             if not (d / "manifest.json").exists():
                 continue
             cfg = json.loads((d / "manifest.json").read_text(encoding="utf-8"))
@@ -82,18 +82,18 @@ def rq4_runs(model: str) -> List[Dict[str, Any]]:
     runs = []
     if model == "deepseek-v4.1-flash":
         for R in (0, 1, 3):
-            d = RESULTS / f"rq4_ladder_{model}_{R}R_fc"
+            d = RESULTS / "rq4_end_to_end_backends" / "compression_ladder_5models" / f"rq4_ladder_{model}_{R}R_fc"
             if (d / "results.json").exists():
-                runs.append({"dir": d, "snapshot_root": RESULTS / f"rq1_ladder_{model}_{R}R_fc", "backends": "recursive_summary", "stratified": False, "fail_open": False})
+                runs.append({"dir": d, "snapshot_root": RESULTS / "rq1_suppression_harm" / "compression_ladder_5models" / f"rq1_ladder_{model}_{R}R_fc", "backends": "recursive_summary", "stratified": False, "fail_open": False})
     else:
         for R in (0, 1, 3):
-            d = RESULTS / f"rq4_60_{model}_{R}R_fc"
+            d = RESULTS / "rq4_end_to_end_backends" / "compression_ladder_5models" / f"rq4_60_{model}_{R}R_fc"
             if (d / "results.json").exists():
-                runs.append({"dir": d, "snapshot_root": RESULTS / f"rq1_60_{model}_{R}R_fc", "backends": "recursive_summary", "stratified": True, "fail_open": False})
+                runs.append({"dir": d, "snapshot_root": RESULTS / "rq1_suppression_harm" / "compression_ladder_5models" / f"rq1_60_{model}_{R}R_fc", "backends": "recursive_summary", "stratified": True, "fail_open": False})
         for mode in ("fc", "fo"):
-            d = RESULTS / f"rq4_60_commercial_{model}_{mode}"
+            d = RESULTS / "rq4_end_to_end_backends" / "commercial_unconstrained" / f"rq4_60_commercial_{model}_{mode}"
             if (d / "results.json").exists():
-                runs.append({"dir": d, "snapshot_root": RESULTS / "rq1_formal_content_aware", "backends": "letta,mem0", "stratified": True, "fail_open": mode == "fo"})
+                runs.append({"dir": d, "snapshot_root": RESULTS / "rq1_suppression_harm" / "formal_and_cross_model" / "rq1_formal_content_aware", "backends": "letta,mem0", "stratified": True, "fail_open": mode == "fo"})
     return runs
 
 
@@ -116,7 +116,7 @@ def main() -> None:
             cfg = run["config"]
             d = run["dir"]
             cmd = [
-                str(PY), "-X", "utf8", "scripts/run_v5_2_rq1_pilot.py",
+                str(PY), "-X", "utf8", "experiments/rq1_suppression_harm/run_rq1_compression_ladder.py",
                 "--split", cfg.get("split", "formal"),
                 "--candidates-csv", str(CANDIDATES),
                 "--backends", "recursive_summary",
@@ -140,7 +140,7 @@ def main() -> None:
         for run in rq4_runs(model):
             d = run["dir"]
             cmd = [
-                str(PY), "-X", "utf8", "scripts/run_v5_2_rq4_formal_ready.py",
+                str(PY), "-X", "utf8", "experiments/rq4_end_to_end_backends/run_rq4_real_backend_recovery.py",
                 "--split", "formal",
                 "--candidates-csv", str(CANDIDATES),
                 "--backends", run["backends"],

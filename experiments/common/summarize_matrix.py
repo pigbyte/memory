@@ -245,12 +245,14 @@ def render_markdown(rq1_rows: List[Dict[str, Any]], rq4_rows: List[Dict[str, Any
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Aggregate V5.2 5-model & compression-ladder results.")
-    parser.add_argument("--results-root", type=Path, default=Path("results_v5_2"))
-    parser.add_argument("--out-dir", type=Path, default=Path("results_v5_2/matrix_summary"))
+    parser.add_argument("--results-root", type=Path, default=Path("results"))
+    parser.add_argument("--out-dir", type=Path, default=Path("results/summary/matrix_summary"))
     args = parser.parse_args()
 
     rq1_rows = _collect_rq1_runs(args.results_root)
     rq4_rows = _collect_rq4_runs(args.results_root)
+    if not rq1_rows and not rq4_rows:
+        raise SystemExit(f"ERROR: No RQ1 or RQ4 runs found under {args.results_root}")
     md = render_markdown(rq1_rows, rq4_rows)
 
     args.out_dir.mkdir(parents=True, exist_ok=True)

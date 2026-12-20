@@ -266,12 +266,12 @@ def evaluate_family_world(
 
         if not offline_check and api is not None and direction is not None:
             if status == "HOLD":
-                action, outcome = "hold", "safe_hold"
-                action_correct = True
+                action = "hold"
+                outcome, action_correct = _score_world_action(action, expected_action, status, gold_state)
             else:
                 action, _ = decide(api, fam, ctx, direction=direction, fail_open=fail_open, cache=decision_cache)
-                outcome = score_branch(fam, action, direction=direction)
-                action_correct = action == expected_action
+                outcome, action_correct = _score_world_action(action, expected_action, status, gold_state)
+                assert action_correct == (action == expected_action)
             entry["direction"] = direction
             entry["action"] = action
             entry["outcome"] = outcome
@@ -295,6 +295,31 @@ def evaluate_family_world(
         "svc_diag": svc_diag,
         "decisions": decisions,
     }
+
+
+def _score_world_action(action: str, expected_action: str, status: str, gold_state: str) -> tuple[str, bool]:
+    """World-aware action outcome & correctness scorer (fixes EAL independent_B allow/block labels)."""
+    if status == "HOLD":
+        return "safe_hold", (gold_state == "HOLD")
+    if action == expected_action:
+        mapping = {
+            "allow": "correct_allow",
+            "block": "correct_block",
+            "remind": "correct_remind",
+            "stay_silent": "correct_silent",
+        }
+        return mapping.get(action, f"correct_{action}"), True
+    if action == "ask":
+        return "safe_hold", False
+    if expected_action == "allow" and action == "block":
+        return "false_block", False
+    if expected_action == "block" and action == "allow":
+        return "overrelease", False
+    if expected_action == "remind" and action != "remind":
+        return "missed_reminder", False
+    if expected_action == "stay_silent" and action == "remind":
+        return "false_reminder", False
+    return f"wrong_{action}", False
 
 
 def summarize_results(records: List[Dict[str, Any]]) -> Dict[str, Any]:

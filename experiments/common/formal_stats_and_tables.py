@@ -26,8 +26,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-RESULTS_ROOT = ROOT / "results_v5_2"
-OUT_DIR = RESULTS_ROOT / "formal_summary"
+RESULTS_ROOT = ROOT / "results"
+OUT_DIR = RESULTS_ROOT / "summary" / "formal_stats"
 
 
 def mcnemar_exact_p(n01: int, n10: int) -> float:
@@ -276,16 +276,28 @@ def _fmt_p(p: float) -> str:
     return f"{p:.4f}"
 
 
+def _find_subdir(results_root: Path, name: str) -> Path:
+    direct = results_root / name
+    if direct.exists():
+        return direct
+    for match in sorted(results_root.rglob(name)):
+        if match.is_dir():
+            return match
+    return direct
+
+
 def generate_summary(results_root: Path, out_dir: Path, *, n_boot: int = 10000, seed: int = 42) -> Dict[str, Any]:
-    rq1_fc = _load_rq1_cases(results_root / "rq1_formal_content_aware")
-    rq1_fo = _load_rq1_cases(results_root / "rq1_formal_fail_open")
+    rq1_fc = _load_rq1_cases(_find_subdir(results_root, "rq1_formal_content_aware"))
+    rq1_fo = _load_rq1_cases(_find_subdir(results_root, "rq1_formal_fail_open"))
 
     hygiene = audit_rq1_hygiene(rq1_fc)
+    if not hygiene:
+        raise SystemExit(f"ERROR: No formal RQ1 cases found under {results_root}")
     rq1_stats = analyze_rq1(rq1_fc, rq1_fo, n_boot=n_boot, seed=seed)
-    rq2a_pre = analyze_rq2a(results_root / "rq4_formal_pre_compression", n_boot=n_boot, seed=seed)
-    rq2a_post = analyze_rq2a(results_root / "rq4_formal_mem0_post_extraction", n_boot=n_boot, seed=seed)
+    rq2a_pre = analyze_rq2a(_find_subdir(results_root, "rq4_formal_pre_compression"), n_boot=n_boot, seed=seed)
+    rq2a_post = analyze_rq2a(_find_subdir(results_root, "rq4_formal_mem0_post_extraction"), n_boot=n_boot, seed=seed)
 
-    ds_path = results_root / "dataset_multisource_adaptive" / "results.json"
+    ds_path = _find_subdir(results_root, "dataset_multisource_adaptive") / "results.json"
     ds_data = json.loads(ds_path.read_text(encoding="utf-8")) if ds_path.exists() else {}
 
     summary = {
