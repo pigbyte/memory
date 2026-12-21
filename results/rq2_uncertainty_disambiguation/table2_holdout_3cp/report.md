@@ -1,7 +1,8 @@
 # RQ2 Table 2 Holdout Confirmation: Multi-Source Revocation & Mixed-Expiry 3-Checkpoint Correctness
 
 - Workload: `n = 1000` holdout variable-length tasks (`L ~ Uniform[6, 36]`, seed `20270501`, `k = 2`), uniform budget `B = 6 KiB`.
-- Scope: Compares heuristic retention strategies against `MemRewind` to demonstrate why naive retention drops future counterfactual winners (full-history resource tradeoffs are evaluated in RQ3 under explicit storage/length budgets).
+- Frontier admission failures = 0. All attempts stay in the denominator.
+- Same traces as RQ3. The budget is a ceiling. First + Last stores at most two candidates.
 
 | Method | Initial Correct | Post-R1 Correct | Post-R2 Correct | All-3-Checkpoints Exact | False Publication |
 |---|---:|---:|---:|---:|---:|

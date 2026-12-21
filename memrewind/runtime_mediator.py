@@ -5,13 +5,13 @@ Implements deterministic, zero-LLM-inference provenance tracking across the
 agent-tool-memory boundary:
   - Messages entering context carry source version tags (`TaggedValue`).
   - Structured tool calls inspect argument tags, automatically propagate
-    parameter taint to tool outputs, and emit signed/hashed `RuntimeL0Receipt`
+    parameter taint to tool outputs, and emit host-local `RuntimeL0Receipt`
     records bound to `(cand_id, entity, attr, value_hash, tool_call_id)`.
   - Memory writes automatically derive `[must_deps, may_deps]` intervals:
-      * `must_deps`: the write's own source + any deterministic hard inputs.
+      * `must_deps`: the write's own source before receipt resolution.
       * `may_deps`: `must_deps` union all active context sources visible at
         write time (over-approximating potential LLM influence).
-  - On-demand L0 verification queries ONLY the persisted `RuntimeReceiptStore`
+  - On-demand L0 verification queries ONLY a trusted in-memory `RuntimeReceiptStore`
     (never ground-truth experiment labels) and returns:
       * `L0LookupResult.verified(deps)` when an intact, version-bound receipt
         covers the full parameter->tool->write path;
@@ -80,12 +80,14 @@ class RuntimeL0Receipt:
 
 
 class RuntimeReceiptStore:
-    """Append-only receipt store indexed by candidate ID with integrity & version binding."""
+    """In-memory host store. Candidate IDs must be unique within a run."""
 
     def __init__(self) -> None:
         self._receipts: Dict[str, RuntimeL0Receipt] = {}
 
     def put(self, receipt: RuntimeL0Receipt) -> None:
+        if receipt.cand_id in self._receipts:
+            raise ValueError("candidate receipt already bound")
         self._receipts[receipt.cand_id] = receipt
 
     def drop(self, cand_id: str) -> None:
@@ -98,7 +100,11 @@ class RuntimeReceiptStore:
             return L0LookupResult.missing()
         expected_hash = _sha256_hex(cand.value)
         if (
-            rec.entity != cand.entity
+            rec.cand_id != cand.cand_id
+            or rec.return_source != cand.interval.source_id
+            or rec.verified_deps != rec.param_sources | {rec.return_source}
+            or not (cand.interval.must_deps <= rec.verified_deps <= cand.interval.may_deps)
+            or rec.entity != cand.entity
             or rec.attr != cand.attr
             or rec.value_hash != expected_hash
         ):
@@ -121,6 +127,8 @@ class RuntimeProvenanceMediator:
         self.receipt_store = RuntimeReceiptStore()
         self._tool_seq = 0
         self._write_seq = 0
+        self._pending = {}
+        self._written_ids = set()
 
     def ingest_message(self, source_id: str, fields: Dict[str, Any]) -> Dict[str, TaggedValue]:
         """Record an incoming message/email/document into active context and tag its fields."""
@@ -158,11 +166,10 @@ class RuntimeProvenanceMediator:
         # PLUS any source tags carried into its call parameters.
         out_tags = frozenset({ret_src} | param_tags)
         self.active_context_sources.add(ret_src)
-        return (
-            TaggedValue(value=raw_out, source_tags=out_tags, origin_kind="tool_return"),
-            call_id,
-            frozenset(param_tags),
-        )
+        result = TaggedValue(value=raw_out, source_tags=out_tags, origin_kind="tool_return")
+        inputs = frozenset(param_tags)
+        self._pending[call_id] = (result, _sha256_hex(raw_out), tool_name, ret_src, inputs)
+        return result, call_id, inputs
 
     def derive_expression(self, value: Any, inputs: List[TaggedValue]) -> TaggedValue:
         """Track deterministic local computation (e.g., applying a factor to a tainted field)."""
@@ -195,6 +202,9 @@ class RuntimeProvenanceMediator:
         - If the write comes from unmediated `free_text`, NO L0 receipt is emitted, so
           `receipt_store.lookup(cand)` will deterministically return `MISSING` (-> HOLD).
         """
+        if cand_id in self._written_ids:
+            raise ValueError("candidate ID reuse")
+        self._written_ids.add(cand_id)
         self._write_seq += 1
         val_str = (
             tagged_val.value
@@ -220,12 +230,20 @@ class RuntimeProvenanceMediator:
         )
 
         if tagged_val.origin_kind == "tool_return" and tool_call_id is not None:
-            p_srcs = param_sources or frozenset()
-            verified_deps = frozenset({write_source_id} | set(p_srcs))
-            # Invariant check: verified_deps must always fall within [must, may]
-            assert must <= verified_deps <= may, (
-                f"Receipt invariant violated: {must} <= {verified_deps} <= {may}"
-            )
+            # Only the host may bind a returned object to its invocation. A
+            # missing or inconsistent binding leaves the interval unresolved.
+            path = self._pending.pop(tool_call_id, None)
+            if path is None:
+                return cand
+            returned, digest, name, source, p_srcs = path
+            if (returned is not tagged_val or source != write_source_id
+                    or digest != _sha256_hex(tagged_val.value)
+                    or (tool_name is not None and name != tool_name)
+                    or (param_sources is not None and param_sources != p_srcs)):
+                return cand
+            verified_deps = frozenset({source} | set(p_srcs))
+            if not must <= verified_deps <= may:
+                return cand
             rec = RuntimeL0Receipt(
                 receipt_id=f"rcpt_{cand_id}_{tool_call_id}",
                 cand_id=cand_id,
@@ -233,7 +251,7 @@ class RuntimeProvenanceMediator:
                 attr=attr,
                 value_hash=_sha256_hex(val_str),
                 tool_call_id=tool_call_id,
-                tool_name=tool_name or "unknown_tool",
+                tool_name=name,
                 param_sources=p_srcs,
                 return_source=write_source_id,
                 verified_deps=verified_deps,

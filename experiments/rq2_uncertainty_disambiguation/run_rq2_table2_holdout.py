@@ -5,10 +5,9 @@ RQ2 Table 2 Holdout Confirmation: Multi-Source Revocation & Mixed-Expiry
 
 Evaluates 1,000 holdout variable-length tasks (L ~ Uniform[6, 36], seed 20270501, k=2)
 at 3 cumulative checkpoints (Initial / Post-R1 / Post-R2) under a uniform public
-storage budget (B = 6 KiB, where MemRewind's exact frontier fits 100% of tasks).
-Focuses specifically on heuristic retention policies whose failure modes are exposed
-on multi-source + mixed-expiry workloads (Full History resource tradeoffs are evaluated
-in RQ3 under explicit storage/length budgets rather than repeating unconstrained ties).
+storage budget (B = 6 KiB, pre-revocation candidate checkpoint).
+The heuristic policies test which witnesses survive expiry and revocation.
+RQ3 reuses these same traces for the storage and verification sweeps.
 """
 from __future__ import annotations
 
@@ -40,7 +39,9 @@ def _select_first_plus_last(history: List[UncertainCandidate], budget_b: int) ->
     if not history:
         return []
     kept = [history[0]] if len(history) == 1 else [history[0], history[-1]]
-    return kept if _canonical_candidate_bytes(kept) <= budget_b else [history[-1]]
+    if _canonical_candidate_bytes(kept) <= budget_b:
+        return kept
+    return [history[-1]] if _canonical_candidate_bytes([history[-1]]) <= budget_b else []
 
 
 def _select_permanent_first(history: List[UncertainCandidate], budget_b: int) -> List[UncertainCandidate]:
@@ -62,6 +63,8 @@ def _select_current_plus_permanent(history: List[UncertainCandidate], budget_b: 
     if not history:
         return []
     ranked = sorted(history, key=lambda c: c.rank_key, reverse=True)
+    if _canonical_candidate_bytes([ranked[0]]) > budget_b:
+        return []
     kept = [ranked[0]]
     for c in ranked[1:]:
         if c.interval.expires_at is None and _canonical_candidate_bytes(kept + [c]) <= budget_b:
@@ -73,6 +76,8 @@ def run_rq2_table2(n_tasks: int = 1000, seed: int = 20270501, budget_kib: float 
     tasks = _generate_varlen_multisource_tasks(n_tasks=n_tasks, seed=seed)
     budget_b = int(budget_kib * 1024)
 
+    if n_tasks <= 0 or budget_b < 2:
+        raise ValueError("Need tasks and room for a JSON array")
     policies = [
         ("First + Last", lambda h: _select_first_plus_last(h, budget_b)),
         ("Permanent First", lambda h: _select_permanent_first(h, budget_b)),
@@ -102,13 +107,15 @@ def run_rq2_table2(n_tasks: int = 1000, seed: int = 20270501, budget_kib: float 
             "false_pub_pct": round(100.0 * fp / n_tasks, 1),
         })
 
-    cp0 = cp1 = cp2 = all3 = fp = 0
+    cp0 = cp1 = cp2 = all3 = fp = rejected = 0
     for t in tasks:
         mgr = UncertainSlotManager(k_order=2, mode="certified")
         for c in copy.deepcopy(t["cands"]):
             mgr.add_candidate(c, auto_prune=True)
         fr = list(mgr.slots[t["key"]])
-        assert _canonical_candidate_bytes(fr) <= budget_b
+        if _canonical_candidate_bytes(fr) > budget_b:
+            rejected += 1
+            continue
         res = _eval_three_checkpoints(
             fr, t["key"], t["true_deps"], t["r1"], t["r2"], t["t_query"], t["gold_ids"]
         )
@@ -130,6 +137,7 @@ def run_rq2_table2(n_tasks: int = 1000, seed: int = 20270501, budget_kib: float 
         "n_tasks": n_tasks,
         "seed": seed,
         "budget_kib": budget_kib,
+        "frontier_admission_failures": rejected,
         "table2_rows": summary_rows,
     }
 
@@ -139,7 +147,8 @@ def render_markdown(res: Dict[str, Any]) -> str:
         "# RQ2 Table 2 Holdout Confirmation: Multi-Source Revocation & Mixed-Expiry 3-Checkpoint Correctness",
         "",
         f"- Workload: `n = {res['n_tasks']}` holdout variable-length tasks (`L ~ Uniform[6, 36]`, seed `{res['seed']}`, `k = 2`), uniform budget `B = {res['budget_kib']:g} KiB`.",
-        "- Scope: Compares heuristic retention strategies against `MemRewind` to demonstrate why naive retention drops future counterfactual winners (full-history resource tradeoffs are evaluated in RQ3 under explicit storage/length budgets).",
+        f"- Frontier admission failures = {res['frontier_admission_failures']}. All attempts stay in the denominator.",
+        "- Same traces as RQ3. The budget is a ceiling. First + Last stores at most two candidates.",
         "",
         "| Method | Initial Correct | Post-R1 Correct | Post-R2 Correct | All-3-Checkpoints Exact | False Publication |",
         "|---|---:|---:|---:|---:|---:|",
@@ -167,7 +176,7 @@ def main() -> None:
     args.out_dir.mkdir(parents=True, exist_ok=True)
     (args.out_dir / "results.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
     with (args.out_dir / "summary.csv").open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(res["table2_rows"][0].keys()))
+        w = csv.DictWriter(f, lineterminator="\n", fieldnames=list(res["table2_rows"][0].keys()))
         w.writeheader()
         w.writerows(res["table2_rows"])
     md = render_markdown(res)

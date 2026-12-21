@@ -7,7 +7,7 @@ Directly answers: "Under fixed storage and L0 verification budgets, how much cer
 recovery can each method sustain as history grows or becomes more complex?"
 
 Five unified offline evaluations (zero LLM API calls, exact C4 `candidate.to_dict()` bytes):
-  - Part A: Smooth Storage-Budget Curve & (B, V) Joint Budget Sweep on 1,000 Variable-Length
+  - Part A: Checkpoint Storage-Budget Curve & (B, V) Joint Budget Sweep on 1,000 Variable-Length
     Multi-Source Expiry Tasks (L ~ Uniform[6, 36], holdout seed 20270501, k=2, 3 checkpoints).
     Compares:
       * FullHistory_Strict_OnDemand (no eviction -> exact Capacity-Infeasible rate)
@@ -34,6 +34,7 @@ import csv
 import json
 import os
 import random
+import sqlite3
 import statistics
 import sys
 import tempfile
@@ -45,7 +46,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from memrewind.runtime_mediator import RuntimeL0Receipt, RuntimeReceiptStore, _sha256_hex  # noqa: E402
+from memrewind.runtime_mediator import RuntimeL0Receipt, _sha256_hex  # noqa: E402
 from memrewind.uncertainty import (  # noqa: E402
     ProvenanceInterval,
     UncertainCandidate,
@@ -97,12 +98,15 @@ def _select_fifo_recent(history: List[UncertainCandidate], budget_b: Optional[in
     """Fair bounded full-history buffer: retain as many newest writes as fit in budget_b."""
     if budget_b is None:
         return list(history)
+    # A JSON array costs two delimiters plus one comma per additional record.
     kept: List[UncertainCandidate] = []
+    used = 2
     for c in reversed(history):
-        if _canonical_candidate_bytes(kept + [c]) <= budget_b:
-            kept.append(c)
-        else:
+        cost = _canonical_candidate_bytes([c]) - 2 + int(bool(kept))
+        if used + cost > budget_b:
             break
+        kept.append(c)
+        used += cost
     kept.reverse()
     return kept
 
@@ -169,6 +173,8 @@ def _eval_three_checkpoints(
     for c in copy.deepcopy(kept_cands):
         mgr.add_candidate(c, auto_prune=False)
 
+    if max_total_calls is not None and pre_used_calls > max_total_calls:
+        raise ValueError("write attempts exceed total budget")
     total_calls = pre_used_calls
     checks: List[bool] = []
     false_pub = False
@@ -213,6 +219,7 @@ def _eval_three_checkpoints(
         false_pub = True
 
     return {
+        "empty_miss": any(r.status == "EMPTY" and bool(g) for r, g in zip((res0, res1, res2), gold_ids)),
         "cp0_ok": checks[0],
         "cp1_ok": checks[1],
         "cp2_ok": checks[2],
@@ -316,7 +323,7 @@ def _generate_varlen_multisource_tasks(n_tasks: int = 1000, seed: int = 20270501
 
 
 def run_part_a_budget_curve(n_tasks: int = 1000, seed: int = 20270501) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
-    """Part A: Smooth storage-budget curve + (B, V) joint sweep + min budget for 95%/99%."""
+    """Part A: Checkpoint storage-budget curve + (B, V) joint sweep + min budget for 95%/99%."""
     tasks = _generate_varlen_multisource_tasks(n_tasks=n_tasks, seed=seed)
 
     mr_frontiers: List[Tuple[List[UncertainCandidate], int]] = []
@@ -334,7 +341,9 @@ def run_part_a_budget_curve(n_tasks: int = 1000, seed: int = 20270501) -> Tuple[
 
         mgr_p = copy.deepcopy(mgr)
         v_write = 0
-        if _canonical_candidate_bytes(mgr_p.slots[key]) > 3072:
+        # Cache a full plan for each potential overflow. A row uses it only
+        # when the *actual* B is exceeded and V admits the complete plan.
+        if _canonical_candidate_bytes(fr) > 1024 * min(b for b in SHORT_BUDGETS_KIB if b):
             info = mgr_p.proactive_reduce(key, lambda cand: td[cand.cand_id], max_attempts=2)
             v_write = info["attempts"]
         fr_p = list(mgr_p.slots[key])
@@ -350,83 +359,39 @@ def run_part_a_budget_curve(n_tasks: int = 1000, seed: int = 20270501) -> Tuple[
     ]
     curve_rows: List[Dict[str, Any]] = []
 
+    # Candidate budget applies at handoff to the recovery store, after the
+    # last write. A separate streaming experiment enforces every prefix.
     for b_kib in SHORT_BUDGETS_KIB:
         b_bytes = None if b_kib is None else int(b_kib * 1024)
         label = "Unlimited" if b_kib is None else f"{b_kib:g} KiB"
-        stats = {
-            m: {"all3": 0, "final": 0, "false_pub": 0, "infeasible_hold": 0, "calls": 0}
-            for m in methods
-        }
-
+        stats = {m: dict(all3=0, final=0, false_pub=0, empty_miss=0, infeasible_hold=0, calls=0)
+                 for m in methods}
         for idx, t in enumerate(tasks):
-            key, cands, td, r1, r2, tq, gold = (
-                t["key"], t["cands"], t["true_deps"], t["r1"], t["r2"], t["t_query"], t["gold_ids"]
-            )
-            if b_bytes is not None and fh_bytes_list[idx] > b_bytes:
-                stats["FullHistory_Strict_OnDemand"]["infeasible_hold"] += 1
-            else:
-                r_fs = _eval_three_checkpoints(cands, key, td, r1, r2, tq, gold)
-                stats["FullHistory_Strict_OnDemand"]["all3"] += int(r_fs["all3_ok"])
-                stats["FullHistory_Strict_OnDemand"]["final"] += int(r_fs["cp2_ok"])
-                stats["FullHistory_Strict_OnDemand"]["false_pub"] += int(r_fs["false_pub"])
-                stats["FullHistory_Strict_OnDemand"]["calls"] += r_fs["calls"]
-
-            k_fh = _select_fifo_recent(cands, b_bytes)
-            r_fh = _eval_three_checkpoints(k_fh, key, td, r1, r2, tq, gold)
-            stats["FullHistory_FIFO_OnDemand"]["all3"] += int(r_fh["all3_ok"])
-            stats["FullHistory_FIFO_OnDemand"]["final"] += int(r_fh["cp2_ok"])
-            stats["FullHistory_FIFO_OnDemand"]["false_pub"] += int(r_fh["false_pub"])
-            stats["FullHistory_FIFO_OnDemand"]["calls"] += r_fh["calls"]
-
-            k_fr = _select_first_plus_recent(cands, b_bytes)
-            r_fr = _eval_three_checkpoints(k_fr, key, td, r1, r2, tq, gold)
-            stats["FirstPlusRecent_OnDemand"]["all3"] += int(r_fr["all3_ok"])
-            stats["FirstPlusRecent_OnDemand"]["final"] += int(r_fr["cp2_ok"])
-            stats["FirstPlusRecent_OnDemand"]["false_pub"] += int(r_fr["false_pub"])
-            stats["FirstPlusRecent_OnDemand"]["calls"] += r_fr["calls"]
-
-            k_es = _select_expiry_stratified(cands, b_bytes)
-            r_es = _eval_three_checkpoints(k_es, key, td, r1, r2, tq, gold)
-            stats["ExpiryStratified_OnDemand"]["all3"] += int(r_es["all3_ok"])
-            stats["ExpiryStratified_OnDemand"]["final"] += int(r_es["cp2_ok"])
-            stats["ExpiryStratified_OnDemand"]["false_pub"] += int(r_es["false_pub"])
-            stats["ExpiryStratified_OnDemand"]["calls"] += r_es["calls"]
-
+            cands = t["cands"]
             fr, fr_b = mr_frontiers[idx]
-            if b_bytes is not None and fr_b > b_bytes:
-                stats["MemRewind_NoProactive"]["infeasible_hold"] += 1
-            else:
-                r_mr = _eval_three_checkpoints(fr, key, td, r1, r2, tq, gold)
-                stats["MemRewind_NoProactive"]["all3"] += int(r_mr["all3_ok"])
-                stats["MemRewind_NoProactive"]["final"] += int(r_mr["cp2_ok"])
-                stats["MemRewind_NoProactive"]["false_pub"] += int(r_mr["false_pub"])
-                stats["MemRewind_NoProactive"]["calls"] += r_mr["calls"]
-
-            if b_bytes is not None and fr_b > b_bytes:
-                fr_p, fr_pb, vw = mr_pro_frontiers[idx]
-                if fr_pb > b_bytes:
-                    stats["MemRewind_Proactive"]["infeasible_hold"] += 1
-                    stats["MemRewind_Proactive"]["calls"] += vw
-                else:
-                    r_mp = _eval_three_checkpoints(fr_p, key, td, r1, r2, tq, gold, pre_used_calls=vw)
-                    stats["MemRewind_Proactive"]["all3"] += int(r_mp["all3_ok"])
-                    stats["MemRewind_Proactive"]["final"] += int(r_mp["cp2_ok"])
-                    stats["MemRewind_Proactive"]["false_pub"] += int(r_mp["false_pub"])
-                    stats["MemRewind_Proactive"]["calls"] += r_mp["calls"]
-            else:
-                r_mr = _eval_three_checkpoints(fr, key, td, r1, r2, tq, gold)
-                stats["MemRewind_Proactive"]["all3"] += int(r_mr["all3_ok"])
-                stats["MemRewind_Proactive"]["final"] += int(r_mr["cp2_ok"])
-                stats["MemRewind_Proactive"]["false_pub"] += int(r_mr["false_pub"])
-                stats["MemRewind_Proactive"]["calls"] += r_mr["calls"]
-
+            over = b_bytes is not None and fr_b > b_bytes
+            pro, _, attempts = mr_pro_frontiers[idx] if over else (fr, fr_b, 0)
+            policies = (cands, _select_fifo_recent(cands, b_bytes),
+                        _select_first_plus_recent(cands, b_bytes),
+                        _select_expiry_stratified(cands, b_bytes), fr, pro)
+            for method, kept in zip(methods, policies):
+                m = stats[method]
+                used = attempts if method == "MemRewind_Proactive" else 0
+                if b_bytes is not None and _canonical_candidate_bytes(kept) > b_bytes:
+                    m["infeasible_hold"] += 1
+                    m["calls"] += used
+                    continue
+                r = _eval_three_checkpoints(kept, t["key"], t["true_deps"], t["r1"],
+                                            t["r2"], t["t_query"], t["gold_ids"], pre_used_calls=used)
+                m["all3"] += r["all3_ok"]
+                m["final"] += r["cp2_ok"]
+                for field in ("false_pub", "empty_miss", "calls"):
+                    m[field] += r[field]
         row: Dict[str, Any] = {"budget": label, "budget_bytes": b_bytes}
-        for m in methods:
-            row[f"{m}_all3_pct"] = round(100.0 * stats[m]["all3"] / n_tasks, 1)
-            row[f"{m}_final_pct"] = round(100.0 * stats[m]["final"] / n_tasks, 1)
-            row[f"{m}_false_pub_pct"] = round(100.0 * stats[m]["false_pub"] / n_tasks, 1)
-            row[f"{m}_infeasible_hold_pct"] = round(100.0 * stats[m]["infeasible_hold"] / n_tasks, 1)
-            row[f"{m}_avg_calls"] = round(stats[m]["calls"] / n_tasks, 2)
+        for method, m in stats.items():
+            for field in ("all3", "final", "false_pub", "infeasible_hold", "empty_miss"):
+                row[f"{method}_{field}_pct"] = round(100 * m[field] / n_tasks, 1)
+            row[f"{method}_avg_calls"] = round(m["calls"] / n_tasks, 2)
         curve_rows.append(row)
 
     min_budgets: Dict[str, Dict[str, str]] = {}
@@ -449,6 +414,7 @@ def run_part_a_budget_curve(n_tasks: int = 1000, seed: int = 20270501) -> Tuple[
         for v_lim in V_BUDGETS:
             v_label = "Unlimited" if v_lim is None else str(v_lim)
             fh_ok = mr_ok = mr_pro_ok = 0
+            fh_empty = pro_attempts = 0
             for idx, t in enumerate(tasks):
                 key, cands, td, r1, r2, tq, gold = (
                     t["key"], t["cands"], t["true_deps"], t["r1"], t["r2"], t["t_query"], t["gold_ids"]
@@ -456,6 +422,7 @@ def run_part_a_budget_curve(n_tasks: int = 1000, seed: int = 20270501) -> Tuple[
                 k_fh = _select_fifo_recent(cands, b_bytes)
                 r_fh = _eval_three_checkpoints(k_fh, key, td, r1, r2, tq, gold, max_total_calls=v_lim)
                 fh_ok += int(r_fh["all3_ok"])
+                fh_empty += r_fh["empty_miss"]
 
                 fr, fr_b = mr_frontiers[idx]
                 if fr_b <= b_bytes:
@@ -464,7 +431,10 @@ def run_part_a_budget_curve(n_tasks: int = 1000, seed: int = 20270501) -> Tuple[
                     mr_pro_ok += int(r_mr["all3_ok"])
                 else:
                     fr_p, fr_pb, vw = mr_pro_frontiers[idx]
-                    if fr_pb <= b_bytes and (v_lim is None or vw <= v_lim):
+                    if v_lim is not None and vw > v_lim:
+                        continue
+                    pro_attempts += vw
+                    if fr_pb <= b_bytes:
                         r_mp = _eval_three_checkpoints(
                             fr_p, key, td, r1, r2, tq, gold, max_total_calls=v_lim, pre_used_calls=vw
                         )
@@ -472,6 +442,8 @@ def run_part_a_budget_curve(n_tasks: int = 1000, seed: int = 20270501) -> Tuple[
             joint_bv_rows.append({
                 "budget": f"{b_kib:g} KiB",
                 "V_budget": v_label,
+                "pro_write_attempts": pro_attempts,
+                "fifo_any_empty_miss": fh_empty,
                 "FullHist_FIFO_pct": round(100.0 * fh_ok / n_tasks, 1),
                 "MemRewind_NoProactive_pct": round(100.0 * mr_ok / n_tasks, 1),
                 "MemRewind_Proactive_pct": round(100.0 * mr_pro_ok / n_tasks, 1),
@@ -483,7 +455,7 @@ def run_part_a_budget_curve(n_tasks: int = 1000, seed: int = 20270501) -> Tuple[
         "length_range": [6, 36],
         "avg_full_history_bytes": round(statistics.mean(fh_bytes_list), 1),
         "avg_memrewind_bytes": round(statistics.mean(b for _, b in mr_frontiers), 1),
-        "avg_memrewind_proactive_bytes": round(statistics.mean(b for _, b, _ in mr_pro_frontiers), 1),
+        "avg_memrewind_proactive_bytes": round(statistics.mean((p[1] if f[1] > 3072 else f[1]) for f, p in zip(mr_frontiers, mr_pro_frontiers)), 1),
         "min_budgets_0FP": min_budgets,
         "curve": curve_rows,
         "joint_bv_grid": joint_bv_rows,
@@ -538,26 +510,26 @@ def run_part_b_proactive_comparison() -> Dict[str, Any]:
                 chosen = unc[:2]
             elif strat == "SingleStep_Greedy":
                 chosen = []
-                unc = [c.cand_id for c in mgr.slots[key] if not c.interval.is_exact]
+                # Recompute marginal gains after each simulated selection.
+                work = copy.deepcopy(mgr)
                 for _ in range(2):
-                    best_cid, best_gain = None, -1
-                    cur_len = len(mgr.slots[key])
-                    for cid in unc:
-                        if cid in chosen:
+                    best_gain, best_cid, best_sim = 0, None, None
+                    for c in work.slots[key]:
+                        if c.interval.is_exact:
                             continue
-                        sim = copy.deepcopy(mgr)
-                        sc = next(c for c in sim.slots[key] if c.cand_id == cid)
-                        sim.apply_evidence(key, VerifierEvidence(cid, "L0_VERIFIED", sc.interval.must_deps), prune_after_l0=True)
-                        gain = cur_len - len(sim.slots[key])
+                        sim = copy.deepcopy(work)
+                        sim.apply_evidence(key, VerifierEvidence(c.cand_id, "L0_VERIFIED", c.interval.must_deps))
+                        gain = len(work.slots[key]) - len(sim.slots[key])
                         if gain > best_gain:
-                            best_gain = gain
-                            best_cid = cid
-                    if best_cid is not None and best_gain > 0:
-                        chosen.append(best_cid)
-                    else:
+                            best_gain, best_cid, best_sim = gain, c.cand_id, sim
+                    if best_cid is None:
                         break
+                    chosen.append(best_cid)
+                    work = best_sim
             else:
                 chosen = mgr.plan_proactive_verification(key, target_cand_id="A")
+                if len(chosen) > 2:
+                    chosen = []
 
             plan_ms = (time.perf_counter() - t0) * 1000.0
             v_write = 0
@@ -585,57 +557,96 @@ def run_part_b_proactive_comparison() -> Dict[str, Any]:
     return {"boundary_comparison": boundary_results}
 
 
-def run_part_c_long_horizon_fixed_budget(episodes: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """Part C: Fixed session byte caps B in {16, 32, 64, 128} KiB across T=10..1000 on 108 real dialogues."""
-    rows: List[Dict[str, Any]] = []
+def _long_replay(kept, key, last_independent=False):
+    """Use the actual resolver, with controlled labels only behind its lookup."""
+    mgr = _NoPruneSlotManager(k_order=2, mode="certified")
+    for c in kept:
+        if (c.entity, c.attr) == key:
+            mgr.add_candidate(copy.deepcopy(c))
+    mgr.retract(["S_R"])
+    def lookup(c):
+        return c.interval.must_deps if c.cand_id == last_independent else c.interval.may_deps
+    res, calls = mgr.verify_on_demand_topdown(key, lookup)
+    return res.winner.cand_id if res.winner else res.status, calls
+
+
+def _long_stream(ep):
+    bg = 0
+    for i, turn in enumerate(ep["sample"]["turns"][:1000]):
+        is_b = i >= 8 and (i - 8) % 50 == 0
+        slot = "target" if i in (0, 5) or is_b else f"bg_{bg % 7}"
+        bg += int(slot != "target")
+        src = "S_R" if i == 5 else f"T_{i}"
+        must = frozenset({src})
+        may = (must | {"S_R"}) if is_b else must
+        yield _make_cand(f"c_{i}", ep["task_id"], slot, turn.get("text", ""),
+                         i + 1, i + 1, src, must, may)
+
+
+def run_part_c_long_horizon_fixed_budget(episodes):
+    """Dialogues provide payloads. Slot assignment and dependency worlds are controlled."""
     eligible = [ep for ep in episodes if len(ep["sample"]["turns"]) >= max(LONG_LENGTHS)]
     n = len(eligible)
-
-    ep_snapshots: Dict[int, List[Tuple[List[UncertainCandidate], List[UncertainCandidate], Tuple[str, str], str]]] = {
-        T: [] for T in LONG_LENGTHS
-    }
+    if not n:
+        raise ValueError("No eligible long dialogues")
+    from collections import Counter
+    counts = {t: Counter() for t in LONG_LENGTHS}
     for ep in eligible:
-        tid = ep["task_id"]
-        key = (tid, "target")
-        history: List[UncertainCandidate] = []
+        key = (ep["task_id"], "target")
+        history, sizes = [], {}
         mgr = UncertainSlotManager(k_order=2, mode="certified")
-        bg = 0
-        for i, turn in enumerate(ep["sample"]["turns"][: max(LONG_LENGTHS)]):
-            is_b = (i >= 8 and (i - 8) % 50 == 0)
-            if i in (0, 5) or is_b:
-                slot = "target"
-            else:
-                slot = f"bg_{bg % 7}"
-                bg += 1
-            src = "S_R" if i == 5 else f"T_{i}"
-            must = frozenset({src})
-            may = (must | {"S_R"}) if is_b else must
-            c = _make_cand(f"c_{i}", tid, slot, turn.get("text", ""), i + 1, i + 1, src, must, may)
-            history.append(c)
-            mgr.add_candidate(copy.deepcopy(c), auto_prune=True)
-            T = i + 1
-            if T in ep_snapshots:
-                retained_all = [x for xs in mgr.slots.values() for x in xs]
-                ep_snapshots[T].append((list(history), retained_all, key, "c_0"))
-
-    for T in LONG_LENGTHS:
-        snaps = ep_snapshots[T]
-        row: Dict[str, Any] = {"T": T, "n": n}
-        for b_kib in LONG_BUDGETS_KIB:
-            b_bytes = int(b_kib * 1024)
-            fh_ok = mr_ok = 0
-            for hist, mr_all, key, gold_cid in snaps:
-                fh_kept = _select_fifo_recent(hist, b_bytes)
-                if any(c.cand_id == gold_cid and c.attr == "target" for c in fh_kept):
-                    fh_ok += 1
-                if _canonical_candidate_bytes(mr_all) <= b_bytes and any(
-                    c.cand_id == gold_cid and c.attr == "target" for c in mr_all
-                ):
-                    mr_ok += 1
-            row[f"FH_{int(b_kib)}KiB_pct"] = round(100.0 * fh_ok / n, 1)
-            row[f"MR_{int(b_kib)}KiB_pct"] = round(100.0 * mr_ok / n, 1)
+        peak = 0
+        for t, cand in enumerate(_long_stream(ep), start=1):
+            history.append(cand)
+            sizes[cand.cand_id] = _canonical_candidate_bytes([cand]) - 1
+            mgr.add_candidate(copy.deepcopy(cand), auto_prune=True)
+            retained = [x for xs in mgr.slots.values() for x in xs]
+            used = 1 + sum(sizes[x.cand_id] for x in retained)
+            peak = max(used, peak)
+            if t not in counts:
+                continue
+            if used != _canonical_candidate_bytes(retained):
+                raise AssertionError("candidate accounting mismatch")
+            out = counts[t]
+            out["fh_bytes"] += _canonical_candidate_bytes(history)
+            out["mr_bytes"] += used
+            out["peak_bytes"] += peak
+            latest = next(c.cand_id for c in reversed(history) if not c.interval.is_exact)
+            # Isolated retractions at each prefix. Verify both sides of the ambiguity.
+            for b in LONG_BUDGETS_KIB:
+                cap = int(b * 1024)
+                for method, kept in (("FH", _select_fifo_recent(history, cap)), ("MR", retained)):
+                    tag = f"{method}_{int(b)}KiB"
+                    if method == "MR" and used > cap:
+                        out[tag + "_capacity"] += 1
+                        continue
+                    winner, calls = _long_replay(kept, key)
+                    independent, _ = _long_replay(kept, key, latest)
+                    out[tag + "_exact"] += winner == "c_0"
+                    out[tag + "_independent_exact"] += independent == latest
+                    out[tag + "_wrong_pub"] += winner not in ("c_0", "HOLD", "EMPTY")
+                    out[tag + "_empty"] += winner == "EMPTY"
+                    out[tag + "_hold"] += winner == "HOLD"
+                    out[tag + "_verified"] += calls
+                    if method == "MR" and peak <= cap:
+                        out[tag + "_all_prefixes_fit_exact"] += winner == "c_0"
+    rows = []
+    for t, out in counts.items():
+        row = {"T": t, "n": n}
+        for b in LONG_BUDGETS_KIB:
+            for method in ("FH", "MR"):
+                tag = f"{method}_{int(b)}KiB"
+                fields = ["exact", "capacity", "wrong_pub", "empty", "hold"]
+                if sum(out[tag + "_" + f] for f in fields) != n:
+                    raise AssertionError("unaccounted long-horizon outcome")
+                row[tag + "_pct"] = round(100 * out[tag + "_exact"] / n, 1)
+                for field in fields + ["independent_exact", "verified"]:
+                    row[tag + "_" + field] = out[tag + "_" + field]
+                if method == "MR":
+                    row[tag + "_all_prefixes_fit_exact"] = out[tag + "_all_prefixes_fit_exact"]
+        for col in ("fh_bytes", "mr_bytes", "peak_bytes"):
+            row["mean_" + col] = round(out[col] / n, 1)
         rows.append(row)
-
     return {"n_episodes": n, "fixed_budget_long_horizon": rows}
 
 
@@ -658,57 +669,45 @@ def run_part_d_receipt_availability_grid(n_masks: int = 1000, seed: int = 202705
     return {"n_masks": n_masks, "seed": seed, "grid": rows}
 
 
-def _build_receipt_store_bytes(cands: Sequence[UncertainCandidate], only_uncertain: bool = True) -> int:
-    """Compute exact RuntimeReceiptStore serialized bytes for candidate receipts."""
-    store = RuntimeReceiptStore()
-    for c in cands:
-        if only_uncertain and c.interval.is_exact:
+def _measure_costs(mgr, true_deps=None):
+    """Compact JSON and fresh SQLite snapshots, with and without replay receipts.
+
+    Model an external trusted ledger for uncertain entries. Count one reconstructed
+    receipt per retained uncertain candidate. This explicitly assumes receipt GC.
+    """
+    retained = [c for pool in mgr.slots.values() for c in pool]
+    receipts = []
+    for c in retained:
+        if c.interval.is_exact:
             continue
+        deps = c.interval.may_deps if true_deps is None else true_deps[c.cand_id]
         rec = RuntimeL0Receipt(
-            receipt_id=f"rcpt_{c.cand_id}",
-            cand_id=c.cand_id,
-            entity=c.entity,
-            attr=c.attr,
-            value_hash=_sha256_hex(c.value),
-            tool_call_id=f"tc_{c.seq}",
-            tool_name="erp_tool",
-            param_sources=c.interval.must_deps - {c.interval.source_id},
-            return_source=c.interval.source_id,
-            verified_deps=c.interval.must_deps,
+            receipt_id=f"rcpt_{c.cand_id}", cand_id=c.cand_id, entity=c.entity,
+            attr=c.attr, value_hash=_sha256_hex(c.value), tool_call_id=f"tc_{c.seq}",
+            tool_name="erp_tool", param_sources=deps - {c.interval.source_id},
+            return_source=c.interval.source_id, verified_deps=deps,
         )
-        store.put(rec)
-    return store.total_bytes()
-
-
-def _measure_sqlite_and_meta(mgr: UncertainSlotManager) -> Tuple[int, int]:
-    """Measure exact metadata/barrier JSON bytes and actual on-disk SQLite DB size."""
-    barrier_keys = sorted(set(mgr.slot_consumed_rev) | set(mgr.slot_pruned_max_rank))
-    slot_barriers = [
-        {
-            "entity": ent,
-            "attr": attr,
-            "consumed_rev": sorted(mgr.slot_consumed_rev.get((ent, attr), set())),
-            "pruned_max_rank": list(mgr.slot_pruned_max_rank[(ent, attr)])
-            if (ent, attr) in mgr.slot_pruned_max_rank else None,
-        }
-        for ent, attr in barrier_keys
-    ]
-    meta_bytes = len(json.dumps({
-        "k_order": mgr.k_order,
-        "mode": mgr.mode,
-        "current_clock": mgr.current_clock,
-        "revoked_sources": sorted(mgr.revoked_sources),
-        "slot_barriers": slot_barriers,
-    }, separators=(",", ":"), sort_keys=True).encode("utf-8"))
-    with tempfile.NamedTemporaryFile(suffix=".sqlite", delete=False) as tf:
-        db_path = tf.name
-    try:
-        mgr.save_sqlite(db_path)
-        sqlite_bytes = os.path.getsize(db_path)
-    finally:
-        if os.path.exists(db_path):
-            os.remove(db_path)
-    return meta_bytes, sqlite_bytes
+        receipts.append((rec.receipt_id, json.dumps(rec.to_dict(), separators=(",", ":"), sort_keys=True)))
+    with tempfile.TemporaryDirectory() as td:
+        path = os.path.join(td, "snapshot.sqlite")
+        mgr.save_sqlite(path)
+        engine_bytes = os.path.getsize(path)
+        db = sqlite3.connect(path)
+        try:
+            meta = json.loads(db.execute("SELECT v FROM meta WHERE k='state'").fetchone()[0])
+            with db:
+                db.execute("CREATE TABLE receipts (id TEXT PRIMARY KEY, payload TEXT NOT NULL)")
+                db.executemany("INSERT INTO receipts VALUES (?, ?)", receipts)
+        finally:
+            db.close()
+        combined_bytes = os.path.getsize(path)
+        with sqlite3.connect(path) as reader:
+            if sorted(reader.execute("SELECT id, payload FROM receipts")) != sorted(receipts):
+                raise AssertionError("receipt round-trip mismatch")
+        reader.close()
+    return (_canonical_candidate_bytes(retained),
+            len(json.dumps(meta, separators=(",", ":"), sort_keys=True).encode()),
+            sum(len(p.encode()) for _, p in receipts), engine_bytes, combined_bytes)
 
 
 def run_part_e_appendix_e_cost_breakdown(
@@ -716,64 +715,24 @@ def run_part_e_appendix_e_cost_breakdown(
     episodes: List[Dict[str, Any]],
 ) -> Dict[str, Any]:
     """Part E (Appendix E): Full-system storage cost decomposition (Candidates + Metadata + Receipts + SQLite)."""
-    breakdown: List[Dict[str, Any]] = []
-
-    sample_tasks = tasks[:100]
-    for label, prune_flag in [("Full History + On-Demand", False), ("MemRewind", True)]:
-        cand_b, meta_b, rcpt_b, sql_b = [], [], [], []
-        for t in sample_tasks:
-            mgr = UncertainSlotManager(k_order=2, mode="certified") if prune_flag else _NoPruneSlotManager(k_order=2, mode="certified")
-            for c in copy.deepcopy(t["cands"]):
-                mgr.add_candidate(c, auto_prune=prune_flag)
-            retained = [x for xs in mgr.slots.values() for x in xs]
-            cand_b.append(_canonical_candidate_bytes(retained))
-            mb, sb = _measure_sqlite_and_meta(mgr)
-            meta_b.append(mb)
-            sql_b.append(sb)
-            rcpt_b.append(_build_receipt_store_bytes(retained, only_uncertain=True))
-        breakdown.append({
-            "workload": "Multi-Source Expiry (L~[6,36], n=100)",
-            "method": label,
-            "avg_cand_bytes": round(statistics.mean(cand_b), 1),
-            "avg_meta_barrier_bytes": round(statistics.mean(meta_b), 1),
-            "avg_l0_receipt_bytes": round(statistics.mean(rcpt_b), 1),
-            "avg_total_logical_bytes": round(statistics.mean(c + m + r for c, m, r in zip(cand_b, meta_b, rcpt_b)), 1),
-            "avg_sqlite_disk_bytes": round(statistics.mean(sql_b), 1),
-        })
-
-    eligible = [ep for ep in episodes if len(ep["sample"]["turns"]) >= 1000][:20]
-    for label, prune_flag in [("Full History + On-Demand", False), ("MemRewind", True)]:
-        cand_b, meta_b, rcpt_b, sql_b = [], [], [], []
-        for ep in eligible:
-            tid = ep["task_id"]
-            mgr = UncertainSlotManager(k_order=2, mode="certified") if prune_flag else _NoPruneSlotManager(k_order=2, mode="certified")
-            bg = 0
-            for i, turn in enumerate(ep["sample"]["turns"][:1000]):
-                is_b = (i >= 8 and (i - 8) % 50 == 0)
-                slot = "target" if (i in (0, 5) or is_b) else f"bg_{bg % 7}"
-                if slot != "target":
-                    bg += 1
-                src = "S_R" if i == 5 else f"T_{i}"
-                must = frozenset({src})
-                may = (must | {"S_R"}) if is_b else must
-                c = _make_cand(f"c_{i}", tid, slot, turn.get("text", ""), i + 1, i + 1, src, must, may)
-                mgr.add_candidate(c, auto_prune=prune_flag)
-            retained = [x for xs in mgr.slots.values() for x in xs]
-            cand_b.append(_canonical_candidate_bytes(retained))
-            mb, sb = _measure_sqlite_and_meta(mgr)
-            meta_b.append(mb)
-            sql_b.append(sb)
-            rcpt_b.append(_build_receipt_store_bytes(retained, only_uncertain=True))
-        breakdown.append({
-            "workload": "Long-Horizon 40K (T=1,000, n=20)",
-            "method": label,
-            "avg_cand_bytes": round(statistics.mean(cand_b), 1),
-            "avg_meta_barrier_bytes": round(statistics.mean(meta_b), 1),
-            "avg_l0_receipt_bytes": round(statistics.mean(rcpt_b), 1),
-            "avg_total_logical_bytes": round(statistics.mean(c + m + r for c, m, r in zip(cand_b, meta_b, rcpt_b)), 1),
-            "avg_sqlite_disk_bytes": round(statistics.mean(sql_b), 1),
-        })
-
+    breakdown = []
+    episodes = [ep for ep in episodes if len(ep["sample"]["turns"]) >= 1000][:20]
+    for short, cases in ((True, tasks[:100]), (False, episodes)):
+        workload = ("Multi-Source Expiry" if short else "Long-Horizon 40K (T=1000)") + f" n={len(cases)}"
+        for label, prune in [("Full History + On-Demand", False), ("MemRewind", True)]:
+            costs = []
+            for case in cases:
+                mgr = UncertainSlotManager(k_order=2, mode="certified")
+                stream = copy.deepcopy(case["cands"]) if short else _long_stream(case)
+                for c in stream:
+                    mgr.add_candidate(c, auto_prune=prune)
+                costs.append(_measure_costs(mgr, case["true_deps"] if short else None))
+            fields = ["cand", "meta_barrier", "l0_receipt", "sqlite_disk", "sqlite_with_receipts"]
+            row = {"workload": workload, "method": label}
+            for field, col in zip(fields, zip(*costs)):
+                row[f"avg_{field}_bytes"] = round(statistics.mean(col), 1)
+            row["avg_total_logical_bytes"] = round(statistics.mean(sum(r[:3]) for r in costs), 1)
+            breakdown.append(row)
     return {"system_cost_breakdown": breakdown}
 
 
@@ -781,18 +740,21 @@ def render_markdown(res: Dict[str, Any]) -> str:
     lines = [
         "# RQ3 Resource-Constrained Recovery, Proactive Verification & Appendix E Cost Report",
         "",
-        "## Part A: Smooth Storage-Budget Curve (1,000 Variable-Length Multi-Source Expiry Tasks, 3-Checkpoint Exact Recovery)",
+        "## Part A: Checkpoint Storage-Budget Curve (1,000 Variable-Length Multi-Source Expiry Tasks, 3-Checkpoint Exact Recovery)",
         f"- Workload: `n = {res['part_a']['n_tasks']}`, `L ~ Uniform[6, 36]`, holdout seed `{res['part_a']['seed']}`, `k = 2`, unified C4 `candidate.to_dict()` bytes.",
-        f"- Mean bytes: Full History `{res['part_a']['avg_full_history_bytes']:,.1f} B` | MemRewind (NoProactive) `{res['part_a']['avg_memrewind_bytes']:,.1f} B` | MemRewind (Proactive) `{res['part_a']['avg_memrewind_proactive_bytes']:,.1f} B`.",
+        f"- Mean bytes: Full History `{res['part_a']['avg_full_history_bytes']:,.1f} B` | MemRewind (NoProactive) `{res['part_a']['avg_memrewind_bytes']:,.1f} B` | MemRewind (3 KiB trigger, before admission) `{res['part_a']['avg_memrewind_proactive_bytes']:,.1f} B`.",
         "",
-        "| Budget B | FullHist Strict (Infeas) | FullHist FIFO (FP) | First+Recent (FP) | Expiry-Strat (FP) | MemRewind w/o Pro (FP / HOLD) | MemRewind + Pro (FP / HOLD / Calls) |",
+        "B caps candidate JSON at the pre-revocation handoff. Rejected frontiers count as admission failures.",
+        "FIFO keeps a suffix. Its empty responses lose recovery credit even when false publication is zero.",
+        "",
+        "| Budget B | FullHist Strict (Infeas) | FullHist FIFO (FP / empty miss) | First+Recent (FP) | Expiry-Strat (FP) | MemRewind w/o Pro (FP / HOLD) | MemRewind + Pro (FP / HOLD / Calls) |",
         "|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for r in res["part_a"]["curve"]:
         lines.append(
             f"| {r['budget']} | "
             f"{r['FullHistory_Strict_OnDemand_all3_pct']:.1f}% ({r['FullHistory_Strict_OnDemand_infeasible_hold_pct']:.1f}%) | "
-            f"{r['FullHistory_FIFO_OnDemand_all3_pct']:.1f}% ({r['FullHistory_FIFO_OnDemand_false_pub_pct']:.1f}%) | "
+            f"{r['FullHistory_FIFO_OnDemand_all3_pct']:.1f}% ({r['FullHistory_FIFO_OnDemand_false_pub_pct']:.1f}% / {r['FullHistory_FIFO_OnDemand_empty_miss_pct']:.1f}%) | "
             f"{r['FirstPlusRecent_OnDemand_all3_pct']:.1f}% ({r['FirstPlusRecent_OnDemand_false_pub_pct']:.1f}%) | "
             f"{r['ExpiryStratified_OnDemand_all3_pct']:.1f}% ({r['ExpiryStratified_OnDemand_false_pub_pct']:.1f}%) | "
             f"**{r['MemRewind_NoProactive_all3_pct']:.1f}%** (**{r['MemRewind_NoProactive_false_pub_pct']:.1f}%** / {r['MemRewind_NoProactive_infeasible_hold_pct']:.1f}%) | "
@@ -844,6 +806,8 @@ def render_markdown(res: Dict[str, Any]) -> str:
         "",
         "## Part C: Fixed-Budget Long-Horizon Recovery (108 Real TriggerBench 40K Dialogues, Witness A Recovery %)",
         "",
+        "All B derived from R. Entries show actual recovery after withdrawal at each prefix. See CSV for the latest-independent control, footprint and all-prefix fit.",
+        "",
         "| Turns (T) | B=16 KiB (FH vs MR) | B=32 KiB (FH vs MR) | B=64 KiB (FH vs MR) | B=128 KiB (FH vs MR) |",
         "|---:|---:|---:|---:|---:|",
     ]
@@ -860,6 +824,8 @@ def render_markdown(res: Dict[str, Any]) -> str:
         "",
         "## Part D: Uncertain-Depth x Receipt-Availability Sensitivity (1,000 Random Masks)",
         "",
+        "Analytical sensitivity by Bernoulli simulation of p^d. No resolver runs in Part D.",
+        "",
         "| Receipt Availability | Depth d=1 | Depth d=2 | Depth d=5 | Depth d=10 | Depth d=20 |",
         "|---:|---:|---:|---:|---:|---:|",
     ]
@@ -874,14 +840,16 @@ def render_markdown(res: Dict[str, Any]) -> str:
         "",
         "## Part E (Appendix E): Full-System Storage Cost Decomposition (Candidates + Metadata/Barriers + L0 Receipts + On-Disk SQLite)",
         "",
-        "| Workload | Method | Candidate JSON | Meta & Barriers | L0 Receipt Store | Total Logical | Actual SQLite Disk |",
-        "|---|---|---:|---:|---:|---:|---:|",
+        "Fresh SQLite files. The receipt column models one receipt per retained uncertain candidate after GC.",
+        "",
+        "| Workload | Method | Candidate JSON | Meta & Barriers | L0 Receipt Store | Total Logical | SQLite engine | SQLite with receipts |",
+        "|---|---|---:|---:|---:|---:|---:|---:|",
     ]
     for e in res["part_e"]["system_cost_breakdown"]:
         lines.append(
             f"| {e['workload']} | {e['method']} | {e['avg_cand_bytes']:,.1f} B | "
             f"{e['avg_meta_barrier_bytes']:,.1f} B | {e['avg_l0_receipt_bytes']:,.1f} B | "
-            f"**{e['avg_total_logical_bytes']:,.1f} B** | **{e['avg_sqlite_disk_bytes']:,.1f} B** |"
+            f"**{e['avg_total_logical_bytes']:,.1f} B** | **{e['avg_sqlite_disk_bytes']:,.1f} B** | {e['avg_sqlite_with_receipts_bytes']:,.1f} B |"
         )
     lines.append("")
     return "\n".join(lines)
@@ -912,19 +880,19 @@ def main() -> None:
         json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8"
     )
     with (args.out_dir / "part_a_budget_curve.csv").open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(res["part_a"]["curve"][0].keys()))
+        w = csv.DictWriter(f, lineterminator="\n", fieldnames=list(res["part_a"]["curve"][0].keys()))
         w.writeheader()
         w.writerows(res["part_a"]["curve"])
     with (args.out_dir / "part_a_joint_bv.csv").open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(res["part_a"]["joint_bv_grid"][0].keys()))
+        w = csv.DictWriter(f, lineterminator="\n", fieldnames=list(res["part_a"]["joint_bv_grid"][0].keys()))
         w.writeheader()
         w.writerows(res["part_a"]["joint_bv_grid"])
     with (args.out_dir / "part_c_long_horizon_budget.csv").open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(res["part_c"]["fixed_budget_long_horizon"][0].keys()))
+        w = csv.DictWriter(f, lineterminator="\n", fieldnames=list(res["part_c"]["fixed_budget_long_horizon"][0].keys()))
         w.writeheader()
         w.writerows(res["part_c"]["fixed_budget_long_horizon"])
     with (args.out_dir / "part_e_system_cost_breakdown.csv").open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(res["part_e"]["system_cost_breakdown"][0].keys()))
+        w = csv.DictWriter(f, lineterminator="\n", fieldnames=list(res["part_e"]["system_cost_breakdown"][0].keys()))
         w.writeheader()
         w.writerows(res["part_e"]["system_cost_breakdown"])
     md = render_markdown(res)
