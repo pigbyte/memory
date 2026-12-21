@@ -1096,3 +1096,168 @@ class UncertainSlotManager:
             return mgr
         finally:
             conn.close()
+
+    # ==================== Stage 2 Optional: Proactive Combinatorial Verification ====================
+
+    def plan_proactive_verification(
+        self,
+        key: Tuple[str, str],
+        target_cand_id: Optional[str] = None,
+        *,
+        max_targets: int = 3,
+    ) -> List[str]:
+        """Select a combinatorial bundle of uncertain candidates to verify proactively.
+
+        Pure read-only planner: never reads ground-truth dependencies and never deletes
+        candidates. Deletion is strictly authorized by the exact pruner after verified
+        L0 evidence narrows provenance intervals.
+
+        Algorithm:
+          For a candidate target (oldest/lowest-priority by default, or highest
+          reclaimable bytes-per-query among the bottom `max_targets` candidates):
+            1. Scan higher-priority candidates whose expiration covers the target and
+               are not already dead under `must_deps & revoked_sources`.
+            2. Greedily assemble `b + 1` members with pairwise-disjoint optimistic
+               edges `O_j = M_j - M_target` (where `b = k_order - consumed_rev`).
+            3. In reverse priority order, replace `O_j` with the current unverified
+               edge `E_j = P_j - M_target` whenever `P_j & revoked == empty` and `E_j`
+               stays disjoint from all other members, saving unnecessary L0 queries.
+            4. Return the remaining `needs_receipt` candidate IDs in priority order.
+        """
+        pool = self.slots.get(key, [])
+        if not pool:
+            return []
+        consumed = len(self.slot_consumed_rev.get(key, set()))
+        b = self.k_order - consumed
+        if b < 0:
+            return []
+
+        def _plan_for_target(tid: str) -> List[str]:
+            target_cand = next((c for c in pool if c.cand_id == tid), None)
+            if target_cand is None:
+                return []
+            target = target_cand.interval
+            # Each member: [cand, edge_frozenset, needs_receipt_bool]
+            group: List[List[Any]] = []
+            for c in pool:
+                if c.cand_id == tid:
+                    break
+                v = c.interval
+                if not v.is_time_alive(self.current_clock) or (v.must_deps & self.revoked_sources):
+                    continue
+                if v.expires_at is not None and (
+                    target.expires_at is None or v.expires_at < target.expires_at
+                ):
+                    continue
+                optimistic = v.must_deps - target.must_deps
+                if not optimistic:
+                    return [] if v.is_exact else [c.cand_id]
+                if all(optimistic.isdisjoint(item[1]) for item in group):
+                    group.append([c, optimistic, True])
+                if len(group) == b + 1:
+                    break
+            if len(group) < b + 1:
+                return []
+            for item in reversed(group):
+                v = item[0].interval
+                free = v.may_deps - target.must_deps
+                if not (v.may_deps & self.revoked_sources) and all(
+                    free.isdisjoint(other[1]) for other in group if other is not item
+                ):
+                    item[1] = free
+                    item[2] = False
+            return [item[0].cand_id for item in group if item[2]]
+
+        if target_cand_id is not None:
+            return _plan_for_target(target_cand_id)
+
+        # Evaluate up to `max_targets` lowest-priority candidates; pick highest bytes/query
+        candidates_to_try = list(reversed(pool))[: max(1, max_targets)]
+        best_plan: List[str] = []
+        best_score = -1.0
+        for tc in candidates_to_try:
+            pl = _plan_for_target(tc.cand_id)
+            if not pl:
+                continue
+            cand_bytes = len(json.dumps(tc.to_dict(), separators=(",", ":"), sort_keys=True).encode("utf-8"))
+            score = cand_bytes / float(len(pl))
+            if score > best_score:
+                best_score = score
+                best_plan = pl
+        return best_plan
+
+    def proactive_reduce(
+        self,
+        key: Tuple[str, str],
+        l0_oracle: Callable[[UncertainCandidate], Any],
+        *,
+        max_attempts: int = 2,
+        target_cand_id: Optional[str] = None,
+        soft_max_candidates: int = 0,
+    ) -> Dict[str, Any]:
+        """Execute budget-bounded proactive combinatorial verification to shrink a slot frontier.
+
+        Tracks both `attempts` (including missing/timeout failures) and `verified`
+        (successful L0 receipts applied). Never deletes candidates directly; invokes
+        exact dominance pruning via `apply_evidence(..., prune_after_l0=True)`.
+        """
+        before_count = len(self.slots.get(key, []))
+        if max_attempts <= 0 or (soft_max_candidates > 0 and before_count <= soft_max_candidates):
+            return {
+                "before_count": before_count,
+                "after_count": before_count,
+                "pruned_by_proactive": 0,
+                "attempts": 0,
+                "verified": 0,
+                "planned_ids": [],
+            }
+
+        planned = self.plan_proactive_verification(key, target_cand_id=target_cand_id)
+        if not planned or len(planned) > max_attempts:
+            # Respect write-time verification budget strictly
+            return {
+                "before_count": before_count,
+                "after_count": before_count,
+                "pruned_by_proactive": 0,
+                "attempts": 0,
+                "verified": 0,
+                "planned_ids": planned,
+            }
+
+        attempts = 0
+        verified = 0
+        for cid in planned:
+            if attempts >= max_attempts:
+                break
+            if target_cand_id is not None and not any(c.cand_id == target_cand_id for c in self.slots.get(key, [])):
+                break
+            cand = next((c for c in self.slots.get(key, []) if c.cand_id == cid), None)
+            if cand is None or cand.interval.is_exact:
+                continue
+            attempts += 1
+            raw = l0_oracle(cand)
+            if isinstance(raw, L0LookupResult):
+                if not raw.is_verified():
+                    continue
+                true_deps = raw.verified_deps
+            elif raw is None:
+                continue
+            else:
+                true_deps = frozenset(raw)
+            ok = self.apply_evidence(
+                key,
+                VerifierEvidence(cand_id=cid, tier="L0_VERIFIED", verified_deps=true_deps),
+                prune_after_l0=True,
+            )
+            if ok:
+                verified += 1
+
+        after_count = len(self.slots.get(key, []))
+        return {
+            "before_count": before_count,
+            "after_count": after_count,
+            "pruned_by_proactive": max(0, before_count - after_count),
+            "attempts": attempts,
+            "verified": verified,
+            "planned_ids": planned,
+        }
