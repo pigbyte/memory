@@ -54,10 +54,10 @@
 
 | Scenario (Init Frontier) | NoProactive (Cands / V_tot) | Random (Pruned A / Cands) | Top-k Priority (Pruned A / Cands) | Single-Step Greedy (Pruned A / Cands) | Combinatorial Plan (Pruned A / Cands / V_w+V_r / ms) |
 |---|---:|---:|---:|---:|---:|
-| Shared Direct Source (5) | 5 / 1 | Yes / 3 | No / 4 | No / 4 | **Yes** / **3** / 2+0 / 0.019 ms |
-| Mixed Expiry (Top Expires Early) (5) | 5 / 1 | No / 5 | No / 5 | No / 5 | **Yes** / **4** / 2+1 / 0.013 ms |
-| Shared Indirect Dependency (4) | 4 / 1 | Yes / 3 | No / 4 | No / 4 | **Yes** / **3** / 2+0 / 0.013 ms |
-| 20-Turn Shared Taint (k=2) (21) | 21 / 1 | Yes / 4 | Yes / 3 | No / 21 | **Yes** / **3** / 2+0 / 0.019 ms |
+| Shared Direct Source (5) | 5 / 1 | Yes / 3 | No / 4 | No / 4 | **Yes** / **3** / 2+0 / 0.229 ms |
+| Mixed Expiry (Top Expires Early) (5) | 5 / 1 | No / 5 | No / 5 | No / 5 | **Yes** / **4** / 2+1 / 0.041 ms |
+| Shared Indirect Dependency (4) | 4 / 1 | Yes / 3 | No / 4 | No / 4 | **Yes** / **3** / 2+0 / 0.035 ms |
+| 20-Turn Shared Taint (k=2) (21) | 21 / 1 | Yes / 4 | Yes / 3 | No / 21 | **Yes** / **3** / 2+0 / 0.093 ms |
 
 ## Part C: Fixed-Budget Long-Horizon Recovery (108 Real TriggerBench 40K Dialogues, Witness A Recovery %)
 
@@ -83,9 +83,11 @@
 
 ## Part E (Appendix E): Full-System Storage Cost Decomposition (Candidates + Metadata/Barriers + L0 Receipts + On-Disk SQLite)
 
-| Workload | Method | Candidate JSON | Meta & Barriers | L0 Receipt Store | Total Logical | Actual SQLite Disk |
-|---|---|---:|---:|---:|---:|---:|
-| Multi-Source Expiry (L~[6,36], n=100) | Full History + On-Demand | 8,918.0 B | 90.0 B | 919.9 B | **9,927.9 B** | **27,893.8 B** |
-| Multi-Source Expiry (L~[6,36], n=100) | MemRewind | 2,933.3 B | 172.7 B | 646.8 B | **3,752.8 B** | **20,930.6 B** |
-| Long-Horizon 40K (T=1,000, n=20) | Full History + On-Demand | 378,747.0 B | 90.0 B | 4,611.0 B | **383,448.0 B** | **437,043.2 B** |
-| Long-Horizon 40K (T=1,000, n=20) | MemRewind | 15,731.5 B | 761.4 B | 4,611.0 B | **21,104.0 B** | **40,960.0 B** |
+Fresh SQLite files. The receipt column models one receipt per retained uncertain candidate after GC.
+
+| Workload | Method | Candidate JSON | Meta & Barriers | L0 Receipt Store | Total Logical | SQLite engine | SQLite with receipts |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Multi-Source Expiry n=100 | Full History + On-Demand | 8,918.0 B | 201.0 B | 951.4 B | **10,070.4 B** | **27,893.8 B** | 36,085.8 B |
+| Multi-Source Expiry n=100 | MemRewind | 2,933.3 B | 284.4 B | 668.6 B | **3,886.2 B** | **20,930.6 B** | 29,122.6 B |
+| Long-Horizon 40K (T=1000) n=20 | Full History + On-Demand | 378,747.0 B | 201.0 B | 4,831.0 B | **383,779.0 B** | **437,043.2 B** | 453,427.2 B |
+| Long-Horizon 40K (T=1000) n=20 | MemRewind | 15,731.5 B | 874.4 B | 4,831.0 B | **21,437.0 B** | **40,960.0 B** | 57,344.0 B |

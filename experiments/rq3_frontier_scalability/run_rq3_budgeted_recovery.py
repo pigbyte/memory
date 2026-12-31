@@ -34,6 +34,7 @@ import csv
 import json
 import os
 import random
+import sqlite3
 import statistics
 import sys
 import tempfile
@@ -45,7 +46,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from memrewind.runtime_mediator import RuntimeL0Receipt, RuntimeReceiptStore, _sha256_hex  # noqa: E402
+from memrewind.runtime_mediator import RuntimeL0Receipt, _sha256_hex  # noqa: E402
 from memrewind.uncertainty import (  # noqa: E402
     ProvenanceInterval,
     UncertainCandidate,
@@ -169,6 +170,8 @@ def _eval_three_checkpoints(
     for c in copy.deepcopy(kept_cands):
         mgr.add_candidate(c, auto_prune=False)
 
+    if max_total_calls is not None and pre_used_calls > max_total_calls:
+        raise ValueError("write attempts exceed total budget")
     total_calls = pre_used_calls
     checks: List[bool] = []
     false_pub = False
@@ -213,6 +216,7 @@ def _eval_three_checkpoints(
         false_pub = True
 
     return {
+        "empty_miss": any(r.status == "EMPTY" and bool(g) for r, g in zip((res0, res1, res2), gold_ids)),
         "cp0_ok": checks[0],
         "cp1_ok": checks[1],
         "cp2_ok": checks[2],
@@ -658,57 +662,58 @@ def run_part_d_receipt_availability_grid(n_masks: int = 1000, seed: int = 202705
     return {"n_masks": n_masks, "seed": seed, "grid": rows}
 
 
-def _build_receipt_store_bytes(cands: Sequence[UncertainCandidate], only_uncertain: bool = True) -> int:
-    """Compute exact RuntimeReceiptStore serialized bytes for candidate receipts."""
-    store = RuntimeReceiptStore()
-    for c in cands:
-        if only_uncertain and c.interval.is_exact:
+def _long_stream(ep):
+    bg = 0
+    for i, turn in enumerate(ep["sample"]["turns"][:1000]):
+        is_b = i >= 8 and (i - 8) % 50 == 0
+        slot = "target" if i in (0, 5) or is_b else f"bg_{bg % 7}"
+        bg += int(slot != "target")
+        src = "S_R" if i == 5 else f"T_{i}"
+        must = frozenset({src})
+        may = (must | {"S_R"}) if is_b else must
+        yield _make_cand(f"c_{i}", ep["task_id"], slot, turn.get("text", ""),
+                         i + 1, i + 1, src, must, may)
+
+
+def _measure_costs(mgr, true_deps=None):
+    """Compact JSON and fresh SQLite snapshots, with and without replay receipts.
+
+    Model an external trusted ledger for uncertain entries. Count one reconstructed
+    receipt per retained uncertain candidate. This explicitly assumes receipt GC.
+    """
+    retained = [c for pool in mgr.slots.values() for c in pool]
+    receipts = []
+    for c in retained:
+        if c.interval.is_exact:
             continue
+        deps = c.interval.may_deps if true_deps is None else true_deps[c.cand_id]
         rec = RuntimeL0Receipt(
-            receipt_id=f"rcpt_{c.cand_id}",
-            cand_id=c.cand_id,
-            entity=c.entity,
-            attr=c.attr,
-            value_hash=_sha256_hex(c.value),
-            tool_call_id=f"tc_{c.seq}",
-            tool_name="erp_tool",
-            param_sources=c.interval.must_deps - {c.interval.source_id},
-            return_source=c.interval.source_id,
-            verified_deps=c.interval.must_deps,
+            receipt_id=f"rcpt_{c.cand_id}", cand_id=c.cand_id, entity=c.entity,
+            attr=c.attr, value_hash=_sha256_hex(c.value), tool_call_id=f"tc_{c.seq}",
+            tool_name="erp_tool", param_sources=deps - {c.interval.source_id},
+            return_source=c.interval.source_id, verified_deps=deps,
         )
-        store.put(rec)
-    return store.total_bytes()
-
-
-def _measure_sqlite_and_meta(mgr: UncertainSlotManager) -> Tuple[int, int]:
-    """Measure exact metadata/barrier JSON bytes and actual on-disk SQLite DB size."""
-    barrier_keys = sorted(set(mgr.slot_consumed_rev) | set(mgr.slot_pruned_max_rank))
-    slot_barriers = [
-        {
-            "entity": ent,
-            "attr": attr,
-            "consumed_rev": sorted(mgr.slot_consumed_rev.get((ent, attr), set())),
-            "pruned_max_rank": list(mgr.slot_pruned_max_rank[(ent, attr)])
-            if (ent, attr) in mgr.slot_pruned_max_rank else None,
-        }
-        for ent, attr in barrier_keys
-    ]
-    meta_bytes = len(json.dumps({
-        "k_order": mgr.k_order,
-        "mode": mgr.mode,
-        "current_clock": mgr.current_clock,
-        "revoked_sources": sorted(mgr.revoked_sources),
-        "slot_barriers": slot_barriers,
-    }, separators=(",", ":"), sort_keys=True).encode("utf-8"))
-    with tempfile.NamedTemporaryFile(suffix=".sqlite", delete=False) as tf:
-        db_path = tf.name
-    try:
-        mgr.save_sqlite(db_path)
-        sqlite_bytes = os.path.getsize(db_path)
-    finally:
-        if os.path.exists(db_path):
-            os.remove(db_path)
-    return meta_bytes, sqlite_bytes
+        receipts.append((rec.receipt_id, json.dumps(rec.to_dict(), separators=(",", ":"), sort_keys=True)))
+    with tempfile.TemporaryDirectory() as td:
+        path = os.path.join(td, "snapshot.sqlite")
+        mgr.save_sqlite(path)
+        engine_bytes = os.path.getsize(path)
+        db = sqlite3.connect(path)
+        try:
+            meta = json.loads(db.execute("SELECT v FROM meta WHERE k='state'").fetchone()[0])
+            with db:
+                db.execute("CREATE TABLE receipts (id TEXT PRIMARY KEY, payload TEXT NOT NULL)")
+                db.executemany("INSERT INTO receipts VALUES (?, ?)", receipts)
+        finally:
+            db.close()
+        combined_bytes = os.path.getsize(path)
+        with sqlite3.connect(path) as reader:
+            if sorted(reader.execute("SELECT id, payload FROM receipts")) != sorted(receipts):
+                raise AssertionError("receipt round-trip mismatch")
+        reader.close()
+    return (_canonical_candidate_bytes(retained),
+            len(json.dumps(meta, separators=(",", ":"), sort_keys=True).encode()),
+            sum(len(p.encode()) for _, p in receipts), engine_bytes, combined_bytes)
 
 
 def run_part_e_appendix_e_cost_breakdown(
@@ -716,64 +721,24 @@ def run_part_e_appendix_e_cost_breakdown(
     episodes: List[Dict[str, Any]],
 ) -> Dict[str, Any]:
     """Part E (Appendix E): Full-system storage cost decomposition (Candidates + Metadata + Receipts + SQLite)."""
-    breakdown: List[Dict[str, Any]] = []
-
-    sample_tasks = tasks[:100]
-    for label, prune_flag in [("Full History + On-Demand", False), ("MemRewind", True)]:
-        cand_b, meta_b, rcpt_b, sql_b = [], [], [], []
-        for t in sample_tasks:
-            mgr = UncertainSlotManager(k_order=2, mode="certified") if prune_flag else _NoPruneSlotManager(k_order=2, mode="certified")
-            for c in copy.deepcopy(t["cands"]):
-                mgr.add_candidate(c, auto_prune=prune_flag)
-            retained = [x for xs in mgr.slots.values() for x in xs]
-            cand_b.append(_canonical_candidate_bytes(retained))
-            mb, sb = _measure_sqlite_and_meta(mgr)
-            meta_b.append(mb)
-            sql_b.append(sb)
-            rcpt_b.append(_build_receipt_store_bytes(retained, only_uncertain=True))
-        breakdown.append({
-            "workload": "Multi-Source Expiry (L~[6,36], n=100)",
-            "method": label,
-            "avg_cand_bytes": round(statistics.mean(cand_b), 1),
-            "avg_meta_barrier_bytes": round(statistics.mean(meta_b), 1),
-            "avg_l0_receipt_bytes": round(statistics.mean(rcpt_b), 1),
-            "avg_total_logical_bytes": round(statistics.mean(c + m + r for c, m, r in zip(cand_b, meta_b, rcpt_b)), 1),
-            "avg_sqlite_disk_bytes": round(statistics.mean(sql_b), 1),
-        })
-
-    eligible = [ep for ep in episodes if len(ep["sample"]["turns"]) >= 1000][:20]
-    for label, prune_flag in [("Full History + On-Demand", False), ("MemRewind", True)]:
-        cand_b, meta_b, rcpt_b, sql_b = [], [], [], []
-        for ep in eligible:
-            tid = ep["task_id"]
-            mgr = UncertainSlotManager(k_order=2, mode="certified") if prune_flag else _NoPruneSlotManager(k_order=2, mode="certified")
-            bg = 0
-            for i, turn in enumerate(ep["sample"]["turns"][:1000]):
-                is_b = (i >= 8 and (i - 8) % 50 == 0)
-                slot = "target" if (i in (0, 5) or is_b) else f"bg_{bg % 7}"
-                if slot != "target":
-                    bg += 1
-                src = "S_R" if i == 5 else f"T_{i}"
-                must = frozenset({src})
-                may = (must | {"S_R"}) if is_b else must
-                c = _make_cand(f"c_{i}", tid, slot, turn.get("text", ""), i + 1, i + 1, src, must, may)
-                mgr.add_candidate(c, auto_prune=prune_flag)
-            retained = [x for xs in mgr.slots.values() for x in xs]
-            cand_b.append(_canonical_candidate_bytes(retained))
-            mb, sb = _measure_sqlite_and_meta(mgr)
-            meta_b.append(mb)
-            sql_b.append(sb)
-            rcpt_b.append(_build_receipt_store_bytes(retained, only_uncertain=True))
-        breakdown.append({
-            "workload": "Long-Horizon 40K (T=1,000, n=20)",
-            "method": label,
-            "avg_cand_bytes": round(statistics.mean(cand_b), 1),
-            "avg_meta_barrier_bytes": round(statistics.mean(meta_b), 1),
-            "avg_l0_receipt_bytes": round(statistics.mean(rcpt_b), 1),
-            "avg_total_logical_bytes": round(statistics.mean(c + m + r for c, m, r in zip(cand_b, meta_b, rcpt_b)), 1),
-            "avg_sqlite_disk_bytes": round(statistics.mean(sql_b), 1),
-        })
-
+    breakdown = []
+    episodes = [ep for ep in episodes if len(ep["sample"]["turns"]) >= 1000][:20]
+    for short, cases in ((True, tasks[:100]), (False, episodes)):
+        workload = ("Multi-Source Expiry" if short else "Long-Horizon 40K (T=1000)") + f" n={len(cases)}"
+        for label, prune in [("Full History + On-Demand", False), ("MemRewind", True)]:
+            costs = []
+            for case in cases:
+                mgr = UncertainSlotManager(k_order=2, mode="certified")
+                stream = copy.deepcopy(case["cands"]) if short else _long_stream(case)
+                for c in stream:
+                    mgr.add_candidate(c, auto_prune=prune)
+                costs.append(_measure_costs(mgr, case["true_deps"] if short else None))
+            fields = ["cand", "meta_barrier", "l0_receipt", "sqlite_disk", "sqlite_with_receipts"]
+            row = {"workload": workload, "method": label}
+            for field, col in zip(fields, zip(*costs)):
+                row[f"avg_{field}_bytes"] = round(statistics.mean(col), 1)
+            row["avg_total_logical_bytes"] = round(statistics.mean(sum(r[:3]) for r in costs), 1)
+            breakdown.append(row)
     return {"system_cost_breakdown": breakdown}
 
 
@@ -874,14 +839,16 @@ def render_markdown(res: Dict[str, Any]) -> str:
         "",
         "## Part E (Appendix E): Full-System Storage Cost Decomposition (Candidates + Metadata/Barriers + L0 Receipts + On-Disk SQLite)",
         "",
-        "| Workload | Method | Candidate JSON | Meta & Barriers | L0 Receipt Store | Total Logical | Actual SQLite Disk |",
-        "|---|---|---:|---:|---:|---:|---:|",
+        "Fresh SQLite files. The receipt column models one receipt per retained uncertain candidate after GC.",
+        "",
+        "| Workload | Method | Candidate JSON | Meta & Barriers | L0 Receipt Store | Total Logical | SQLite engine | SQLite with receipts |",
+        "|---|---|---:|---:|---:|---:|---:|---:|",
     ]
     for e in res["part_e"]["system_cost_breakdown"]:
         lines.append(
             f"| {e['workload']} | {e['method']} | {e['avg_cand_bytes']:,.1f} B | "
             f"{e['avg_meta_barrier_bytes']:,.1f} B | {e['avg_l0_receipt_bytes']:,.1f} B | "
-            f"**{e['avg_total_logical_bytes']:,.1f} B** | **{e['avg_sqlite_disk_bytes']:,.1f} B** |"
+            f"**{e['avg_total_logical_bytes']:,.1f} B** | **{e['avg_sqlite_disk_bytes']:,.1f} B** | {e['avg_sqlite_with_receipts_bytes']:,.1f} B |"
         )
     lines.append("")
     return "\n".join(lines)
