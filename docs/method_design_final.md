@@ -217,6 +217,8 @@ $$\text{CumulativeRisk} = \sum_{b \in \text{eliminated}} p_{\text{indep}}(b) + \
 
 ### 7.4 分槽有效预算与超 $k$ 剪枝缺口屏障（Over-$k$ `pruned_max_rank` Gap Barrier）
 
+> 与论文 Algorithm 2 对齐的伪代码、与"扫描耗尽 + 最大过期时间"写法的差异及差分用例见 [`docs/algorithm2_resolution.md`](algorithm2_resolution.md)：屏障在每一种终止结果（`CERTIFIED` / `HOLD` / `EMPTY`）上都按**已剪候选最高排名水位**判定，而非仅在扫描耗尽时查询过期时间。
+
 为防止跨槽全局撤销数触发误伤以及超预算（$|R_{\text{slot}}| > k$）时的陈旧降级或误返空集，[`UncertainSlotManager`](../retract_v4/uncertainty.py) 引入三项精确不变量并全部原子写入 SQLite（`save_sqlite / load_sqlite`）：
 1. **分槽活跃作用域预算（`slot_consumed_rev`，$O(k+1)$ 有界）**：每个槽位仅累计曾命中自身候选 `may_deps` 的已撤回来源（上限 $k+1$），`prune_slot` 使用该槽位局部 $\text{rem\_k} = \max(0, k - \lvert \text{slot\_eff\_rev} \rvert)$ 计算未来可行撤回，彻底隔绝无关槽位撤回导致的误剪枝。
 2. **最高存活剪枝秩水印（`slot_pruned_max_rank`）**：仅在候选仍满足 $U = 1$（潜在存活）却因 Theorem 3 在预算 $\le k$ 下被支配淘汰时，记录其最高 `(priority, seq)` 秩（已被证伪失活的 $U=0$ 候选不触发屏障）。

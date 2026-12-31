@@ -13,17 +13,19 @@ agent-tool-memory boundary:
         write time (over-approximating potential LLM influence).
   - On-demand L0 verification queries ONLY the persisted `RuntimeReceiptStore`
     (never ground-truth experiment labels) and returns:
-      * `L0LookupResult.verified(deps)` when an intact, version-bound receipt
-        covers the full parameter->tool->write path;
+      * `L0LookupResult.verified(deps)` when an intact, version-bound receipt with
+        complete input coverage covers the full parameter->tool->write path;
       * `L0LookupResult.missing()` when the write came from unmediated free-form
-        text or the receipt is missing/corrupted/mismatched (triggering HOLD).
+        text, the receipt is missing, the cand_id was re-bound (conflict), the
+        payload no longer matches, or the receipt's input coverage is partial
+        (triggering HOLD). Missing provenance is never read as "no dependency".
 """
 from __future__ import annotations
 
 import hashlib
 import json
 from dataclasses import dataclass, field
-from typing import Any, Dict, FrozenSet, List, Optional, Set, Tuple
+from typing import Any, Dict, FrozenSet, List, Literal, Optional, Set, Tuple
 
 from memrewind.uncertainty import (
     L0LookupResult,
@@ -37,18 +39,33 @@ def _sha256_hex(payload: Any) -> str:
     return hashlib.sha256(raw).hexdigest()[:16]
 
 
+InputCoverage = Literal["complete", "partial"]
+
+
 @dataclass(frozen=True)
 class TaggedValue:
-    """A runtime value paired with its deterministic field-level provenance tags."""
+    """A runtime value paired with its deterministic field-level provenance tags.
+
+    `coverage` records whether every input that produced the value was tagged:
+    "complete" when all inputs carried provenance tags, "partial" when the
+    producer consumed an untagged or undeclared input and the tags are therefore
+    an under-approximation of the true dataflow.
+    """
 
     value: Any
     source_tags: FrozenSet[str]
     origin_kind: str = "message"  # "message" | "tool_return" | "derived_expr" | "free_text"
+    coverage: InputCoverage = "complete"
 
 
 @dataclass(frozen=True)
 class RuntimeL0Receipt:
-    """Version-bound L0 execution receipt persisted by the runtime mediator."""
+    """Version-bound L0 execution receipt persisted by the runtime mediator.
+
+    A receipt with coverage="partial" keeps the (cand_id, entity, attr, value_hash)
+    binding for audit, but its `verified_deps` is empty and MUST NOT be trusted:
+    the store answers MISSING for it so the slot resolves to HOLD.
+    """
 
     receipt_id: str
     cand_id: str
@@ -60,9 +77,10 @@ class RuntimeL0Receipt:
     param_sources: FrozenSet[str]
     return_source: str
     verified_deps: FrozenSet[str]
+    coverage: InputCoverage = "complete"
 
     def to_dict(self) -> Dict[str, Any]:
-        return {
+        d = {
             "receipt_id": self.receipt_id,
             "cand_id": self.cand_id,
             "entity": self.entity,
@@ -74,34 +92,61 @@ class RuntimeL0Receipt:
             "return_source": self.return_source,
             "verified_deps": sorted(self.verified_deps),
         }
+        if self.coverage != "complete":
+            d["coverage"] = self.coverage  # keeps the serialized bytes of complete receipts unchanged
+        return d
 
     def serialized_bytes(self) -> int:
         return len(json.dumps(self.to_dict(), sort_keys=True, separators=(",", ":")).encode("utf-8"))
 
 
 class RuntimeReceiptStore:
-    """Append-only receipt store indexed by candidate ID with integrity & version binding."""
+    """Append-only receipt store indexed by candidate ID with integrity & version binding.
+
+    Fail-closed rules:
+      - a cand_id that was ever re-bound to a different (entity, attr, value_hash)
+        is a conflict tombstone; every later lookup for it answers MISSING;
+      - a receipt whose input coverage is "partial" answers MISSING;
+      - a slot/payload mismatch answers MISSING.
+    Missing provenance is never interpreted as an empty dependency set.
+    """
 
     def __init__(self) -> None:
         self._receipts: Dict[str, RuntimeL0Receipt] = {}
+        self.conflicts: Dict[str, Tuple[RuntimeL0Receipt, RuntimeL0Receipt]] = {}
+        self.lookup_count: int = 0
 
-    def put(self, receipt: RuntimeL0Receipt) -> None:
+    @staticmethod
+    def _binding(rec: RuntimeL0Receipt) -> Tuple[str, str, str]:
+        return (rec.entity, rec.attr, rec.value_hash)
+
+    def put(self, receipt: RuntimeL0Receipt) -> bool:
+        """Persist a receipt. Returns False when the write was refused as a conflict."""
+        if receipt.cand_id in self.conflicts:
+            return False
+        existing = self._receipts.get(receipt.cand_id)
+        if existing is not None and self._binding(existing) != self._binding(receipt):
+            self.conflicts[receipt.cand_id] = (existing, receipt)
+            return False
         self._receipts[receipt.cand_id] = receipt
+        return True
 
     def drop(self, cand_id: str) -> None:
         self._receipts.pop(cand_id, None)
 
+    def get(self, cand_id: str) -> Optional[RuntimeL0Receipt]:
+        return self._receipts.get(cand_id)
+
     def lookup(self, cand: UncertainCandidate) -> L0LookupResult:
-        """Verify receipt existence, slot binding, and payload hash before trusting deps."""
+        """Verify receipt existence, conflict state, coverage, slot binding and payload hash."""
+        self.lookup_count += 1
         rec = self._receipts.get(cand.cand_id)
-        if rec is None:
+        if rec is None or cand.cand_id in self.conflicts:
+            return L0LookupResult.missing()
+        if rec.coverage != "complete":
             return L0LookupResult.missing()
         expected_hash = _sha256_hex(cand.value)
-        if (
-            rec.entity != cand.entity
-            or rec.attr != cand.attr
-            or rec.value_hash != expected_hash
-        ):
+        if self._binding(rec) != (cand.entity, cand.attr, expected_hash):
             # Version/object mismatch -> fail-closed
             return L0LookupResult.missing()
         return L0LookupResult.verified(rec.verified_deps)
@@ -137,8 +182,15 @@ class RuntimeProvenanceMediator:
         handler,
         *,
         tool_source_id: Optional[str] = None,
+        input_coverage: InputCoverage = "complete",
     ) -> Tuple[TaggedValue, str, FrozenSet[str]]:
         """Execute a structured tool call while propagating parameter taint automatically.
+
+        Every parameter must be a `TaggedValue` with a non-empty tag set. A parameter
+        that arrives untagged (plain value) or with empty tags, or a handler that
+        declares `input_coverage="partial"` (it consumed inputs the mediator cannot
+        see), downgrades the result to coverage="partial": its tags under-approximate
+        the dataflow and no verified receipt may be issued for a write of this value.
 
         Returns `(tagged_result, tool_call_id, propagated_param_sources)`.
         """
@@ -149,9 +201,18 @@ class RuntimeProvenanceMediator:
         # Collect all provenance tags carried by tool call parameters
         param_tags: Set[str] = set()
         raw_params: Dict[str, Any] = {}
+        untagged_params: List[str] = []
         for k, tv in params.items():
-            raw_params[k] = tv.value
-            param_tags.update(tv.source_tags)
+            if isinstance(tv, TaggedValue):
+                raw_params[k] = tv.value
+                if tv.source_tags:
+                    param_tags.update(tv.source_tags)
+                else:
+                    untagged_params.append(k)
+            else:
+                raw_params[k] = tv
+                untagged_params.append(k)
+        coverage: InputCoverage = "partial" if (untagged_params or input_coverage != "complete") else "complete"
 
         raw_out = handler(**raw_params)
         # Deterministic taint propagation: tool output depends on the tool return source
@@ -159,7 +220,7 @@ class RuntimeProvenanceMediator:
         out_tags = frozenset({ret_src} | param_tags)
         self.active_context_sources.add(ret_src)
         return (
-            TaggedValue(value=raw_out, source_tags=out_tags, origin_kind="tool_return"),
+            TaggedValue(value=raw_out, source_tags=out_tags, origin_kind="tool_return", coverage=coverage),
             call_id,
             frozenset(param_tags),
         )
@@ -167,9 +228,17 @@ class RuntimeProvenanceMediator:
     def derive_expression(self, value: Any, inputs: List[TaggedValue]) -> TaggedValue:
         """Track deterministic local computation (e.g., applying a factor to a tainted field)."""
         tags: Set[str] = set()
+        coverage: InputCoverage = "complete"
         for inp in inputs:
             tags.update(inp.source_tags)
-        return TaggedValue(value=value, source_tags=frozenset(tags), origin_kind="derived_expr")
+            if not isinstance(inp, TaggedValue) or inp.coverage != "complete":
+                coverage = "partial"
+        return TaggedValue(
+            value=value,
+            source_tags=frozenset(tags),
+            origin_kind="derived_expr",
+            coverage=coverage,
+        )
 
     def propose_memory_write(
         self,
@@ -190,8 +259,13 @@ class RuntimeProvenanceMediator:
         - `must_deps` = `{write_source_id}` (self-source invariant).
         - `may_deps` = `{write_source_id} | active_context_sources | tagged_val.source_tags`.
         - If the write is backed by a mediated structured tool call (`origin_kind == "tool_return"`
-          and `tool_call_id` is present), automatically persist a version-bound `RuntimeL0Receipt`
-          with `verified_deps = {write_source_id} | param_sources`.
+          and `tool_call_id` is present) AND the returned value has coverage="complete",
+          automatically persist a version-bound `RuntimeL0Receipt` with
+          `verified_deps = {write_source_id} | param_sources`.
+        - If the tool return has coverage="partial" (untagged or undeclared inputs), persist
+          an UNKNOWN receipt (coverage="partial", empty verified_deps). The store answers
+          MISSING for it, so the slot resolves to HOLD instead of trusting an
+          under-approximated dependency set.
         - If the write comes from unmediated `free_text`, NO L0 receipt is emitted, so
           `receipt_store.lookup(cand)` will deterministically return `MISSING` (-> HOLD).
         """
@@ -221,11 +295,15 @@ class RuntimeProvenanceMediator:
 
         if tagged_val.origin_kind == "tool_return" and tool_call_id is not None:
             p_srcs = param_sources or frozenset()
-            verified_deps = frozenset({write_source_id} | set(p_srcs))
-            # Invariant check: verified_deps must always fall within [must, may]
-            assert must <= verified_deps <= may, (
-                f"Receipt invariant violated: {must} <= {verified_deps} <= {may}"
-            )
+            if tagged_val.coverage == "complete":
+                verified_deps = frozenset({write_source_id} | set(p_srcs))
+                # Invariant check: verified_deps must always fall within [must, may]
+                assert must <= verified_deps <= may, (
+                    f"Receipt invariant violated: {must} <= {verified_deps} <= {may}"
+                )
+            else:
+                # Unknown input coverage: bind the version, but certify nothing.
+                verified_deps = frozenset()
             rec = RuntimeL0Receipt(
                 receipt_id=f"rcpt_{cand_id}_{tool_call_id}",
                 cand_id=cand_id,
@@ -237,6 +315,7 @@ class RuntimeProvenanceMediator:
                 param_sources=p_srcs,
                 return_source=write_source_id,
                 verified_deps=verified_deps,
+                coverage=tagged_val.coverage,
             )
             self.receipt_store.put(rec)
 
