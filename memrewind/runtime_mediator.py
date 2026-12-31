@@ -104,8 +104,11 @@ class RuntimeReceiptStore:
     """Append-only receipt store indexed by candidate ID with integrity & version binding.
 
     Fail-closed rules:
-      - a cand_id that was ever re-bound to a different (entity, attr, value_hash)
-        is a conflict tombstone; every later lookup for it answers MISSING;
+      - a receipt is an immutable version binding of (cand_id, entity, attr, value_hash) to
+        ONE tool call and ONE verified dependency set. Re-putting the identical receipt is an
+        idempotent retry; any other receipt for the same cand_id (different payload binding,
+        or the same payload bound to a different call / return source / dependency set) turns
+        the cand_id into a conflict tombstone and every later lookup for it answers MISSING;
       - a receipt whose input coverage is "partial" answers MISSING;
       - a slot/payload mismatch answers MISSING.
     Missing provenance is never interpreted as an empty dependency set.
@@ -125,7 +128,7 @@ class RuntimeReceiptStore:
         if receipt.cand_id in self.conflicts:
             return False
         existing = self._receipts.get(receipt.cand_id)
-        if existing is not None and self._binding(existing) != self._binding(receipt):
+        if existing is not None and existing != receipt:
             self.conflicts[receipt.cand_id] = (existing, receipt)
             return False
         self._receipts[receipt.cand_id] = receipt
@@ -166,6 +169,10 @@ class RuntimeProvenanceMediator:
         self.receipt_store = RuntimeReceiptStore()
         self._tool_seq = 0
         self._write_seq = 0
+        # Call ledger: tool_call_id -> (returned TaggedValue, propagated param sources).
+        # A write may only be certified against the call it actually came from.
+        self._calls: Dict[str, Tuple[TaggedValue, FrozenSet[str]]] = {}
+        self.uncertified_writes: int = 0
 
     def ingest_message(self, source_id: str, fields: Dict[str, Any]) -> Dict[str, TaggedValue]:
         """Record an incoming message/email/document into active context and tag its fields."""
@@ -186,11 +193,13 @@ class RuntimeProvenanceMediator:
     ) -> Tuple[TaggedValue, str, FrozenSet[str]]:
         """Execute a structured tool call while propagating parameter taint automatically.
 
-        Every parameter must be a `TaggedValue` with a non-empty tag set. A parameter
-        that arrives untagged (plain value) or with empty tags, or a handler that
-        declares `input_coverage="partial"` (it consumed inputs the mediator cannot
-        see), downgrades the result to coverage="partial": its tags under-approximate
-        the dataflow and no verified receipt may be issued for a write of this value.
+        Every parameter must be a `TaggedValue` with a non-empty tag set and complete input
+        coverage. The result's coverage is "partial" (monotone propagation) when any parameter
+        arrives untagged / with empty tags / with coverage="partial", or when the handler
+        declares `input_coverage="partial"` (it consumed inputs the mediator cannot see).
+        A partial result's tags under-approximate the dataflow, so no verified receipt may be
+        issued for a write of that value — and the gap survives any number of downstream tool
+        calls. The call is recorded in the ledger under its `tool_call_id`.
 
         Returns `(tagged_result, tool_call_id, propagated_param_sources)`.
         """
@@ -201,29 +210,29 @@ class RuntimeProvenanceMediator:
         # Collect all provenance tags carried by tool call parameters
         param_tags: Set[str] = set()
         raw_params: Dict[str, Any] = {}
-        untagged_params: List[str] = []
+        gaps: List[str] = []
         for k, tv in params.items():
             if isinstance(tv, TaggedValue):
                 raw_params[k] = tv.value
                 if tv.source_tags:
                     param_tags.update(tv.source_tags)
                 else:
-                    untagged_params.append(k)
+                    gaps.append(k)
+                if tv.coverage != "complete":
+                    gaps.append(k)
             else:
                 raw_params[k] = tv
-                untagged_params.append(k)
-        coverage: InputCoverage = "partial" if (untagged_params or input_coverage != "complete") else "complete"
+                gaps.append(k)
+        coverage: InputCoverage = "partial" if (gaps or input_coverage != "complete") else "complete"
 
         raw_out = handler(**raw_params)
         # Deterministic taint propagation: tool output depends on the tool return source
         # PLUS any source tags carried into its call parameters.
         out_tags = frozenset({ret_src} | param_tags)
         self.active_context_sources.add(ret_src)
-        return (
-            TaggedValue(value=raw_out, source_tags=out_tags, origin_kind="tool_return", coverage=coverage),
-            call_id,
-            frozenset(param_tags),
-        )
+        result = TaggedValue(value=raw_out, source_tags=out_tags, origin_kind="tool_return", coverage=coverage)
+        self._calls[call_id] = (result, frozenset(param_tags))
+        return result, call_id, frozenset(param_tags)
 
     def derive_expression(self, value: Any, inputs: List[TaggedValue]) -> TaggedValue:
         """Track deterministic local computation (e.g., applying a factor to a tainted field)."""
@@ -258,14 +267,16 @@ class RuntimeProvenanceMediator:
 
         - `must_deps` = `{write_source_id}` (self-source invariant).
         - `may_deps` = `{write_source_id} | active_context_sources | tagged_val.source_tags`.
-        - If the write is backed by a mediated structured tool call (`origin_kind == "tool_return"`
-          and `tool_call_id` is present) AND the returned value has coverage="complete",
-          automatically persist a version-bound `RuntimeL0Receipt` with
-          `verified_deps = {write_source_id} | param_sources`.
-        - If the tool return has coverage="partial" (untagged or undeclared inputs), persist
-          an UNKNOWN receipt (coverage="partial", empty verified_deps). The store answers
-          MISSING for it, so the slot resolves to HOLD instead of trusting an
-          under-approximated dependency set.
+        - A write is CERTIFIED only when all of the following hold: `origin_kind == "tool_return"`,
+          `tool_call_id` is present in this mediator's call ledger, the written value equals the
+          value that call returned, the call's input coverage is complete, and `param_sources`
+          (if supplied) equals the sources the mediator recorded for that call. If `param_sources`
+          is omitted it is reconstructed from the ledger. The receipt then binds
+          `verified_deps = {write_source_id} | param_sources` to this one call.
+        - Any gap — unknown or foreign `tool_call_id`, a value that is not the call's return,
+          partial input coverage, or `param_sources` disagreeing with the ledger — persists an
+          UNKNOWN receipt (coverage="partial", empty verified_deps). The store answers MISSING
+          for it, so the slot resolves to HOLD instead of trusting an under-approximated set.
         - If the write comes from unmediated `free_text`, NO L0 receipt is emitted, so
           `receipt_store.lookup(cand)` will deterministically return `MISSING` (-> HOLD).
         """
@@ -294,16 +305,28 @@ class RuntimeProvenanceMediator:
         )
 
         if tagged_val.origin_kind == "tool_return" and tool_call_id is not None:
-            p_srcs = param_sources or frozenset()
-            if tagged_val.coverage == "complete":
+            recorded = self._calls.get(tool_call_id)
+            certifiable = False
+            p_srcs = frozenset(param_sources) if param_sources is not None else frozenset()
+            if recorded is not None:
+                rec_val, rec_params = recorded
+                if rec_val == tagged_val and tagged_val.coverage == "complete":
+                    if param_sources is None or frozenset(param_sources) == rec_params:
+                        p_srcs = rec_params
+                        certifiable = True
+            if certifiable:
                 verified_deps = frozenset({write_source_id} | set(p_srcs))
                 # Invariant check: verified_deps must always fall within [must, may]
                 assert must <= verified_deps <= may, (
                     f"Receipt invariant violated: {must} <= {verified_deps} <= {may}"
                 )
+                coverage: InputCoverage = "complete"
             else:
-                # Unknown input coverage: bind the version, but certify nothing.
+                # Unknown call, foreign value, partial input coverage, or disagreeing sources:
+                # bind the version, but certify nothing.
                 verified_deps = frozenset()
+                coverage = "partial"
+                self.uncertified_writes += 1
             rec = RuntimeL0Receipt(
                 receipt_id=f"rcpt_{cand_id}_{tool_call_id}",
                 cand_id=cand_id,
@@ -315,7 +338,7 @@ class RuntimeProvenanceMediator:
                 param_sources=p_srcs,
                 return_source=write_source_id,
                 verified_deps=verified_deps,
-                coverage=tagged_val.coverage,
+                coverage=coverage,
             )
             self.receipt_store.put(rec)
 

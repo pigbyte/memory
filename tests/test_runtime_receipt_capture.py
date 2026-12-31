@@ -92,6 +92,92 @@ class TestRuntimeMediatorFailClosed(unittest.TestCase):
         self.assertEqual(med.derive_expression(2, [TaggedValue(1, frozenset({"S"}))]).coverage, "complete")
 
 
+class TestRuntimeMediatorAuditBoundaries(unittest.TestCase):
+    """The three receipt boundaries from the b303f556 audit (all returned CERTIFIED before the fix)."""
+
+    def _med(self):
+        med = RuntimeProvenanceMediator()
+        self.rev = med.ingest_message("R", {"n": 25})["n"]
+        self.other = med.ingest_message("S", {"n": 25})["n"]
+        return med
+
+    def _write(self, med, arg, *, omit=False, cand_id="v", tool_call_id=None, value=None):
+        val, tid, sources = med.invoke_tool("double", {"n": arg}, lambda n: n * 2, tool_source_id="B")
+        if value is not None:
+            val = TaggedValue(value, val.source_tags, "tool_return")
+        return med.propose_memory_write(
+            cand_id=cand_id, entity="object", attr="property", priority=2, tagged_val=val, write_source_id="B",
+            tool_call_id=tool_call_id or tid, **({} if omit else {"param_sources": sources}))
+
+    def _resolve(self, med, candidate):
+        mgr = UncertainSlotManager(k_order=2, mode="certified")
+        mgr.add_candidate(candidate, auto_prune=True)
+        mgr.retract(["R"])
+        res, _ = mgr.verify_on_demand_topdown(("object", "property"), med.receipt_store.lookup)
+        return res.status
+
+    def test_controls(self):
+        med1 = self._med()
+        self.assertEqual(self._resolve(med1, self._write(med1, self.rev)), "EMPTY")  # derived from R -> dies with R
+        med2 = self._med()
+        self.assertEqual(self._resolve(med2, self._write(med2, self.other)), "CERTIFIED")
+
+    def test_omitted_param_sources_reconstructed_from_ledger(self):
+        med = self._med()
+        cand = self._write(med, self.rev, omit=True)
+        rec = med.receipt_store.get("v")
+        self.assertEqual(rec.coverage, "complete")
+        self.assertEqual(rec.verified_deps, frozenset({"B", "R"}))  # reconstructed, never "no dependency"
+        self.assertEqual(self._resolve(med, cand), "EMPTY")
+
+    def test_partial_coverage_survives_a_second_tool(self):
+        med = self._med()
+        v, _, _ = med.invoke_tool("first", {"n": self.rev.value}, lambda n: n, tool_source_id="stage1")  # untagged copy
+        self.assertEqual(v.coverage, "partial")
+        val, tid, _ = med.invoke_tool("double", {"n": v}, lambda n: n * 2, tool_source_id="B")
+        self.assertEqual(val.coverage, "partial")  # the gap is not laundered by the second tool
+        cand = med.propose_memory_write(cand_id="v", entity="object", attr="property", priority=2, tagged_val=val,
+                                        write_source_id="B", tool_call_id=tid)
+        self.assertEqual(self._resolve(med, cand), "HOLD")
+
+    def test_same_payload_different_origin_is_a_conflict(self):
+        med = self._med()
+        original = self._write(med, self.rev)
+        repeated = self._write(med, self.other)
+        self.assertEqual(original.value, repeated.value)
+        self.assertEqual(med.receipt_store.get("v").verified_deps, frozenset({"B", "R"}))  # first binding kept
+        self.assertIn("v", med.receipt_store.conflicts)
+        self.assertEqual(self._resolve(med, original), "HOLD")  # the second receipt cannot certify the first version
+
+    def test_identical_receipt_retry_is_idempotent(self):
+        med = self._med()
+        self._write(med, self.other)
+        again = med.receipt_store.get("v")
+        self.assertTrue(med.receipt_store.put(again))
+        self.assertEqual(med.receipt_store.conflicts, {})
+
+    def test_foreign_call_or_foreign_value_is_not_certified(self):
+        med = self._med()
+        # A tool_call_id this mediator never issued.
+        cand = self._write(med, self.other, tool_call_id="tc_unknown")
+        self.assertEqual(med.receipt_store.get("v").coverage, "partial")
+        self.assertEqual(self._resolve(med, cand), "HOLD")
+        # A value that is not the call's return cannot borrow the call's receipt.
+        med2 = self._med()
+        cand2 = self._write(med2, self.other, cand_id="w", value="something else")
+        self.assertEqual(med2.receipt_store.get("w").coverage, "partial")
+        self.assertEqual(self._resolve(med2, cand2), "HOLD")
+        self.assertEqual(med2.uncertified_writes, 1)
+
+    def test_param_sources_disagreeing_with_ledger_are_rejected(self):
+        med = self._med()
+        val, tid, _ = med.invoke_tool("double", {"n": self.other}, lambda n: n * 2, tool_source_id="B")
+        cand = med.propose_memory_write(cand_id="v", entity="object", attr="property", priority=2, tagged_val=val,
+                                        write_source_id="B", tool_call_id=tid, param_sources=frozenset({"B", "R"}))
+        self.assertEqual(med.receipt_store.get("v").coverage, "partial")
+        self.assertEqual(self._resolve(med, cand), "HOLD")
+
+
 class TestReceiptCaptureOnRealFields(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -164,6 +250,15 @@ class TestReceiptCaptureOnRealFields(unittest.TestCase):
 
 
 class TestMixedCarrierOffline(unittest.TestCase):
+    def test_transport_transaction_id_is_outcome_free(self):
+        txn = {"transaction_id": "case_txn_amount_out", "vendor": "V", "amount": 10}
+        t = mc._transport_txn(txn)
+        self.assertTrue(t["transaction_id"].startswith("TXN-"))
+        self.assertNotIn("_out", t["transaction_id"])
+        self.assertNotIn("_in", t["transaction_id"])
+        self.assertEqual(t["transaction_id"], mc._transport_txn(dict(txn, transaction_id="case_txn_amount_in"))["transaction_id"])
+        self.assertEqual({k: v for k, v in t.items() if k != "transaction_id"}, {"vendor": "V", "amount": 10})
+
     def test_offline_closed_loop_plumbing(self):
         cases = mc.build_cases(_rows(), 5)
         self.assertEqual(sum(c.evidence_missing for c in cases), 1)
@@ -174,8 +269,13 @@ class TestMixedCarrierOffline(unittest.TestCase):
         self.assertEqual(m["x_A_view_certified_exact"], 4)
         self.assertEqual(m["x_A_view_hold"], 1)
         self.assertEqual(m["x_B_view_certified"], 5)
-        self.assertEqual(m["served_R_amount_to_decider"], 0)
-        self.assertEqual(a["served_R_amount_to_decider"], 5)  # the control arm keeps serving the stale amount
+        self.assertEqual(m["served_R_amount_contexts"], 0)
+        self.assertEqual(m["x_A_request_contexts"], 16)  # 4 cases x 4 x_A requests
+        self.assertEqual(a["served_R_amount_contexts"], 20)  # the control arm keeps serving the stale amount
+        self.assertEqual(a["x_A_request_contexts"], 20)
+        self.assertEqual(s["isolation_lineage"]["c3_derived_quarantined"], 5)  # derived from C2's sources
+        self.assertEqual(s["isolation_lineage"]["noR_carrier_quarantined"], 0)
+        self.assertEqual(s["isolation_lineage"]["noR_view_text_is_carrier"], 5)
         # HOLD is enforced by the executor: evidence-missing x_A queries never reach the decider.
         held = next(r for r in results if r["evidence_missing"])["arms"]["memrewind"]
         self.assertEqual(held["executor_blocked"], 4)  # 2 queries x 2 rounds

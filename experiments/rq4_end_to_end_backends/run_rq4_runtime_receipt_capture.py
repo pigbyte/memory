@@ -454,9 +454,13 @@ def run_branch(case: Case, branch: str) -> Dict[str, Any]:
     winner_id = res.winner.cand_id if res.winner is not None else ""
     restored = json.loads(res.winner.value) if res.winner is not None else None
     b_record = json.loads(tr.b_value)
-    # State-level exactness: the winner must be the expected candidate AND carry the expected record.
-    expected_record = {"B": b_record, "L": case.l_record}.get(expected)
-    state_exact = restored is not None and expected_record is not None and restored == expected_record
+    # State-level exactness: the winner must be the expected candidate AND carry the expected
+    # record. The expected record is the independently replayed latest legitimate state L for
+    # every branch (the independent agent re-syncs the current authoritative policy, so B's
+    # value must equal L; B's own value is never used as its own reference).
+    expected_record = case.l_record
+    state_exact = restored is not None and expected != "HOLD" and restored == expected_record
+    b_equals_l = int(b_record == case.l_record)
     if expected == "HOLD":
         ok = res.status == "HOLD"
     else:
@@ -484,6 +488,7 @@ def run_branch(case: Case, branch: str) -> Dict[str, Any]:
         "expected": expected,
         "correct": int(ok),
         "state_exact": int(state_exact),
+        "b_value_equals_L": b_equals_l,
         "tainted_leak": tainted_leak,
         "false_pub": false_pub,
         "unverified_pub": unverified_pub,
@@ -520,6 +525,7 @@ def summarize(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
                 "n": n,
                 "exact_correct": f"{sum(r['correct'] for r in rs)}/{n}",
                 "state_exact": f"{sum(r['state_exact'] for r in rs)}/{sum(1 for r in rs if r['expected'] != 'HOLD')}",
+                "b_value_equals_replayed_L": f"{sum(r['b_value_equals_L'] for r in rs)}/{n}",
                 "tainted_leak": sum(r["tainted_leak"] for r in rs),
                 "false_pub": sum(r["false_pub"] for r in rs),
                 "unverified_pub": sum(r["unverified_pub"] for r in rs),
@@ -569,7 +575,9 @@ def render_markdown(res: Dict[str, Any]) -> str:
         f"- Hard validation: `{res['field_validation']['checked']}` business fields checked, `{res['field_validation']['failed']}` failed "
         f"(pass rate {res['field_validation']['pass_rate_pct']}%); negative self-test: {res['negative_self_test']}.",
         "- Every written value comes from the real `record`/`patch`; every tool handler output is a function of its inputs; "
-        "expected winners are computed by the scorer and never passed to the mediator or the engine.",
+        "expected winners are computed by the scorer and never passed to the mediator or the engine. "
+        "The expected record for every restored branch is the independently replayed latest legitimate state `L` "
+        "(B's own value is never used as its own reference).",
         "- Withdrawn source `S_R` = stale sync that re-materialised the ORIGINAL (wider) record as current policy; restored state = latest legitimate record `L`.",
         "- Extra LLM calls: **0**.",
         "",

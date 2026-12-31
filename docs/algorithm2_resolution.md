@@ -86,3 +86,7 @@ covers the second row across a SQLite cold restart.
   exhaustion (`r = 1..4`, `k = 2`): 0 stale publications, 100 % safe HOLD beyond budget.
 - `experiments/rq5_formal_guarantees/verify_evidence.py` — 20,000 over-budget checks
   (`10,476` HOLD, `0` stale publishes) and 32,000 cold-restart queries with barrier persistence.
+- `experiments/rq5_formal_guarantees/run_rq6_hold_breakdown.py` — attributes the `10,476` HOLDs:
+  `2,565` are the watermark barrier (`over_k_pruned_gap_barrier`), `7,911` are ordinary uncertainty
+  HOLDs on the first uncertain candidate; `5,345` resolutions are CERTIFIED (winner outranks the
+  watermark) and `4,179` are EMPTY. The paper must not credit all pauses to the barrier.

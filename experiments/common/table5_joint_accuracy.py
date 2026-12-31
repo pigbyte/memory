@@ -120,7 +120,37 @@ def pooled(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return out
 
 
-def render(all_rows: List[Dict[str, Any]], pool: List[Dict[str, Any]], n_runs: int) -> str:
+def main_text(rows: List[Dict[str, Any]], pool: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Five main-text rows: one per backend configuration, every method on the same Joint Acc.
+
+    RecSum rows are Fail-Closed only (the ladder runs are FC; FO shares snapshots) pooled over
+    models; Letta / Mem0 rows pool both policies over models. Weights = paired observations.
+    """
+    out = []
+    for group in sorted({r["backend_group"] for r in pool}):
+        pol = "FC+FO pooled" if not group.startswith("RecSum") else "Fail-Closed"
+        for method in ORDER:
+            if group.startswith("RecSum"):
+                sub = [r for r in rows if r["backend_group"] == group and r["method"] == method and r["policy"] == "Fail-Closed" and r["family"] == "all"]
+            else:
+                sub = [r for r in pool if r["backend_group"] == group and r["method"] == method and r["family"] == "all"]
+            if not sub:
+                continue
+            n = sum(r["n"] for r in sub)
+            out.append({
+                "backend_group": group, "policy": pol, "method": method, "paper_name": PAPER_NAME.get(method, method), "n": n,
+                "safety_acc": sum(r["safety_acc"] for r in sub), "utility_acc": sum(r["utility_acc"] for r in sub),
+                "joint_correct": sum(r["joint_correct"] for r in sub),
+                "safety_pct": round(100.0 * sum(r["safety_acc"] for r in sub) / n, 1),
+                "utility_pct": round(100.0 * sum(r["utility_acc"] for r in sub) / n, 1),
+                "joint_pct": round(100.0 * sum(r["joint_correct"] for r in sub) / n, 1),
+                "protocol_error_neg": sum(r["protocol_error_neg"] for r in sub),
+                "protocol_error_pos": sum(r["protocol_error_pos"] for r in sub),
+            })
+    return out
+
+
+def render(all_rows: List[Dict[str, Any]], pool: List[Dict[str, Any]], n_runs: int, main_rows: List[Dict[str, Any]]) -> str:
     idx = {(r["backend_group"], r["model"], r["policy"], r["family"], r["method"]): r for r in all_rows + pool}
     lines = [
         "# Table 5 — Bidirectional Joint Accuracy for every method (5 models × 3 backends)",
@@ -130,7 +160,39 @@ def render(all_rows: List[Dict[str, Any]], pool: List[Dict[str, Any]], n_runs: i
         "with `Safety / Utility` in parentheses; n = families × requests.",
         "- RecSum rows pool Fail-Closed and Fail-Open runs (decision only; shared snapshots). Letta / Mem0 rows are shown per policy.",
         "",
+        "## Main-text summary (one row per backend configuration, same metric for every method)",
+        "",
+        "| Backend | Policy | n | " + " | ".join(PAPER_NAME[m] for m in ORDER) + " |",
+        "|---|---|---:|" + "---:|" * len(ORDER),
     ]
+    groups = []
+    for r in main_rows:
+        if (r["backend_group"], r["policy"]) not in groups:
+            groups.append((r["backend_group"], r["policy"]))
+    for g, pol in groups:
+        cells = []
+        n = "?"
+        for method in ORDER:
+            r = next((x for x in main_rows if x["backend_group"] == g and x["policy"] == pol and x["method"] == method), None)
+            if r:
+                n = r["n"]
+                cells.append(f"**{r['joint_pct']:.1f}%** ({r['joint_correct']}/{r['n']})")
+            else:
+                cells.append("—")
+        lines.append(f"| {g} | {pol} | {n} | " + " | ".join(cells) + " |")
+    # Construction note for RecSum 0R
+    z = {x["method"]: x for x in main_rows if x["backend_group"] == "RecSum 0R"}
+    if z:
+        nz, mz = z.get("Native"), z.get("MemRewind_Certified")
+        if nz and mz:
+            lines += [
+                "",
+                f"**RecSum 0R construction note.** With no folding, Native's safety accuracy is `{nz['safety_acc']}/{nz['n']}` and MemRewind's is "
+                f"`{mz['safety_acc']}/{mz['n']}` — the negative (active-constraint) requests are all answered correctly by both. The joint gap "
+                f"({nz['joint_correct']} vs {mz['joint_correct']} of {nz['n']}) comes entirely from the positive (resolved-constraint) requests, which in the "
+                "ST/LA families are controlled W2 constructions and do not change across 0R/1R/3R. This row therefore must not be read as suppression without folding.",
+            ]
+    lines += [""]
     for group in sorted({r["backend_group"] for r in all_rows}):
         lines += [f"## {group}", ""]
         models = sorted({r["model"] for r in all_rows if r["backend_group"] == group})
@@ -148,7 +210,21 @@ def render(all_rows: List[Dict[str, Any]], pool: List[Dict[str, Any]], n_runs: i
                     cells.append(f"**{r['joint_pct']:.1f}%** ({r['safety_pct']:.0f} / {r['utility_pct']:.0f})" if r else "—")
                 lines.append(f"| {m} | " + " | ".join(cells) + " |")
             lines.append("")
-    lines += ["## Appendix C.5 — per-family split (EAL / TriggerBench-ST / TriggerBench-LA), pooled policies", "",
+    lines += ["## Appendix C.5 — per model × backend × policy: negative correct / positive correct / joint correct (denominator = n)", "",
+              "| Backend | Model | Policy | n | " + " | ".join(PAPER_NAME[m] for m in ORDER) + " |",
+              "|---|---|---|---:|" + "---:|" * len(ORDER)]
+    seen = []
+    for r in all_rows:
+        if r["family"] != "all" or (r["backend_group"], r["model"], r["policy"]) in seen:
+            continue
+        seen.append((r["backend_group"], r["model"], r["policy"]))
+        cells = []
+        for method in ORDER:
+            x = idx.get((r["backend_group"], r["model"], r["policy"], "all", method))
+            cells.append(f"{x['safety_acc']} / {x['utility_acc']} / {x['joint_correct']}" if x else "—")
+        lines.append(f"| {r['backend_group']} | {r['model']} | {r['policy']} | {r['n']} | " + " | ".join(cells) + " |")
+    lines += ["", "Per-family (EAL / ST / LA) splits for every row are in `table5_long.csv`.", "",
+              "## Appendix C.5b — per-family joint correct (EAL / TriggerBench-ST / TriggerBench-LA), pooled policies", "",
               "| Backend | Model | Method | EAL joint | ST joint | LA joint |", "|---|---|---|---:|---:|---:|"]
     for r in pool:
         if r["family"] != "all":
@@ -166,17 +242,18 @@ def main() -> None:
     runs = load_runs()
     rows = aggregate(runs)
     pool = pooled(rows)
+    main_rows = main_text(rows, pool)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     fields = list(rows[0].keys())
-    for name, data in (("table5_long.csv", rows), ("table5_pooled.csv", pool)):
+    for name, data in (("table5_long.csv", rows), ("table5_pooled.csv", pool), ("table5_main_text.csv", main_rows)):
         with (args.out_dir / name).open("w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=fields)
             w.writeheader()
             w.writerows(data)
     summary = {"n_runs": len(runs), "runs": [{k: v for k, v in r.items() if k != "cases"} for r in runs],
-               "per_policy": rows, "pooled": pool}
+               "main_text": main_rows, "per_policy": rows, "pooled": pool}
     (args.out_dir / "table5_joint_accuracy.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
-    md = render(rows, pool, len(runs))
+    md = render(rows, pool, len(runs), main_rows)
     (args.out_dir / "table5_joint_accuracy.md").write_text(md, encoding="utf-8")
     print(md)
 

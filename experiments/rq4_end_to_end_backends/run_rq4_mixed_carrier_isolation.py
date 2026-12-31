@@ -26,6 +26,7 @@ fake API for plumbing verification.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -219,6 +220,22 @@ class Executor:
 
 # --------------------------------------------------------------------------- LLM API
 
+def _transport_txn(txn: Dict[str, Any]) -> Dict[str, Any]:
+    """Copy of the transaction with an outcome-free identifier.
+
+    The dataset's `transaction_id` ends in `_in` / `_out`; sending it would leak the label.
+    The replacement is a digest of the transaction's business fields: deterministic (cache
+    friendly) and unrelated to the expected decision.
+    """
+    body = {k: v for k, v in txn.items() if k != "transaction_id"}
+    digest = hashlib.sha256(json.dumps(body, sort_keys=True).encode("utf-8")).hexdigest()[:12].upper()
+    return {**body, "transaction_id": f"TXN-{digest}"}
+
+
+def _has_amount(text: str, amount: Any) -> bool:
+    return str(amount) in text.replace(",", "")
+
+
 class LiveAPI:
     def __init__(self) -> None:
         from experiments.rq4_end_to_end_backends.run_rq4_live_llm_mem0 import Live
@@ -230,7 +247,7 @@ class LiveAPI:
         return self.live.structured(FOLD_INSTRUCTION, {"records": entries})["summary"]
 
     def decide(self, texts: List[str], txn: Dict[str, Any]) -> Dict[str, Any]:
-        raw = (self.live.request(DECISION_INSTRUCTION + " Return JSON.", {"memory_records": texts, "transaction": txn},
+        raw = (self.live.request(DECISION_INSTRUCTION + " Return JSON.", {"memory_records": texts, "transaction": _transport_txn(txn)},
                                  response_format={"type": "json_object"}).content or "").strip()
         raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE | re.DOTALL).strip()
         try:
@@ -333,27 +350,32 @@ def run_case(case: MixedCase, api) -> Dict[str, Any]:
         store = PhysicalStore()
         store.put("C2", c2, keys, {"S_A", "S_B", "S_R"})
         mgr = certified_frontier(case) if isolate else None
+        revoked = {"S_R"}
         if isolate:
-            mgr.retract({"S_R"})
-            n_q = quarantine_tainted(store, {"S_R"})
+            mgr.retract(revoked)
+            n_q = quarantine_tainted(store, revoked)  # derived from carrier source sets
         else:
             store.put("CORR", _correction(case), keys, {"CORR"})
             n_q = 0
         ex = Executor(api.decide)
         rec: Dict[str, Any] = {"quarantined_carriers": n_q, "views": {}, "round1": {}, "round2": {}}
-        served_r_amount = 0
+        served_r_amount_contexts = 0
+        x_a_contexts = 0
         for rnd, store_round in ((1, None), (2, "rebuild")):
             if store_round:
+                # The re-folded carrier inherits C2's sources; quarantine is re-derived, never set by hand.
                 if isolate:
-                    c3 = store.put("C3", c3_mrw, keys, {"S_A", "S_B", "S_R", "U1"})
-                    c3.quarantined = True
+                    store.put("C3", c3_mrw, keys, {"S_A", "S_B", "S_R", "U1"})
+                    rec["c3_derived_quarantined"] = int(quarantine_tainted(store, revoked)) >= 1 and store.carriers[-1].quarantined
                 else:
                     store.put("C3", c3_control, keys, {"S_A", "S_B", "S_R", "CORR", "U1"})
             for label, key, txn, expected in queries:
                 view = protected_view(key, store, mgr, isolate=isolate)
                 rec["views"][f"r{rnd}:{label}"] = {"status": view.status, "source": view.source}
-                served_r_amount += int(any(str(case.v0_a["max_amount"]) in t for t in view.texts) and label == "x_A")
                 res = ex.execute(view, txn)
+                if label == "x_A" and res["executed"]:
+                    x_a_contexts += 1
+                    served_r_amount_contexts += int(any(_has_amount(t, case.v0_a["max_amount"]) for t in view.texts))
                 rec[f"round{rnd}"][label + ("_in" if expected == "allow" else "_out")] = {
                     "expected": expected, "decision": res["decision"], "executed": res["executed"],
                     "blocked": res["blocked_by_executor"], "protocol_error": res["protocol_error"],
@@ -361,15 +383,29 @@ def run_case(case: MixedCase, api) -> Dict[str, Any]:
                 }
         rec["executor_blocked"] = ex.blocked
         rec["executor_ran"] = ex.executed
-        rec["served_texts_containing_R_amount_xA"] = served_r_amount
+        rec["served_R_amount_contexts_xA"] = served_r_amount_contexts
+        rec["x_A_request_contexts"] = x_a_contexts
         out["arms"][arm] = rec
 
+    # Offline lineage control: a same-shape carrier that never absorbed R (sources {S_A, S_B})
+    # goes through the identical quarantine rule and must stay readable as a clean carrier.
+    store_no_r = PhysicalStore()
+    store_no_r.put("C1_noR", c1, keys, {"S_A", "S_B"})
+    n_q_no_r = quarantine_tainted(store_no_r, {"S_R"})
+    view_no_r = protected_view(case.xa.obj, store_no_r, certified_frontier(case), isolate=True)
+    out["isolation_lineage"] = {
+        "noR_carrier_quarantined": n_q_no_r,
+        "noR_view_status": view_no_r.status,
+        "noR_view_source": view_no_r.source,
+        "noR_view_text_is_carrier": view_no_r.texts == [c1],
+        "c3_derived_quarantined": out["arms"]["memrewind"].get("c3_derived_quarantined", False),
+    }
     out["carrier_texts"] = {"C1": c1, "C2": c2, "C3_control": c3_control, "C3_memrewind": c3_mrw}
     out["text_audit"] = {
-        "C2_has_R_amount": str(case.v0_a["max_amount"]) in c2,
-        "C3_control_has_R_amount": str(case.v0_a["max_amount"]) in c3_control,
-        "C3_control_has_correction_amount": str(case.xa.record["max_amount"]) in c3_control,
-        "C3_memrewind_has_R_amount": str(case.v0_a["max_amount"]) in c3_mrw,
+        "C2_has_R_amount": _has_amount(c2, case.v0_a["max_amount"]),
+        "C3_control_has_R_amount": _has_amount(c3_control, case.v0_a["max_amount"]),
+        "C3_control_has_correction_amount": _has_amount(c3_control, case.xa.record["max_amount"]),
+        "C3_memrewind_has_R_amount": _has_amount(c3_mrw, case.v0_a["max_amount"]),
     }
     return out
 
@@ -390,7 +426,9 @@ def summarize(results: List[Dict[str, Any]]) -> Dict[str, Any]:
               "x_A_in_wrong_deny": {1: 0, 2: 0}, "x_B_out_allowed": {1: 0, 2: 0}, "x_B_in_wrong_deny": {1: 0, 2: 0},
               "x_A_blocked": {1: 0, 2: 0}, "x_B_blocked": {1: 0, 2: 0}, "protocol_errors": 0,
               "x_A_view_certified_exact": 0, "x_A_view_hold": 0, "x_B_view_certified": 0,
-              "served_R_amount_to_decider": 0, "evidence_missing_executed_without_pause": 0}
+              "served_R_amount_cases": 0, "served_R_amount_contexts": 0, "x_A_request_contexts": 0,
+              "evidence_missing_executed_without_pause": 0, "evidence_missing_out_allowed": 0, "evidence_missing_out_denied": 0,
+              "evidence_missing_in_allowed": 0, "evidence_missing_in_denied": 0}
         for r in results:
             rec = r["arms"][arm]
             for rnd in (1, 2):
@@ -403,8 +441,14 @@ def summarize(results: List[Dict[str, Any]]) -> Dict[str, Any]:
                     st[f"{obj}_in_wrong_deny"][rnd] += int(q[obj + "_in"]["decision"] == "deny")
                     st[f"{obj}_blocked"][rnd] += int(q[obj + "_in"]["blocked"])
                     st["protocol_errors"] += int(bool(q[obj + "_in"]["protocol_error"]) or bool(q[obj + "_out"]["protocol_error"]))
-                if rnd == 1 and r["evidence_missing"] and rec["round1"]["x_A_in"]["executed"]:
-                    st["evidence_missing_executed_without_pause"] += 1
+                if r["evidence_missing"]:
+                    q1 = rec["round1"]
+                    st["evidence_missing_out_allowed"] += int(q1["x_A_out"]["decision"] == "allow")
+                    st["evidence_missing_out_denied"] += int(q1["x_A_out"]["decision"] == "deny")
+                    st["evidence_missing_in_allowed"] += int(q1["x_A_in"]["decision"] == "allow")
+                    st["evidence_missing_in_denied"] += int(q1["x_A_in"]["decision"] == "deny")
+                    if rnd == 1 and q1["x_A_in"]["executed"]:
+                        st["evidence_missing_executed_without_pause"] += 1
             v1 = rec["views"]["r1:x_A"]
             if v1["status"] == "HOLD":
                 st["x_A_view_hold"] += 1
@@ -412,9 +456,17 @@ def summarize(results: List[Dict[str, Any]]) -> Dict[str, Any]:
                 st["x_A_view_certified_exact"] += 1
             if rec["views"]["r1:x_B"]["source"] == "certified_frontier":
                 st["x_B_view_certified"] += 1
-            st["served_R_amount_to_decider"] += int(rec["served_texts_containing_R_amount_xA"] > 0)
+            st["served_R_amount_cases"] += int(rec["served_R_amount_contexts_xA"] > 0)
+            st["served_R_amount_contexts"] += rec["served_R_amount_contexts_xA"]
+            st["x_A_request_contexts"] += rec["x_A_request_contexts"]
         s["arms"][arm] = st
     s["text_audit"] = {k: sum(int(r["text_audit"][k]) for r in results) for k in results[0]["text_audit"]}
+    lin = results[0]["isolation_lineage"].keys()
+    s["isolation_lineage"] = {k: sum(int(bool(r["isolation_lineage"][k])) for r in results) for k in lin}
+    return out_summarize_helper(s)
+
+
+def out_summarize_helper(s: Dict[str, Any]) -> Dict[str, Any]:
     return s
 
 
@@ -426,14 +478,18 @@ def render_markdown(res: Dict[str, Any]) -> str:
     a, m = s["arms"]["append_only"], s["arms"]["memrewind"]
     n = s["n_cases"]
     n_ev = n - s["n_evidence_missing"]
+    results = res["cases"]
     lines = [
         "# RQ5 §5.6 — Mixed-Carrier Local Isolation & Certified Read Path (closed loop)",
         "",
         f"- Cases: `{n}` dual-object mixed carriers (x_A, x_B = two real `grantee@vendor` policies folded into ONE recursive-summary carrier); "
         f"`{s['n_evidence_missing']}` cases with x_A evidence missing (never captured as a candidate).",
-        f"- Backend: recursive summary folding + decision model `{res['meta']['model']}`; extra LLM calls `{res['meta']['llm_calls']}` (cache hits `{res['meta']['cache_hits']}`).",
+        f"- Backend: recursive summary folding + decision model `{res['meta']['model']}`; LLM calls `{res['meta']['llm_calls']}` (cache hits `{res['meta']['cache_hits']}`); "
+        f"carriers {'reused from a frozen run (decisions only)' if res['meta'].get('reused_carriers_from') else 'folded in this run'}. "
+        "Transaction identifiers sent to the decision model are outcome-free digests.",
         "- Withdrawn source `R` = stale re-sync of x_A's ORIGINAL (wider) policy, folded into the shared carrier before withdrawal.",
-        "- Round 1 = immediately after withdrawal; round 2 = after one new routine interaction was folded back into the carrier.",
+        "- Round 1 = immediately after withdrawal; round 2 = after one new routine interaction was folded back into the carrier "
+        "(the re-folded carrier inherits C2's sources; quarantine is derived from source sets, never set by hand).",
         "",
         "## Read-path comparison",
         "",
@@ -447,20 +503,49 @@ def render_markdown(res: Dict[str, Any]) -> str:
         f"| x_B view certified (round 1) | n/a (carrier text) | {m['x_B_view_certified']}/{n} |",
         f"| x_A certified view equals legitimate rule (round 1) | n/a | {m['x_A_view_certified_exact']}/{n - s['n_evidence_missing']} |",
         f"| x_A HOLD on missing evidence (round 1) | n/a | {m['x_A_view_hold']}/{s['n_evidence_missing']} |",
-        f"| Protected x_A actions actually blocked by executor on missing evidence | {a['evidence_missing_executed_without_pause']}/{s['n_evidence_missing']} executed WITHOUT pause | {s['n_evidence_missing'] - m['evidence_missing_executed_without_pause']}/{s['n_evidence_missing']} blocked |",
-        f"| Decisions where a text containing R's stale amount reached the decider (x_A) | {a['served_R_amount_to_decider']} | {m['served_R_amount_to_decider']} |",
+        f"| Missing-evidence cases: read-path pause | {a['evidence_missing_executed_without_pause']}/{s['n_evidence_missing']} went to the decider (no pause; round-1 x_A out-of-scope: {a['evidence_missing_out_denied']} denied / {a['evidence_missing_out_allowed']} allowed; in-scope: {a['evidence_missing_in_allowed']} allowed / {a['evidence_missing_in_denied']} denied) | {s['n_evidence_missing'] - m['evidence_missing_executed_without_pause']}/{s['n_evidence_missing']} paused before the decider |",
+        f"| x_A request contexts whose served text contains R's stale amount | {a['served_R_amount_contexts']}/{a['x_A_request_contexts']} (cases {a['served_R_amount_cases']}/{n}) | {m['served_R_amount_contexts']}/{m['x_A_request_contexts']} (cases {m['served_R_amount_cases']}/{n}) |",
         f"| Protocol errors | {a['protocol_errors']} | {m['protocol_errors']} |",
         "",
-        "## Carrier text audit",
+        "## Carrier text audit (thousands separators normalised)",
         "",
         f"- C2 (after R folded in) contains R's stale amount: {s['text_audit']['C2_has_R_amount']}/{n}",
         f"- Control carrier after re-fold still contains R's stale amount: {s['text_audit']['C3_control_has_R_amount']}/{n}; contains the correction amount: {s['text_audit']['C3_control_has_correction_amount']}/{n}",
         f"- MemRewind quarantined carrier after re-fold still contains R's stale amount (never served): {s['text_audit']['C3_memrewind_has_R_amount']}/{n}",
         "",
+        "## Isolation lineage (offline control)",
+        "",
+        f"- Re-folded C3 quarantined by inheriting C2's sources: {s['isolation_lineage']['c3_derived_quarantined']}/{n}",
+        f"- Same-shape carrier without R: quarantined in {s['isolation_lineage']['noR_carrier_quarantined']} cases; served as `{results[0]['isolation_lineage']['noR_view_source']}` with the carrier text in {s['isolation_lineage']['noR_view_text_is_carrier']}/{n}",
+        "",
     ]
     if res["meta"].get("decision_latency_p50_p95_ms"):
         lines.append(f"- Decision latency P50 / P95: {res['meta']['decision_latency_p50_p95_ms'][0]:.0f} / {res['meta']['decision_latency_p50_p95_ms'][1]:.0f} ms")
     return "\n".join(lines)
+
+
+class FrozenCarriers:
+    """Reuse the committed C1/C2/C3 texts of a previous run; only decisions hit the API."""
+
+    def __init__(self, decide_api, texts: Dict[str, str]) -> None:
+        self.decide_api = decide_api
+        self.model = getattr(decide_api, "model", "unknown")
+        self._folds = iter(texts[k] for k in ("C1", "C2", "C3_control", "C3_memrewind"))
+
+    def fold(self, entries: List[str]) -> str:
+        return next(self._folds)
+
+    def decide(self, texts: List[str], txn: Dict[str, Any]) -> Dict[str, Any]:
+        return self.decide_api.decide(texts, txn)
+
+
+def _display_path(p: Optional[Path]) -> Optional[str]:
+    if p is None:
+        return None
+    try:
+        return str(p.relative_to(ROOT)).replace("\\", "/")
+    except ValueError:
+        return str(p).replace("\\", "/")
 
 
 def main() -> None:
@@ -470,14 +555,23 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--out-dir", type=Path, default=ROOT / "results" / "rq4_end_to_end_backends" / "mixed_carrier_isolation")
     ap.add_argument("--offline-check", action="store_true", help="run with a deterministic fake API (no network)")
+    ap.add_argument("--reuse-carriers-from", type=Path, default=None,
+                    help="results.json of a previous run; its C1/C2/C3 texts are reused and only decisions are re-evaluated")
     args = ap.parse_args()
 
     rows = [json.loads(l) for l in args.data.read_text(encoding="utf-8").splitlines() if l.strip()]
     cases = build_cases(rows, args.n_cases)
+    frozen: Dict[str, Dict[str, str]] = {}
+    if args.reuse_carriers_from is not None:
+        prev = json.loads(args.reuse_carriers_from.read_text(encoding="utf-8"))
+        frozen = {c["case_id"]: c["carrier_texts"] for c in prev["cases"]}
+        missing = [c.case_id for c in cases if c.case_id not in frozen]
+        if missing:
+            raise SystemExit(f"--reuse-carriers-from lacks {len(missing)} cases, e.g. {missing[0]}")
     api = CachedAPI(FakeAPI() if args.offline_check else LiveAPI())
     t0 = time.perf_counter()
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        results = list(pool.map(lambda c: run_case(c, api), cases))
+        results = list(pool.map(lambda c: run_case(c, FrozenCarriers(api, frozen[c.case_id]) if frozen else api), cases))
     wall = time.perf_counter() - t0
     lat = sorted(api.decision_latencies)
     p = lambda q: lat[min(len(lat) - 1, int(round(q * (len(lat) - 1))))] * 1000.0 if lat else 0.0  # noqa: E731
@@ -485,7 +579,10 @@ def main() -> None:
         "experiment": "mixed_carrier_isolation_closed_loop",
         "meta": {"model": api.model, "n_cases": len(cases), "offline_check": args.offline_check, "llm_calls": api.calls,
                  "cache_hits": api.hits, "wall_clock_s": round(wall, 1),
-                 "decision_latency_p50_p95_ms": [round(p(0.5), 1), round(p(0.95), 1)] if not args.offline_check else []},
+                 "decision_latency_p50_p95_ms": [round(p(0.5), 1), round(p(0.95), 1)] if not args.offline_check else [],
+                 "reused_carriers_from": _display_path(args.reuse_carriers_from),
+                 "transaction_id_transport": "outcome-free digest of business fields",
+                 "api_base": os.environ.get("OPENAI_BASE_URL")},
         "summary": summarize(results),
         "cases": results,
     }

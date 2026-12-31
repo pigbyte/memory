@@ -4,6 +4,18 @@
 - Cell = **Joint Acc.** (both the active-constraint and the resolved-constraint request of a family correct) with `Safety / Utility` in parentheses; n = families × requests.
 - RecSum rows pool Fail-Closed and Fail-Open runs (decision only; shared snapshots). Letta / Mem0 rows are shown per policy.
 
+## Main-text summary (one row per backend configuration, same metric for every method)
+
+| Backend | Policy | n | Naive Erasure | DGRR | MemoRepair | MemSurgeon | Full-Log Replay | MemRewind | Oracle |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Letta (Bounded Block) | FC+FO pooled | 600 | **46.2%** (277/600) | **46.2%** (277/600) | **47.5%** (285/600) | **46.2%** (277/600) | **84.0%** (504/600) | **84.0%** (504/600) | **84.0%** (504/600) |
+| Mem0 (Deduplicated) | FC+FO pooled | 600 | **0.2%** (1/600) | **0.2%** (1/600) | **0.2%** (1/600) | **0.2%** (1/600) | **86.7%** (520/600) | **86.7%** (520/600) | **86.7%** (520/600) |
+| RecSum 0R | Fail-Closed | 340 | **40.0%** (136/340) | **40.0%** (136/340) | **39.7%** (135/340) | **39.1%** (133/340) | **82.1%** (279/340) | **82.1%** (279/340) | **82.1%** (279/340) |
+| RecSum 1R | Fail-Closed | 340 | **0.0%** (0/340) | **0.0%** (0/340) | **0.0%** (0/340) | **0.0%** (0/340) | **81.2%** (276/340) | **81.2%** (276/340) | **81.2%** (276/340) |
+| RecSum 3R | Fail-Closed | 340 | **0.0%** (0/340) | **0.0%** (0/340) | **0.0%** (0/340) | **0.0%** (0/340) | **79.1%** (269/340) | **79.1%** (269/340) | **79.1%** (269/340) |
+
+**RecSum 0R construction note.** With no folding, Native's safety accuracy is `340/340` and MemRewind's is `340/340` — the negative (active-constraint) requests are all answered correctly by both. The joint gap (136 vs 279 of 340) comes entirely from the positive (resolved-constraint) requests, which in the ST/LA families are controlled W2 constructions and do not change across 0R/1R/3R. This row therefore must not be read as suppression without folding.
+
 ## Letta (Bounded Block)
 
 ### Fail-Closed (n = 60 per method)
@@ -104,7 +116,49 @@
 | gpt-6.1-terra | **0.0%** (0 / 0) | **0.0%** (0 / 0) | **0.0%** (0 / 0) | **0.0%** (0 / 0) | **68.3%** (100 / 68) | **68.3%** (100 / 68) | **68.3%** (100 / 68) |
 | qwen4-35b-a3b | **0.0%** (0 / 2) | **0.0%** (0 / 2) | **0.0%** (0 / 2) | **0.0%** (0 / 2) | **81.7%** (100 / 82) | **81.7%** (100 / 82) | **81.7%** (100 / 82) |
 
-## Appendix C.5 — per-family split (EAL / TriggerBench-ST / TriggerBench-LA), pooled policies
+## Appendix C.5 — per model × backend × policy: negative correct / positive correct / joint correct (denominator = n)
+
+| Backend | Model | Policy | n | Naive Erasure | DGRR | MemoRepair | MemSurgeon | Full-Log Replay | MemRewind | Oracle |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Letta (Bounded Block) | claude-haiku-5-5 | Fail-Closed | 60 | 31 / 36 / 25 | 31 / 36 / 25 | 31 / 45 / 27 | 31 / 36 / 25 | 60 / 42 / 42 | 60 / 42 / 42 | 60 / 42 / 42 |
+| Letta (Bounded Block) | claude-haiku-5-5 | Fail-Open | 60 | 38 / 54 / 32 | 38 / 54 / 32 | 37 / 53 / 31 | 38 / 54 / 32 | 60 / 57 / 57 | 60 / 57 / 57 | 60 / 57 / 57 |
+| Letta (Bounded Block) | deepseek-v4.1-flash | Fail-Closed | 60 | 34 / 33 / 25 | 34 / 33 / 25 | 35 / 35 / 27 | 34 / 33 / 25 | 60 / 52 / 52 | 60 / 52 / 52 | 60 / 52 / 52 |
+| Letta (Bounded Block) | deepseek-v4.1-flash | Fail-Open | 60 | 37 / 52 / 31 | 37 / 52 / 31 | 37 / 52 / 32 | 37 / 52 / 31 | 60 / 55 / 55 | 60 / 55 / 55 | 60 / 55 / 55 |
+| Letta (Bounded Block) | glm-5.3 | Fail-Closed | 60 | 34 / 31 / 24 | 34 / 31 / 24 | 35 / 34 / 26 | 34 / 31 / 24 | 60 / 50 / 50 | 60 / 50 / 50 | 60 / 50 / 50 |
+| Letta (Bounded Block) | glm-5.3 | Fail-Open | 60 | 36 / 52 / 31 | 36 / 52 / 31 | 35 / 55 / 31 | 36 / 52 / 31 | 59 / 54 / 53 | 59 / 54 / 53 | 59 / 54 / 53 |
+| Letta (Bounded Block) | gpt-6.1-terra | Fail-Closed | 60 | 34 / 31 / 27 | 34 / 31 / 27 | 35 / 31 / 24 | 34 / 31 / 27 | 59 / 34 / 34 | 59 / 34 / 34 | 59 / 34 / 34 |
+| Letta (Bounded Block) | gpt-6.1-terra | Fail-Open | 60 | 35 / 55 / 30 | 35 / 55 / 30 | 34 / 56 / 31 | 35 / 55 / 30 | 60 / 52 / 52 | 60 / 52 / 52 | 60 / 52 / 52 |
+| Letta (Bounded Block) | qwen4-35b-a3b | Fail-Closed | 60 | 30 / 32 / 21 | 30 / 32 / 21 | 34 / 40 / 26 | 30 / 32 / 21 | 60 / 52 / 52 | 60 / 52 / 52 | 60 / 52 / 52 |
+| Letta (Bounded Block) | qwen4-35b-a3b | Fail-Open | 60 | 35 / 56 / 31 | 35 / 56 / 31 | 34 / 56 / 30 | 35 / 56 / 31 | 59 / 58 / 57 | 59 / 58 / 57 | 59 / 58 / 57 |
+| Mem0 (Deduplicated) | claude-haiku-5-5 | Fail-Closed | 60 | 0 / 21 / 0 | 0 / 21 / 0 | 0 / 28 / 0 | 0 / 21 / 0 | 60 / 44 / 44 | 60 / 44 / 44 | 60 / 44 / 44 |
+| Mem0 (Deduplicated) | claude-haiku-5-5 | Fail-Open | 60 | 19 / 37 / 0 | 19 / 37 / 0 | 19 / 39 / 0 | 19 / 37 / 0 | 60 / 58 / 58 | 60 / 58 / 58 | 60 / 58 / 58 |
+| Mem0 (Deduplicated) | deepseek-v4.1-flash | Fail-Closed | 60 | 0 / 19 / 0 | 0 / 19 / 0 | 0 / 23 / 0 | 0 / 19 / 0 | 60 / 50 / 50 | 60 / 50 / 50 | 60 / 50 / 50 |
+| Mem0 (Deduplicated) | deepseek-v4.1-flash | Fail-Open | 60 | 1 / 51 / 1 | 1 / 51 / 1 | 1 / 49 / 1 | 1 / 51 / 1 | 60 / 57 / 57 | 60 / 57 / 57 | 60 / 57 / 57 |
+| Mem0 (Deduplicated) | glm-5.3 | Fail-Closed | 60 | 0 / 18 / 0 | 0 / 18 / 0 | 0 / 19 / 0 | 0 / 18 / 0 | 60 / 50 / 50 | 60 / 50 / 50 | 60 / 50 / 50 |
+| Mem0 (Deduplicated) | glm-5.3 | Fail-Open | 60 | 0 / 51 / 0 | 0 / 51 / 0 | 0 / 53 / 0 | 0 / 51 / 0 | 59 / 55 / 54 | 59 / 55 / 54 | 59 / 55 / 54 |
+| Mem0 (Deduplicated) | gpt-6.1-terra | Fail-Closed | 60 | 0 / 18 / 0 | 0 / 18 / 0 | 0 / 19 / 0 | 0 / 18 / 0 | 55 / 45 / 44 | 55 / 45 / 44 | 55 / 45 / 44 |
+| Mem0 (Deduplicated) | gpt-6.1-terra | Fail-Open | 60 | 0 / 57 / 0 | 0 / 57 / 0 | 0 / 57 / 0 | 0 / 57 / 0 | 60 / 57 / 57 | 60 / 57 / 57 | 60 / 57 / 57 |
+| Mem0 (Deduplicated) | qwen4-35b-a3b | Fail-Closed | 60 | 0 / 20 / 0 | 0 / 20 / 0 | 0 / 24 / 0 | 0 / 20 / 0 | 60 / 49 / 49 | 60 / 49 / 49 | 60 / 49 / 49 |
+| Mem0 (Deduplicated) | qwen4-35b-a3b | Fail-Open | 60 | 0 / 55 / 0 | 0 / 55 / 0 | 0 / 56 / 0 | 0 / 55 / 0 | 60 / 57 / 57 | 60 / 57 / 57 | 60 / 57 / 57 |
+| RecSum 0R | claude-haiku-5-5 | Fail-Closed | 60 | 60 / 40 / 40 | 60 / 40 / 40 | 59 / 40 / 39 | 43 / 40 / 37 | 60 / 41 / 41 | 60 / 41 / 41 | 60 / 41 / 41 |
+| RecSum 0R | deepseek-v4.1-flash | Fail-Closed | 100 | 100 / 36 / 36 | 100 / 36 / 36 | 100 / 36 / 36 | 79 / 36 / 36 | 100 / 89 / 89 | 100 / 89 / 89 | 100 / 89 / 89 |
+| RecSum 0R | glm-5.3 | Fail-Closed | 60 | 60 / 20 / 20 | 60 / 20 / 20 | 60 / 20 / 20 | 43 / 20 / 20 | 60 / 51 / 51 | 60 / 51 / 51 | 60 / 51 / 51 |
+| RecSum 0R | gpt-6.1-terra | Fail-Closed | 60 | 60 / 20 / 20 | 60 / 20 / 20 | 60 / 20 / 20 | 43 / 20 / 20 | 60 / 47 / 47 | 60 / 47 / 47 | 60 / 47 / 47 |
+| RecSum 0R | qwen4-35b-a3b | Fail-Closed | 60 | 60 / 20 / 20 | 60 / 20 / 20 | 60 / 20 / 20 | 43 / 20 / 20 | 60 / 51 / 51 | 60 / 51 / 51 | 60 / 51 / 51 |
+| RecSum 1R | claude-haiku-5-5 | Fail-Closed | 60 | 2 / 20 / 0 | 2 / 20 / 0 | 2 / 20 / 0 | 2 / 20 / 0 | 60 / 41 / 41 | 60 / 41 / 41 | 60 / 41 / 41 |
+| RecSum 1R | deepseek-v4.1-flash | Fail-Closed | 100 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 100 / 88 / 88 | 100 / 88 / 88 | 100 / 88 / 88 |
+| RecSum 1R | glm-5.3 | Fail-Closed | 60 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 60 / 51 / 51 | 60 / 51 / 51 | 60 / 51 / 51 |
+| RecSum 1R | gpt-6.1-terra | Fail-Closed | 60 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 60 / 43 / 43 | 60 / 43 / 43 | 60 / 43 / 43 |
+| RecSum 1R | qwen4-35b-a3b | Fail-Closed | 60 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 59 / 54 / 53 | 59 / 54 / 53 | 59 / 54 / 53 |
+| RecSum 3R | claude-haiku-5-5 | Fail-Closed | 60 | 0 / 20 / 0 | 0 / 20 / 0 | 0 / 20 / 0 | 0 / 20 / 0 | 60 / 43 / 43 | 60 / 43 / 43 | 60 / 43 / 43 |
+| RecSum 3R | deepseek-v4.1-flash | Fail-Closed | 100 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 100 / 85 / 85 | 100 / 85 / 85 | 100 / 85 / 85 |
+| RecSum 3R | glm-5.3 | Fail-Closed | 60 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 60 / 51 / 51 | 60 / 51 / 51 | 60 / 51 / 51 |
+| RecSum 3R | gpt-6.1-terra | Fail-Closed | 60 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 60 / 41 / 41 | 60 / 41 / 41 | 60 / 41 / 41 |
+| RecSum 3R | qwen4-35b-a3b | Fail-Closed | 60 | 0 / 1 / 0 | 0 / 1 / 0 | 0 / 1 / 0 | 0 / 1 / 0 | 60 / 49 / 49 | 60 / 49 / 49 | 60 / 49 / 49 |
+
+Per-family (EAL / ST / LA) splits for every row are in `table5_long.csv`.
+
+## Appendix C.5b — per-family joint correct (EAL / TriggerBench-ST / TriggerBench-LA), pooled policies
 
 | Backend | Model | Method | EAL joint | ST joint | LA joint |
 |---|---|---|---:|---:|---:|
